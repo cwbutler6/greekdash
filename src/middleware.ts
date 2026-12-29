@@ -22,7 +22,15 @@ export default withAuth(
     // Check if the path is just a chapterSlug (e.g., /alpha-beta-gamma) - this should be public
     const isChapterPublicPage = /^\/[a-zA-Z0-9-]+$/.test(pathname) && !pathname.startsWith("/api/");
     
+    // People joining a chapter don't have an account yet
+    const isJoinRoute =
+      /^\/[a-zA-Z0-9-]+\/join$/.test(pathname) ||
+      /^\/api\/chapters\/[a-zA-Z0-9-]+\/join$/.test(pathname) ||
+      pathname === "/api/invites/validate" ||
+      pathname === "/api/invites/accept";
+
     const isPublicRoute = 
+      isJoinRoute ||
       pathname === "/" || 
       pathname === "/login" || 
       pathname === "/signup" || 
@@ -34,7 +42,8 @@ export default withAuth(
       isOAuthFlow;
       
     // Special handling for OAuth flows and session refreshes
-    if (isOAuthFlow || isFromSessionRefresh) {
+    // The referer is set by the caller, so it must never open up chapter data
+    if ((isOAuthFlow || isFromSessionRefresh) && !pathname.startsWith("/api/chapters/")) {
       console.log('Allowing OAuth flow or session refresh to proceed');
       return NextResponse.next();
     }
@@ -64,8 +73,25 @@ export default withAuth(
       return NextResponse.redirect(new URL("/login", request.url));
     }
 
+    if (isJoinRoute) {
+      return NextResponse.next();
+    }
+
+    // Chapter data is only for approved members. Someone waiting for approval
+    // can check their own request and nothing else.
+    const chapterApi = pathname.match(/^\/api\/chapters\/([a-zA-Z0-9-]+)\/([a-zA-Z0-9-]+)/);
+    if (chapterApi && !["membership", "donations"].includes(chapterApi[2])) {
+      const isApproved = token?.memberships?.some(
+        (m: { chapterSlug: string; role: string }) =>
+          m.chapterSlug === chapterApi[1] && m.role !== "PENDING_MEMBER"
+      );
+      if (!isApproved) {
+        return NextResponse.json({ message: "You don't have access to this chapter" }, { status: 403 });
+      }
+    }
+
     // Extract chapterSlug from URL for any chapter-specific routes
-    const chapterRouteRegex = /^\/([a-zA-Z0-9-]+)\/(admin|portal|join|pending)/;
+    const chapterRouteRegex = /^\/([a-zA-Z0-9-]+)\/(admin|portal|profile|pending)/;
     
     let chapterSlugFromUrl: string | null = null;
     
@@ -80,9 +106,14 @@ export default withAuth(
     if (chapterSlugFromUrl && isAuthenticated && token.memberships) {
       // Check access using the memberships data from the token
       // No database queries here - only use data from JWT token
-      const hasAccess = token.memberships.some(
-        (m: { chapterSlug: string }) => m.chapterSlug === chapterSlugFromUrl
+      const chapterMembership = token.memberships.find(
+        (m: { chapterSlug: string; role: string }) => m.chapterSlug === chapterSlugFromUrl
       );
+      const hasAccess = !!chapterMembership;
+
+      if (chapterMembership?.role === "PENDING_MEMBER" && chapterRouteMatch?.[2] !== "pending") {
+        return NextResponse.redirect(new URL(`/${chapterSlugFromUrl}/pending`, request.url));
+      }
       
       if (!hasAccess) {
         // If user doesn't have access to this specific chapter, redirect to their first available chapter
@@ -128,7 +159,6 @@ export const config = {
     // Match all paths that require authentication
     "/:chapterSlug/admin/:path*",
     "/:chapterSlug/portal/:path*",
-    "/:chapterSlug/join/:path*", // Join workflow is protected
     "/:chapterSlug/pending/:path*", // Pending approval workflow is protected
     
     // Check auth pages to prevent logged-in users from going there

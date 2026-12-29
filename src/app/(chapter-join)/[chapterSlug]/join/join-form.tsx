@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 
 // UI Components
@@ -31,6 +31,7 @@ type JoinFormValues = z.infer<typeof joinFormSchema>;
 
 export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
   const router = useRouter();
+  const { data: session, update } = useSession();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
@@ -67,11 +68,11 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
       const response = await fetch(`/api/invites/validate?token=${token}&chapterSlug=${slug}`);
       const data = await response.json();
       
-      if (response.ok && data.valid) {
+      if (response.ok) {
         setChapterName(data.chapterName);
         setIsInviteValid(true);
         setValue('email', data.email || '');
-        setValue('fullName', data.fullName || '');
+        setValue('joinCode', 'invite'); // The invite stands in for a join code
       } else {
         setError(data.message || 'Invalid or expired invite token');
         setIsInviteValid(false);
@@ -106,15 +107,16 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
     setError(null);
     
     try {
-      const response = await fetch(`/api/chapters/${chapterSlug}/join`, {
+      const response = await fetch(inviteToken ? '/api/invites/accept' : `/api/chapters/${chapterSlug}/join`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...data,
-          formStartTime,
-        }),
+        body: JSON.stringify(
+          inviteToken
+            ? { inviteToken, fullName: data.fullName, email: data.email, password: data.password }
+            : { ...data, formStartTime }
+        ),
       });
       
       const result = await response.json();
@@ -131,27 +133,44 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
         throw new Error(result.message || 'Failed to join chapter');
       }
       
-      if (result.isPending) {
-        // Redirect to pending page or show success message
-        router.push(`/${chapterSlug}/pending`);
+      // Sign in first: both the portal and the pending page need it
+      const signInResult = await signIn('credentials', {
+        email: data.email,
+        password: data.password,
+        redirect: false,
+      });
+      
+      if (!signInResult || signInResult.error) {
+        router.push('/login');
       } else {
-        // Sign in the user and redirect
-        const signInResult = await signIn('credentials', {
-          email: data.email,
-          password: data.password,
-          redirect: false,
-        });
-        
-        if (signInResult?.ok) {
-          router.push(`/${chapterSlug}/portal`);
-        } else {
-          router.push('/login');
-        }
+        router.push(`/${chapterSlug}/${result.isPending ? 'pending' : 'portal'}`);
       }
     } catch (err) {
       console.error('Join error:', err);
       setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Someone who is already signed in only has to say yes
+  const acceptWhileSignedIn = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/invites/accept', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inviteToken, email: session?.user?.email }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Failed to join chapter');
+      }
+      await update(); // The session has to know about the new chapter first
+      router.push(`/${chapterSlug}/portal`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       setIsLoading(false);
     }
   };
@@ -183,6 +202,53 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
               <Link href="/">Go Home</Link>
             </Button>
           </CardFooter>
+        </Card>
+      </div>
+    );
+  }
+
+  // An expired, used or mistyped invite: a form that can't succeed would only confuse
+  if (inviteToken && !isInviteValid) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-center">This invite doesn&apos;t work</CardTitle>
+            <CardDescription className="text-center">
+              {error}. Ask your chapter admin to send you a new one.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="justify-center">
+            <Button asChild variant="outline">
+              <Link href="/login">Sign in</Link>
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
+
+  if (inviteToken && session?.user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-center">Join {chapterName}</CardTitle>
+            <CardDescription className="text-center">
+              You&apos;re signed in as {session.user.email}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <Button className="w-full" disabled={isLoading} onClick={acceptWhileSignedIn}>
+              {isLoading ? 'Joining...' : `Join ${chapterName}`}
+            </Button>
+          </CardContent>
         </Card>
       </div>
     );
@@ -243,6 +309,7 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
                 id="email"
                 type="email"
                 placeholder="Enter your email address"
+                readOnly={!!inviteToken}
                 {...register("email")}
               />
               {errors.email && (

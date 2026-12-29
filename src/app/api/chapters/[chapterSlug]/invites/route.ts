@@ -6,6 +6,7 @@ import { addDays } from "date-fns";
 import { MembershipRole } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
+import { getInviteLink } from "@/lib/invites";
 
 
 // Schema for creating invites
@@ -203,8 +204,7 @@ export async function POST(
     });
     
     // Generate the invite link
-    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
-    const inviteLink = `${baseUrl}/invites/accept?token=${invite.token}`;
+    const inviteLink = getInviteLink(chapter.slug, invite.token);
     
     // Send the invite email
     await sendEmail(email, "chapterInvite", {

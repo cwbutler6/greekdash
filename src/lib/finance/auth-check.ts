@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 
 // Enum for membership roles
 export enum FinanceAccessRole {
@@ -85,8 +86,8 @@ export async function requireFinanceAccess(
   
   const { chapter } = membership;
   
-  // Check subscription for finance feature access
-  if (!hasFinanceFeatureAccess(chapter.subscription?.plan || "FREE", requiredRole)) {
+  // Nobody can buy a plan while online payments are off, so don't lock anything behind one
+  if (ONLINE_PAYMENTS_ENABLED && !hasFinanceFeatureAccess(chapter.subscription?.plan || "FREE", requiredRole)) {
     throw new Error(
       requiredRole === FinanceAccessRole.MEMBER
         ? "This feature is not available on your current plan"

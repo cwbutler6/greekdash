@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { addDays } from "date-fns";
 import { MembershipRole } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
+import { sendEmail } from "@/lib/mail";
+import { getInviteLink } from "@/lib/invites";
 
 // Schema for creating invites
 const createInviteSchema = z.object({
@@ -190,11 +192,32 @@ export async function POST(
       },
     });
     
-    // In a production app, you would send an email with the invite link here
-    // For now, we'll just return the invite with a token
-    
+    const inviter = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { name: true },
+    });
+
+    const emailResult = await sendEmail(email, "chapterInvite", {
+      inviteLink: getInviteLink(chapter.slug, invite.token),
+      chapterName: chapter.name,
+      inviterName: inviter?.name || "A chapter administrator",
+      roleName: role === "ADMIN" ? "Administrator" : "Member",
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: session.user.id,
+        chapterId: chapter.id,
+        action: "INVITE_CREATED",
+        targetType: "INVITE",
+        targetId: invite.id,
+        metadata: { email: invite.email, role: invite.role },
+      },
+    });
+
     return NextResponse.json({ 
       message: "Invite created successfully",
+      emailSent: emailResult.success,
       invite: {
         id: invite.id,
         email: invite.email,

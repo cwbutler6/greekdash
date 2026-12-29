@@ -68,6 +68,12 @@ export async function requireChapterAccess(chapterSlug: string) {
     throw new Error("REDIRECT");
   }
   
+  // Waiting for approval: no chapter pages or data yet
+  if (sessionMembership.role === 'PENDING_MEMBER') {
+    redirect(`/${chapterSlug}/pending`);
+    throw new Error("REDIRECT");
+  }
+
   // Return both user and the membership for convenience
   // We'll use the session membership data directly instead of making a database query
   // This avoids database connection issues in server components

@@ -6,6 +6,10 @@ export const resend = new Resend(process.env.RESEND_API_KEY);
 // Define email template types for type safety
 export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'chapterBroadcast' | 'donationConfirmation';
 
+// Names are typed by users, so they can't go into an HTML email as they are
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 // Email templates
 export const emailTemplates = {
   // Password reset template
@@ -56,7 +60,7 @@ export const emailTemplates = {
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #4f46e5;">Chapter Invitation</h2>
         <p>Hello,</p>
-        <p><strong>${inviterName}</strong> has invited you to join <strong>${chapterName}</strong> as a <strong>${roleName}</strong> on GreekDash.</p>
+        <p><strong>${escapeHtml(inviterName)}</strong> has invited you to join <strong>${escapeHtml(chapterName)}</strong> as a <strong>${roleName}</strong> on GreekDash.</p>
         <p>GreekDash is a platform for managing fraternity and sorority chapter operations.</p>
         <div style="text-align: center; margin: 30px 0;">
           <a href="${inviteLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Accept Invitation</a>
@@ -95,8 +99,8 @@ export const emailTemplates = {
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #4f46e5;">Membership Approved</h2>
-        <p>Hello ${memberName},</p>
-        <p>Your membership request for <strong>${chapterName}</strong> has been approved!</p>
+        <p>Hello ${escapeHtml(memberName)},</p>
+        <p>Your membership request for <strong>${escapeHtml(chapterName)}</strong> has been approved!</p>
         <p>You now have access to the chapter's portal and resources.</p>
         <div style="text-align: center; margin: 30px 0;">
           <a href="${loginLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Go to Chapter Portal</a>
