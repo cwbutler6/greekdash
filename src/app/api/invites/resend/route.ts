@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
+import { getInviteLink } from "@/lib/invites";
 
 // Schema for resending an invite
 const resendInviteSchema = z.object({
@@ -102,8 +103,7 @@ export async function POST(request: Request) {
     });
     
     // Generate the invite link
-    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
-    const inviteLink = `${baseUrl}/invites/accept?token=${invite.token}`;
+    const inviteLink = getInviteLink(invite.chapter.slug, invite.token);
     
     // Send the invite email
     await sendEmail(invite.email, "chapterInvite", {

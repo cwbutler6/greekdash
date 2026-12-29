@@ -100,7 +100,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
     setSuccess(null);
     
     try {
-      const response = await fetch(`/api/chapters/${chapterSlug}/admin/pending/${memberId}/approve`, {
+      const response = await fetch(`/api/chapters/${chapterSlug}/members/${memberId}/approve`, {
         method: "POST",
       });
       
@@ -131,7 +131,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
     setSuccess(null);
     
     try {
-      const response = await fetch(`/api/chapters/${chapterSlug}/admin/pending/${memberId}/reject`, {
+      const response = await fetch(`/api/chapters/${chapterSlug}/members/${memberId}/deny`, {
         method: "POST",
       });
       

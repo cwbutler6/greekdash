@@ -13,7 +13,7 @@ import Image from "next/image";
 import LogoImage from "../../greekdash-icon.svg";
 
 // Import server actions
-import { createChapterForGoogleUser } from "@/app/actions/auth";
+import { createChapterForGoogleUser, joinChapterForSocialUser } from "@/app/actions/auth";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -385,6 +385,28 @@ function SignupContent() {
     }
   };
 
+  // Handler for Google users joining an existing chapter (they have no password to enter)
+  const handleGoogleJoinSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const result = await joinChapterForSocialUser(new FormData(e.currentTarget));
+      if ("error" in result) {
+        setError(result.error);
+        setIsLoading(false);
+        return;
+      }
+      await update();
+      window.location.href = result.redirectUrl;
+    } catch (err) {
+      console.error("Chapter join error:", err);
+      setError("An unexpected error occurred. Please try again.");
+      setIsLoading(false);
+    }
+  };
+
   // Handler for joining an existing chapter
   const onJoinSubmit = async (data: JoinChapterFormValues) => {
     setIsLoading(true);
@@ -426,8 +448,8 @@ function SignupContent() {
         return;
       }
 
-      // Redirect to portal page (as they'll start as pending_member)
-      router.push(`/${data.chapterSlug}/portal`);
+      // They start as a pending member until an admin approves them
+      router.push(`/${data.chapterSlug}/pending`);
     } catch (err) {
       console.error("Chapter join error:", err);
       setError("An unexpected error occurred. Please try again.");
@@ -522,6 +544,20 @@ function SignupContent() {
                   ? handleGoogleCreateSubmit 
                   : createChapterForm.handleSubmit(onCreateSubmit)} 
                 className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="create-fullName">Full Name</Label>
+                  <Input
+                    id="create-fullName"
+                    autoComplete="name"
+                    placeholder="Your name"
+                    {...createChapterForm.register("fullName")}
+                    aria-invalid={!!createChapterForm.formState.errors.fullName}
+                  />
+                  {createChapterForm.formState.errors.fullName && (
+                    <p className="text-sm text-destructive">{createChapterForm.formState.errors.fullName.message}</p>
+                  )}
+                </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="create-email">Email Address</Label>
                   <Input
@@ -704,7 +740,24 @@ function SignupContent() {
                 </div>
               )}
               
-              <form onSubmit={joinChapterForm.handleSubmit(onJoinSubmit)} className="space-y-4">
+              <form
+                onSubmit={isGoogleUser ? handleGoogleJoinSubmit : joinChapterForm.handleSubmit(onJoinSubmit)}
+                className="space-y-4"
+              >
+                <div className="space-y-2">
+                  <Label htmlFor="join-fullName">Full Name</Label>
+                  <Input
+                    id="join-fullName"
+                    autoComplete="name"
+                    placeholder="Your name"
+                    {...joinChapterForm.register("fullName")}
+                    aria-invalid={!!joinChapterForm.formState.errors.fullName}
+                  />
+                  {joinChapterForm.formState.errors.fullName && (
+                    <p className="text-sm text-destructive">{joinChapterForm.formState.errors.fullName.message}</p>
+                  )}
+                </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="join-email">Email Address</Label>
                   <Input

@@ -1,9 +1,9 @@
 'use server'
 
 import { getSession } from '@/lib/auth';
+import { isReservedSlug } from '@/lib/reserved-slugs';
 import { prisma } from '@/lib/db';
 import { hash } from 'bcrypt';
-import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { MembershipRole } from '@/generated/prisma';
 
@@ -152,7 +152,7 @@ export async function createChapterForGoogleUser(formData: FormData): Promise<Cr
     // Check if slug is available
     const existingChapter = await findChapterBySlug(validatedData.chapterSlug);
     
-    if (existingChapter) {
+    if (existingChapter || isReservedSlug(validatedData.chapterSlug)) {
       console.error(`Social chapter creation failed: Slug '${validatedData.chapterSlug}' is already taken`);
       throw new Error('Chapter URL is already taken');
     }
@@ -216,16 +216,19 @@ export async function createChapterForGoogleUser(formData: FormData): Promise<Cr
   }
 }
 
-export async function joinChapterForSocialUser(formData: FormData): Promise<void> {
+// Errors come back as data: Next.js hides the message of an error thrown here in production
+export async function joinChapterForSocialUser(
+  formData: FormData
+): Promise<{ redirectUrl: string } | { error: string }> {
   const session = await getSession();
   
   if (!session?.user?.id) {
-    throw new Error('You must be logged in to join a chapter');
+    return { error: 'You must be logged in to join a chapter' };
   }
 
-  const validatedData = validateJoinChapterData(formData);
-
   try {
+    const validatedData = validateJoinChapterData(formData);
+
     // Find the chapter and validate join code
     const chapter = await findChapterBySlugAndJoinCode(
       validatedData.chapterSlug, 
@@ -233,14 +236,14 @@ export async function joinChapterForSocialUser(formData: FormData): Promise<void
     );
 
     if (!chapter) {
-      throw new Error('Invalid chapter URL or join code');
+      return { error: 'Invalid chapter URL or join code' };
     }
 
     // Check if user already has a membership with this chapter
     const existingMembership = await checkExistingMembership(session.user.id, chapter.id);
 
     if (existingMembership) {
-      throw new Error('You are already a member or have a pending request for this chapter');
+      return { error: 'You are already a member or have a pending request for this chapter' };
     }
 
     // Create membership as PENDING_MEMBER
@@ -252,11 +255,9 @@ export async function joinChapterForSocialUser(formData: FormData): Promise<void
       }
     });
 
-    // Redirect to the chapter's pending page
-    redirect(`/${validatedData.chapterSlug}/pending`);
-    
+    return { redirectUrl: `/${validatedData.chapterSlug}/pending` };
   } catch (error) {
     console.error('Error joining chapter for social user:', error);
-    throw error;
+    return { error: 'Could not send your request. Check the chapter URL and join code, then try again.' };
   }
 }

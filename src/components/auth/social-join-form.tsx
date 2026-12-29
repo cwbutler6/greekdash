@@ -20,7 +20,7 @@ const socialJoinSchema = z.object({
 type SocialJoinFormValues = z.infer<typeof socialJoinSchema>;
 
 export function SocialJoinForm() {
-  const { data: session } = useSession();
+  const { data: session, update } = useSession();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -39,8 +39,13 @@ export function SocialJoinForm() {
 
     try {
       const formData = new FormData(e.currentTarget);
-      await joinChapterForSocialUser(formData);
-      // The server action handles the redirect
+      const result = await joinChapterForSocialUser(formData);
+      if ('error' in result) {
+        setError(result.error);
+        return;
+      }
+      await update();
+      window.location.href = result.redirectUrl;
     } catch (err) {
       console.error('Error joining chapter:', err);
       setError(err instanceof Error ? err.message : 'An unexpected error occurred');

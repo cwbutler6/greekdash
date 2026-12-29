@@ -29,6 +29,7 @@ type InviteFormValues = z.infer<typeof inviteFormSchema>;
 
 type Invite = {
   id: string;
+  token: string;
   email: string;
   role: string;
   createdAt: string;
@@ -146,8 +147,14 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
         throw new Error(responseData.message || "Failed to create invite");
       }
       
-      setSuccess(`Invite sent to ${data.email}`);
-      fetchInvites();
+      await fetchInvites();
+      if (responseData.emailSent) {
+        setSuccess(`Invite sent to ${data.email}`);
+      } else {
+        setError(
+          `The invite for ${data.email} is ready, but the email didn't send. Use the copy button to get the link and send it yourself.`
+        );
+      }
       reset();
       setIsDialogOpen(false);
     } catch (err: unknown) {
@@ -163,11 +170,10 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
   };
 
   // Handle copying invite link
-  const copyInviteLink = (inviteId: string) => {
-    setSelectedInviteId(inviteId);
+  const copyInviteLink = (inviteId: string, token: string) => {
     setCopySuccess(null);
     
-    const inviteLink = `${window.location.origin}/${chapterSlug}/join?token=${inviteId}`;
+    const inviteLink = `${window.location.origin}/${chapterSlug}/join?token=${token}`;
     
     navigator.clipboard.writeText(inviteLink)
       .then(() => {
@@ -218,7 +224,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
     setSuccess(null);
     
     try {
-      const response = await fetch(`/api/chapters/${chapterSlug}/admin/invites/${inviteId}`, {
+      const response = await fetch(`/api/chapters/${chapterSlug}/invites/${inviteId}`, {
         method: "DELETE",
       });
       
@@ -354,7 +360,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
                             <Button 
                               variant="ghost" 
                               size="sm" 
-                              onClick={() => copyInviteLink(invite.id)}
+                              onClick={() => copyInviteLink(invite.id, invite.token)}
                               title="Copy invite link"
                             >
                               {copySuccess === invite.id ? (

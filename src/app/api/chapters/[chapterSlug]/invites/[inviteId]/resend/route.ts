@@ -4,6 +4,7 @@ import { addDays } from "date-fns";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
+import { getInviteLink } from "@/lib/invites";
 
 // Function to check if user is admin of the chapter
 async function isChapterAdmin(userId: string, chapterId: string) {
@@ -105,17 +106,19 @@ export async function POST(
     });
     
     // Generate the invite link to the chapter join page
-    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
-    const inviteLink = `${baseUrl}/${invite.chapter.slug}/join?token=${invite.token}`;
+    const inviteLink = getInviteLink(invite.chapter.slug, invite.token);
     
     // Send the invite email
     try {
-      await sendEmail(invite.email, "chapterInvite", {
+      const emailResult = await sendEmail(invite.email, "chapterInvite", {
         inviteLink,
         chapterName: invite.chapter.name,
         inviterName: inviter?.name || "A chapter administrator",
         roleName: invite.role === "ADMIN" ? "Administrator" : "Member",
       });
+      if (!emailResult.success) {
+        throw emailResult.error;
+      }
       
       // Create an audit log entry
       await prisma.auditLog.create({
@@ -144,7 +147,7 @@ export async function POST(
     } catch (emailError) {
       console.error("Error sending invitation email:", emailError);
       return NextResponse.json(
-        { message: "Invite updated but failed to send email" },
+        { message: "The invite was renewed, but the email didn't send. Copy the invite link and send it yourself." },
         { status: 500 }
       );
     }
