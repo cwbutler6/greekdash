@@ -8,6 +8,7 @@ import { z } from "zod";
 import Link from "next/link";
 import { CheckCircle2, AlertCircle, ArrowLeft } from "lucide-react";
 import Image from "next/image";
+import LogoImage from "../../greekdash-icon.png";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -134,7 +135,7 @@ function ResetPasswordForm() {
             <CardTitle className="text-center text-2xl font-bold">
               <div className="relative w-[120px] h-[120px] mx-auto">
                 <Image 
-                  src="/greekdash-icon.svg" 
+                  src={LogoImage}
                   alt="GreekDash Logo" 
                   fill
                   className="object-contain"
@@ -159,7 +160,7 @@ function ResetPasswordForm() {
           <CardTitle className="text-center text-2xl font-bold">
             <div className="relative w-[120px] h-[120px] mx-auto">
               <Image 
-                src="/greekdash-icon.svg" 
+                src={LogoImage}
                 alt="GreekDash Logo" 
                 fill
                 className="object-contain"
@@ -263,7 +264,7 @@ function ResetPasswordLoading() {
           <CardTitle className="text-center text-2xl font-bold">
             <div className="relative w-[120px] h-[120px] mx-auto">
               <Image 
-                src="/greekdash-icon.svg" 
+                src={LogoImage}
                 alt="GreekDash Logo" 
                 fill
                 className="object-contain"

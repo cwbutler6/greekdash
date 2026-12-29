@@ -1,7 +1,6 @@
 'use client';
 
 import React, { Component, ReactNode } from 'react';
-import * as Sentry from '@sentry/nextjs';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { createComponentLogger } from '@/lib/logger';
@@ -31,20 +30,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    // Log to Sentry with context
-    Sentry.withScope((scope) => {
-      scope.setTag('errorBoundary', this.props.context || 'unknown');
-      scope.setContext('errorInfo', {
-        componentStack: errorInfo.componentStack,
-        errorBoundary: this.props.context,
-      });
-      Sentry.captureException(error);
-    });
-
     // Call custom error handler if provided
     this.props.onError?.(error, errorInfo);
 
-    // Replace console.error with structured logging
     logger.error('Error caught by boundary', error, {
       action: 'componentDidCatch',
       metadata: {
@@ -73,7 +61,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <h2 className="text-xl font-semibold">Something went wrong</h2>
           </div>
           <p className="text-center text-muted-foreground max-w-md">
-            We encountered an unexpected error. Our team has been notified and is working on a fix.
+            We hit an unexpected error. Try again, and reload the page if it keeps happening.
           </p>
           {process.env.NODE_ENV === 'development' && this.state.error && (
             <details className="mt-4 w-full max-w-2xl">
