@@ -40,8 +40,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Prevent deactivating the chapter owner
-    if (targetMembership.role === MembershipRole.OWNER) {
+    // Prevent deactivating the chapter owner, but let one be brought back
+    if (action === 'deactivate' && targetMembership.role === MembershipRole.OWNER) {
       return NextResponse.json(
         { error: "Cannot deactivate the chapter owner" },
         { status: 403 }

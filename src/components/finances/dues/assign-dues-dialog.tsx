@@ -137,7 +137,8 @@ export function AssignDuesDialog({
       assignmentType: 'individual', // Add this
       memberIds: [],
       roles: [], // Add this
-      dueDate: new Date(),
+      // Midnight, like a date picked in the calendar
+      dueDate: new Date(new Date().setHours(0, 0, 0, 0)),
       notes: '',
       customAmount: undefined,
       useCustomAmount: false,

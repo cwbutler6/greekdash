@@ -34,6 +34,7 @@ import { GET as getDues } from "@/app/api/chapters/[chapterSlug]/finance/dues/ro
 import { GET as getExpenses } from "@/app/api/chapters/[chapterSlug]/finance/expenses/route";
 import { GET as getEvents } from "@/app/api/chapters/[chapterSlug]/events/route";
 import { POST as updateRole } from "@/app/api/memberships/update-role/route";
+import { POST as deactivate } from "@/app/api/memberships/deactivate/route";
 import { POST as bulk } from "@/app/api/memberships/bulk/route";
 
 const params = { params: Promise.resolve({ chapterSlug: "abc" }) };
@@ -147,6 +148,22 @@ describe("changing roles", () => {
     expect(db.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       db.membership.findFirst.mock.invocationCallOrder[0],
     );
+  });
+
+  it("won't deactivate an owner, but can bring one back", async () => {
+    requireAccess.mockResolvedValue({ user: { id: "me" }, membership: { id: "m", role: "ADMIN" } });
+    db.membership.findFirst.mockResolvedValue({ id: "o", role: "OWNER", chapterId: "c", user: {}, chapter: {} });
+    db.membership.update.mockResolvedValue({ id: "o" });
+    const send = (action: string) => {
+      const body = new FormData();
+      body.set("memberId", "o");
+      body.set("chapterSlug", "abc");
+      body.set("action", action);
+      return deactivate(new NextRequest("http://localhost/x", { method: "POST", body }));
+    };
+    expect((await send("deactivate")).status).toBe(403);
+    expect(db.membership.update).not.toHaveBeenCalled();
+    expect((await send("reactivate")).status).toBe(200);
   });
 
   it("keeps owners and yourself out of bulk changes", async () => {
