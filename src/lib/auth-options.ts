@@ -65,6 +65,7 @@ export const authOptions: NextAuthOptions = {
           where: {
             email: credentials.email,
           },
+          omit: { password: false },
         });
 
         if (!user || !user.password) {

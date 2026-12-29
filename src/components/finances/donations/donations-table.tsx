@@ -14,7 +14,7 @@ import { formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
 
 interface DonationWithRelations extends Donation {
-  user: User | null;
+  user: Omit<User, 'password'> | null;
   campaign: DonationCampaign | null;
 }
 
