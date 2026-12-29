@@ -71,6 +71,7 @@ export async function POST(request: Request) {
     // Check if user with this email already exists
     let user = await prisma.user.findUnique({
       where: { email },
+      omit: { password: false },
       include: {
         memberships: {
           where: {

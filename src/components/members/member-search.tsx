@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiRequest } from '@/lib/api-client';
 import { Search } from 'lucide-react';
 
 import { Input } from '@/components/ui/input';
@@ -54,13 +54,9 @@ export function MemberSearch({ chapterSlug }: MemberSearchProps) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['members', chapterSlug, searchQuery, page],
     queryFn: async () => {
-      const response = await axios.post('/api/members/search', {
-        chapterSlug,
-        query: searchQuery,
-        page,
-        limit: 10,
+      return apiRequest('/api/members/search', {
+        body: { chapterSlug, query: searchQuery, page, limit: 10 },
       });
-      return response.data;
     },
   });
 

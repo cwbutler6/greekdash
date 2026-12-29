@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiRequest } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -80,8 +80,7 @@ export function BroadcastForm({ chapterSlug, memberCount }: BroadcastFormProps) 
   // Define mutation for sending broadcast
   const { mutate, isPending, isSuccess, isError, error } = useMutation({
     mutationFn: async (data: FormValues) => {
-      const response = await axios.post(`/api/chapters/${chapterSlug}/broadcasts`, data);
-      return response.data;
+      return apiRequest(`/api/chapters/${chapterSlug}/broadcasts`, { body: data });
     },
     onSuccess: (data) => {
       toast.success('Broadcast sent successfully', {
