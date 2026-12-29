@@ -1,7 +1,8 @@
 import { Resend } from 'resend';
 
-// Initialize Resend with API key
-export const resend = new Resend(process.env.RESEND_API_KEY);
+// Created on first send: Resend throws without an API key, and pages that only
+// import this file must keep working
+let resend: Resend | undefined;
 
 // Define email template types for type safety
 export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'chapterBroadcast' | 'donationConfirmation';
@@ -297,6 +298,7 @@ export async function sendEmail(to: string, template: EmailTemplate, data: Email
     
     const from = process.env.EMAIL_FROM || 'noreply@greekdash.com';
     
+    resend ??= new Resend(process.env.RESEND_API_KEY);
     const result = await resend.emails.send({
       from,
       to,
