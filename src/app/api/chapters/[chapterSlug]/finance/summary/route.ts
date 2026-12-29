@@ -63,30 +63,10 @@ export async function GET(
     const summary = await financeService.getFinanceSummary(chapter.id);
     
     // Get additional timeframe-specific data
-    const timeframeDuesResult = await prisma.duesPayment.aggregate({
-      where: {
-        chapterId: chapter.id,
-        paidAt: { 
-          gte: startDate,
-          lte: now 
-        },
-      },
-      _sum: { amount: true },
-      _count: true,
-    });
-    
-    const timeframeExpensesResult = await prisma.expense.aggregate({
-      where: {
-        chapterId: chapter.id,
-        status: "PAID",
-        paidAt: { 
-          gte: startDate,
-          lte: now 
-        },
-      },
-      _sum: { amount: true },
-      _count: true,
-    });
+    const inTimeframe = await financeService.getIncomeAndExpenses(
+      chapter.id,
+      { from: startDate, to: now }
+    );
     
     // Combine all data
     const combinedSummary = {
@@ -95,11 +75,7 @@ export async function GET(
         period: timeframe,
         startDate,
         endDate: now,
-        income: timeframeDuesResult._sum.amount || 0,
-        incomeCount: timeframeDuesResult._count,
-        expenses: timeframeExpensesResult._sum.amount || 0,
-        expensesCount: timeframeExpensesResult._count,
-        balance: (timeframeDuesResult._sum.amount || 0) - (timeframeExpensesResult._sum.amount || 0)
+        ...inTimeframe,
       }
     };
 

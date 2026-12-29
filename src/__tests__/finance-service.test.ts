@@ -5,8 +5,8 @@ import { db } from '@/lib/db';
 import { BudgetStatus, ExpenseStatus, TransactionType, DuesStatus } from '@/generated/prisma';
 
 // Mock the database
-vi.mock('@/lib/db', () => ({
-  db: {
+vi.mock('@/lib/db', () => {
+  const db = {
     budget: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
@@ -22,14 +22,23 @@ vi.mock('@/lib/db', () => ({
       delete: vi.fn(),
     },
     transaction: {
-      create: vi.fn(),
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
     },
     duesPayment: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      aggregate: vi.fn(),
+      createManyAndReturn: vi.fn(),
     },
-  },
-}));
+    donation: { aggregate: vi.fn() },
+    $queryRaw: vi.fn(),
+    $transaction: vi.fn(),
+  };
+  return { db };
+});
 
 // Mock Stripe
 vi.mock('@/lib/stripe', () => ({
@@ -53,7 +62,8 @@ const mockDb = {
     delete: vi.mocked(db.expense.delete) as MockedFunction<typeof db.expense.delete>,
   },
   transaction: {
-    create: vi.mocked(db.transaction.create) as MockedFunction<typeof db.transaction.create>,
+    upsert: vi.mocked(db.transaction.upsert) as MockedFunction<typeof db.transaction.upsert>,
+    deleteMany: vi.mocked(db.transaction.deleteMany) as MockedFunction<typeof db.transaction.deleteMany>,
   },
   duesPayment: {
     findMany: vi.mocked(db.duesPayment.findMany) as MockedFunction<typeof db.duesPayment.findMany>,
@@ -67,6 +77,8 @@ describe('financeService', () => {
   
   beforeEach(() => {
     vi.clearAllMocks();
+    // Run the steps of a transaction against the same mocks
+    vi.mocked(db.$transaction).mockImplementation(((run: (tx: typeof db) => unknown) => run(db)) as never);
   });
 
   afterEach(() => {
@@ -354,34 +366,19 @@ describe('financeService', () => {
           title: 'Test Expense',
           description: 'Test expense description',
           amount: 150,
-          status: ExpenseStatus.PENDING,
+          status: ExpenseStatus.PAID,
           chapterId: testChapterId,
           receiptUrl: 'https://example.com/receipt.pdf',
           submittedAt: new Date('2024-01-10'),
           approvedAt: null,
-          paidAt: null,
+          paidAt: updateData.paidAt,
           budgetId: null,
           submittedById: testUserId,
           approvedById: null,
           submittedBy: { id: testUserId, name: 'John Doe', email: 'john@example.com', image: null },
         };
         
-        const mockTransaction = {
-          id: 'transaction-1',
-          amount: -150,
-          type: TransactionType.EXPENSE,
-          description: 'Expense payment: Test Expense',
-          chapterId: testChapterId,
-          expenseId: 'expense-1',
-          processedAt: updateData.paidAt,
-          createdAt: new Date('2024-01-10'),
-          metadata: {},
-          duesPaymentId: null,
-          donationId: null,
-        };
-        
         mockDb.expense.update.mockResolvedValue(mockExpense);
-        mockDb.transaction.create.mockResolvedValue(mockTransaction);
         
         const result = await financeService.updateExpense('expense-1', testChapterId, updateData);
         
@@ -403,15 +400,15 @@ describe('financeService', () => {
           },
         });
         
-        expect(mockDb.transaction.create).toHaveBeenCalledWith({
-          data: {
-            amount: -150,
-            type: TransactionType.EXPENSE,
-            description: 'Expense payment: Test Expense',
-            chapterId: testChapterId,
-            expenseId: 'expense-1',
-            processedAt: updateData.paidAt,
-          },
+        const row = {
+          amount: -150,
+          description: 'Expense payment: Test Expense',
+          processedAt: updateData.paidAt,
+        };
+        expect(mockDb.transaction.upsert).toHaveBeenCalledWith({
+          where: { expenseId: 'expense-1' },
+          update: row,
+          create: { ...row, type: TransactionType.EXPENSE, chapterId: testChapterId, expenseId: 'expense-1' },
         });
         
         expect(result).toEqual(mockExpense);
@@ -462,7 +459,8 @@ describe('financeService', () => {
           },
         });
         
-        expect(mockDb.transaction.create).not.toHaveBeenCalled();
+        expect(mockDb.transaction.upsert).not.toHaveBeenCalled();
+        expect(mockDb.transaction.deleteMany).toHaveBeenCalledWith({ where: { expenseId: 'expense-1' } });
         expect(result).toEqual(mockExpense);
       });
     });
@@ -551,6 +549,82 @@ describe('financeService', () => {
         });
         expect(result).toEqual(mockUserDuesPayments);
       });
+    });
+  });
+
+  describe('keeping the money right', () => {
+    const due = {
+      id: 'dues-1',
+      amount: 100,
+      chapterId: testChapterId,
+      notes: null,
+      user: { name: 'John Doe', email: 'john@example.com' },
+    };
+    const setStatus = async (from: DuesStatus, to: DuesStatus) => {
+      mockDb.duesPayment.findFirst.mockResolvedValue({ ...due, status: from, paidAt: null } as never);
+      vi.mocked(db.duesPayment.update).mockImplementation(
+        (({ data }: { data: object }) => Promise.resolve({ ...due, ...data })) as never
+      );
+      return financeService.setDuesStatus('dues-1', testChapterId, to);
+    };
+
+    it('records who paid when dues are marked paid', async () => {
+      const paid = await setStatus(DuesStatus.PENDING, DuesStatus.PAID);
+      expect(paid?.paidAt).toBeInstanceOf(Date);
+      expect(mockDb.transaction.upsert.mock.calls[0][0].create).toMatchObject({
+        amount: 100,
+        duesPaymentId: 'dues-1',
+        description: 'Dues payment from John Doe',
+      });
+    });
+
+    it.each([DuesStatus.WAIVED, DuesStatus.PENDING])(
+      'takes the payment out again when paid dues become %s',
+      async (to) => {
+        const updated = await setStatus(DuesStatus.PAID, to);
+        expect(updated?.paidAt).toBeNull();
+        expect(mockDb.transaction.upsert).not.toHaveBeenCalled();
+        expect(mockDb.transaction.deleteMany).toHaveBeenCalledWith({ where: { duesPaymentId: 'dues-1' } });
+      }
+    );
+
+    it('counts only dues that were really paid', async () => {
+      const empty = { _sum: { amount: 0 }, _count: 0 } as never;
+      vi.mocked(db.duesPayment.aggregate).mockResolvedValue({ _sum: { amount: 300 }, _count: 3 } as never);
+      vi.mocked(db.donation.aggregate).mockResolvedValue(empty);
+      Object.assign(db.expense, { aggregate: vi.fn().mockResolvedValue({ _sum: { amount: 50 }, _count: 1 }) });
+      expect(await financeService.getIncomeAndExpenses(testChapterId)).toMatchObject({
+        income: 300,
+        expenses: 50,
+        balance: 250,
+      });
+      expect(vi.mocked(db.duesPayment.aggregate).mock.calls[0][0].where).toEqual({
+        chapterId: testChapterId,
+        status: 'PAID',
+      });
+    });
+
+    it("doesn't bill a member twice for the same plan and day", async () => {
+      mockDb.duesPayment.findMany.mockResolvedValue([{ userId: 'a' }] as never);
+      vi.mocked(db.duesPayment.createManyAndReturn).mockResolvedValue([{ id: 'new' }] as never);
+      const result = await financeService.assignDues({
+        duesPlanId: 'plan-1',
+        chapterId: testChapterId,
+        userIds: ['a', 'b'],
+        amount: 100,
+        dueDate: new Date('2027-01-15T18:30:00Z'),
+      });
+      expect(result.skipped).toBe(1);
+      const { data } = vi.mocked(db.duesPayment.createManyAndReturn).mock.calls[0][0] as { data: { userId: string }[] };
+      expect(data.map((row) => row.userId)).toEqual(['b']);
+    });
+
+    it('takes the ledger row away with deleted dues', async () => {
+      await financeService.deleteDuesPayment('dues-1', testChapterId);
+      expect(mockDb.transaction.deleteMany).toHaveBeenCalledWith({
+        where: { duesPaymentId: 'dues-1', chapterId: testChapterId },
+      });
+      expect(db.duesPayment.delete).toHaveBeenCalled();
     });
   });
 

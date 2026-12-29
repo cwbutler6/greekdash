@@ -1,6 +1,6 @@
 import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { db } from "@/lib/db";
-import { BudgetStatus, ExpenseStatus, TransactionType, DonationStatus, Prisma } from '@/generated/prisma';
+import { BudgetStatus, DuesStatus, ExpenseStatus, TransactionType, DonationStatus, Prisma } from '@/generated/prisma';
 import stripe from "@/lib/stripe";
 import { sendEmail } from '@/lib/mail';
 
@@ -11,6 +11,104 @@ const userSelectFields = {
   email: true,
   image: true,
 } as const;
+
+// Waived dues are settled, but no money came in, so go by status and not by date
+export const DUES_COLLECTED = { status: DuesStatus.PAID };
+export const DUES_OWED = { status: { in: [DuesStatus.PENDING, DuesStatus.OVERDUE] } };
+
+type DateRange = { from: Date; to: Date };
+
+/** Keeps the ledger row for one due in step with the due itself */
+async function syncDuesLedger(
+  tx: Prisma.TransactionClient,
+  payment: {
+    id: string;
+    amount: number;
+    status: DuesStatus;
+    paidAt: Date | null;
+    chapterId: string;
+    user: { name: string | null; email: string | null };
+  },
+  notes?: string
+) {
+  if (payment.status !== DuesStatus.PAID) {
+    await tx.transaction.deleteMany({ where: { duesPaymentId: payment.id } });
+    return;
+  }
+  await tx.transaction.upsert({
+    where: { duesPaymentId: payment.id },
+    update: { amount: payment.amount, processedAt: payment.paidAt },
+    create: {
+      amount: payment.amount,
+      type: TransactionType.DUES_PAYMENT,
+      description: `Dues payment from ${payment.user.name ?? payment.user.email}${notes ? ` - ${notes}` : ""}`,
+      processedAt: payment.paidAt,
+      chapterId: payment.chapterId,
+      duesPaymentId: payment.id,
+    },
+  });
+}
+
+/** Keeps the ledger row for one expense in step with the expense itself */
+async function syncExpenseLedger(
+  tx: Prisma.TransactionClient,
+  expense: {
+    id: string;
+    title: string;
+    amount: number;
+    status: ExpenseStatus;
+    paidAt: Date | null;
+    chapterId: string;
+  }
+) {
+  if (expense.status !== ExpenseStatus.PAID) {
+    await tx.transaction.deleteMany({ where: { expenseId: expense.id } });
+    return;
+  }
+  const row = {
+    amount: -expense.amount, // Negative amount for outgoing expense
+    description: `Expense payment: ${expense.title}`,
+    processedAt: expense.paidAt,
+  };
+  await tx.transaction.upsert({
+    where: { expenseId: expense.id },
+    update: row,
+    create: { ...row, type: TransactionType.EXPENSE, chapterId: expense.chapterId, expenseId: expense.id },
+  });
+}
+
+/** Money in and money out, for all time or between two dates */
+async function getIncomeAndExpenses(chapterId: string, range?: DateRange) {
+  const between = range && { gte: range.from, lte: range.to };
+  const [dues, donations, expenses] = await Promise.all([
+    db.duesPayment.aggregate({
+      where: { chapterId, ...DUES_COLLECTED, ...(between && { paidAt: between }) },
+      _sum: { amount: true },
+      _count: true,
+    }),
+    db.donation.aggregate({
+      where: { chapterId, status: "COMPLETED", ...(between && { completedAt: between }) },
+      _sum: { amount: true },
+      _count: true,
+    }),
+    db.expense.aggregate({
+      where: { chapterId, status: "PAID", ...(between && { paidAt: between }) },
+      _sum: { amount: true },
+      _count: true,
+    }),
+  ]);
+  const totalDonations = donations._sum.amount || 0;
+  const income = (dues._sum.amount || 0) + totalDonations;
+  const spent = expenses._sum.amount || 0;
+  return {
+    income,
+    incomeCount: dues._count + donations._count,
+    expenses: spent,
+    expensesCount: expenses._count,
+    balance: income - spent,
+    totalDonations,
+  };
+}
 
 /**
  * Finance Service
@@ -156,40 +254,33 @@ export const financeService = {
       paidAt?: Date | null;
     }
   ) => {
-    const expense = await db.expense.update({
-      where: {
-        id: expenseId,
-        chapterId, // Ensure tenant isolation
-      },
-      data,
-      include: {
-        submittedBy: {
-          select: userSelectFields,
+    return db.$transaction(async (tx) => {
+      const expense = await tx.expense.update({
+        where: {
+          id: expenseId,
+          chapterId, // Ensure tenant isolation
         },
-      },
-    });
-
-    // Create a transaction record if the expense is paid
-    if (data.status === "PAID" && data.paidAt) {
-      await financeService.createTransaction({
-        amount: -expense.amount, // Negative amount for outgoing expense
-        type: TransactionType.EXPENSE,
-        description: `Expense payment: ${expense.title}`,
-        chapterId,
-        expenseId: expense.id,
-        processedAt: data.paidAt,
+        data,
+        include: {
+          submittedBy: {
+            select: userSelectFields,
+          },
+        },
       });
-    }
-
-    return expense;
+      await syncExpenseLedger(tx, expense);
+      return expense;
+    });
   },
 
   deleteExpense: async (expenseId: string, chapterId: string) => {
-    return db.expense.delete({
-      where: {
-        id: expenseId,
-        chapterId, // Ensure tenant isolation
-      },
+    return db.$transaction(async (tx) => {
+      await tx.transaction.deleteMany({ where: { expenseId, chapterId } });
+      return tx.expense.delete({
+        where: {
+          id: expenseId,
+          chapterId, // Ensure tenant isolation
+        },
+      });
     });
   },
 
@@ -287,40 +378,104 @@ export const financeService = {
       stripeInvoiceId?: string | null;
     }
   ) => {
-    const duesPayment = await db.duesPayment.update({
-      where: {
-        id: duesPaymentId,
-        chapterId, // Ensure tenant isolation
-      },
-      data,
-      include: {
-        user: {
-          select: userSelectFields,
+    return db.$transaction(async (tx) => {
+      const duesPayment = await tx.duesPayment.update({
+        where: {
+          id: duesPaymentId,
+          chapterId, // Ensure tenant isolation
         },
-      },
-    });
-
-    // Create a transaction record if the dues payment is completed
-    if (data.paidAt && duesPayment.paidAt) {
-      await financeService.createTransaction({
-        amount: duesPayment.amount, // Positive amount for incoming payment
-        type: TransactionType.DUES_PAYMENT,
-        description: `Dues payment from ${duesPayment.user.name ?? duesPayment.user.email}`,
-        chapterId,
-        duesPaymentId: duesPayment.id,
-        processedAt: data.paidAt,
+        data: { ...data, ...(data.paidAt && { status: DuesStatus.PAID }) },
+        include: {
+          user: {
+            select: userSelectFields,
+          },
+        },
       });
-    }
+      await syncDuesLedger(tx, duesPayment);
+      return duesPayment;
+    });
+  },
 
-    return duesPayment;
+  // Mark dues paid, waived or owed again. Only paid dues have a payment date
+  // and a ledger row.
+  setDuesStatus: async (
+    duesPaymentId: string,
+    chapterId: string,
+    status: DuesStatus,
+    notes?: string
+  ) => {
+    return db.$transaction(async (tx) => {
+      const payment = await tx.duesPayment.findFirst({
+        where: { id: duesPaymentId, chapterId },
+      });
+      if (!payment) return null;
+
+      const alreadyPaid = payment.status === DuesStatus.PAID ? payment.paidAt : null;
+      const updated = await tx.duesPayment.update({
+        where: { id: duesPaymentId, chapterId },
+        data: {
+          status,
+          paidAt: status === DuesStatus.PAID ? (alreadyPaid ?? new Date()) : null,
+          ...(notes && { notes: payment.notes ? `${payment.notes}\n\n${notes}` : notes }),
+        },
+        include: {
+          user: {
+            select: userSelectFields,
+          },
+        },
+      });
+      await syncDuesLedger(tx, updated, notes);
+      return updated;
+    });
+  },
+
+  // Give members a due. Anyone who already has this plan for the same day is
+  // skipped, so a double click can't bill them twice.
+  assignDues: async (data: {
+    duesPlanId: string;
+    chapterId: string;
+    userIds: string[];
+    amount: number;
+    dueDate: Date;
+    notes?: string | null;
+  }) => {
+    const { duesPlanId, chapterId, userIds, amount, dueDate, notes } = data;
+    const dayStart = new Date(dueDate);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
+
+    return db.$transaction(async (tx) => {
+      // One assignment per plan at a time
+      await tx.$queryRaw`SELECT "id" FROM "DuesPlan" WHERE "id" = ${duesPlanId} FOR UPDATE`;
+      const existing = await tx.duesPayment.findMany({
+        where: {
+          chapterId,
+          duesPlanId,
+          userId: { in: userIds },
+          dueDate: { gte: dayStart, lt: dayEnd },
+        },
+        select: { userId: true },
+      });
+      const alreadyAssigned = new Set(existing.map((payment) => payment.userId));
+      const duesPayments = await tx.duesPayment.createManyAndReturn({
+        data: userIds
+          .filter((userId) => !alreadyAssigned.has(userId))
+          .map((userId) => ({ amount, dueDate, notes: notes || null, chapterId, userId, duesPlanId })),
+      });
+      return { duesPayments, skipped: alreadyAssigned.size };
+    });
   },
 
   deleteDuesPayment: async (duesPaymentId: string, chapterId: string) => {
-    return db.duesPayment.delete({
-      where: {
-        id: duesPaymentId,
-        chapterId, // Ensure tenant isolation
-      },
+    return db.$transaction(async (tx) => {
+      await tx.transaction.deleteMany({ where: { duesPaymentId, chapterId } });
+      return tx.duesPayment.delete({
+        where: {
+          id: duesPaymentId,
+          chapterId, // Ensure tenant isolation
+        },
+      });
     });
   },
 
@@ -481,38 +636,13 @@ export const financeService = {
    * Finance Dashboard / Summary
    */
   getFinanceSummary: async (chapterId: string) => {
-    // Get total incoming dues
-    const totalDuesResult = await db.duesPayment.aggregate({
-      where: {
-        chapterId,
-        paidAt: { not: null },
-      },
-      _sum: { amount: true },
-    });
-
-    // Get total expenses
-    const totalExpensesResult = await db.expense.aggregate({
-      where: {
-        chapterId,
-        status: "PAID",
-      },
-      _sum: { amount: true },
-    });
-
-    // Get total donations
-    const totalDonationsResult = await db.donation.aggregate({
-      where: {
-        chapterId,
-        status: "COMPLETED",
-      },
-      _sum: { amount: true },
-    });
+    const totals = await getIncomeAndExpenses(chapterId);
 
     // Get unpaid dues
     const unpaidDuesResult = await db.duesPayment.aggregate({
       where: {
         chapterId,
-        paidAt: null,
+        ...DUES_OWED,
       },
       _sum: { amount: true },
       _count: true,
@@ -536,14 +666,11 @@ export const financeService = {
       },
     });
 
-    const totalIncome = (totalDuesResult._sum.amount || 0) + (totalDonationsResult._sum.amount || 0);
-    const totalExpenses = totalExpensesResult._sum.amount || 0;
-
     return {
-      totalIncome,
-      totalExpenses,
-      balance: totalIncome - totalExpenses,
-      totalDonations: totalDonationsResult._sum.amount || 0,
+      totalIncome: totals.income,
+      totalExpenses: totals.expenses,
+      balance: totals.balance,
+      totalDonations: totals.totalDonations,
       unpaidDues: {
         amount: unpaidDuesResult._sum.amount || 0,
         count: unpaidDuesResult._count,
@@ -553,6 +680,40 @@ export const financeService = {
         count: pendingExpensesResult._count,
       },
       activeBudgetsCount,
+    };
+  },
+
+  getIncomeAndExpenses,
+
+  getExpenseStats: async (chapterId: string) => {
+    const [groups, recentExpenses] = await Promise.all([
+      db.expense.groupBy({
+        by: ["status"],
+        where: { chapterId },
+        _sum: { amount: true },
+        _count: true,
+      }),
+      db.expense.findMany({
+        where: { chapterId },
+        orderBy: { submittedAt: "desc" },
+        take: 5,
+        include: { submittedBy: { select: userSelectFields } },
+      }),
+    ]);
+    const amount = (status: ExpenseStatus) => groups.find((g) => g.status === status)?._sum.amount || 0;
+    const count = (status: ExpenseStatus) => groups.find((g) => g.status === status)?._count || 0;
+    return {
+      totalExpenses: amount("PAID"),
+      totalExpensesCount: count("PAID"),
+      pendingAmount: amount("PENDING"),
+      pendingCount: count("PENDING"),
+      statusCounts: {
+        PENDING: count("PENDING"),
+        APPROVED: count("APPROVED"),
+        PAID: count("PAID"),
+        DENIED: count("DENIED"),
+      },
+      recentExpenses,
     };
   },
 

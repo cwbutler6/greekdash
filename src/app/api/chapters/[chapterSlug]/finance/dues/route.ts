@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 
-import { financeService } from "@/lib/services/finance-service";
+import { DUES_COLLECTED, DUES_OWED, financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
 import { duesPaymentSchema, bulkDuesPaymentSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
@@ -62,7 +62,7 @@ export async function GET(
       const totalCollectedResult = await prisma.duesPayment.aggregate({
         where: {
           chapterId: chapter.id,
-          paidAt: { not: null },
+          ...DUES_COLLECTED,
         },
         _sum: { amount: true },
         _count: true,
@@ -71,7 +71,7 @@ export async function GET(
       const totalPendingResult = await prisma.duesPayment.aggregate({
         where: {
           chapterId: chapter.id,
-          paidAt: null,
+          ...DUES_OWED,
         },
         _sum: { amount: true },
         _count: true,
@@ -111,7 +111,7 @@ export async function GET(
       duesPayments = await prisma.duesPayment.findMany({
         where: {
           chapterId: chapter.id,
-          paidAt: isPaid ? { not: null } : null,
+          ...(isPaid ? DUES_COLLECTED : DUES_OWED),
         },
         orderBy: { dueDate: "desc" },
         include: {

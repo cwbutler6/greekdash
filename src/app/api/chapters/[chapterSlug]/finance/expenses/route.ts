@@ -25,17 +25,7 @@ export async function GET(
     const stats = statsParam === "true";
     
     if (stats) {
-      // Get expense statistics through the finance service
-      // Since getExpenseStats might not exist, we'll call getFinanceSummary which includes expense stats
-      const financeSummary = await financeService.getFinanceSummary(chapter.id);
-      // Extract just the expense-related stats from the finance summary
-      const expenseStats = {
-        pendingExpenses: financeSummary.pendingExpenses,
-        totalExpenses: financeSummary.totalExpenses,
-        // Add more derived stats as needed
-        expenseCount: financeSummary.pendingExpenses?.count || 0,
-      };
-      return NextResponse.json(expenseStats);
+      return NextResponse.json(await financeService.getExpenseStats(chapter.id));
     }
     
     // Get query parameters for filtering

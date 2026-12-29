@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ExpensePaidButton } from "@/components/finance/expenses/ExpensePaidButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -41,12 +42,17 @@ export default async function ExpensePage({
     rows.splice(2, 0, ["Reviewed by", `${expense.approvedBy.name || expense.approvedBy.email} on ${formatDate(expense.approvedAt)}`]);
   }
 
+  if (expense.paidAt) {
+    rows.splice(2, 0, ["Paid on", formatDate(expense.paidAt)]);
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader title={expense.title}>
         <Button asChild variant="outline">
           <Link href={listUrl}>All expenses</Link>
         </Button>
+        <ExpensePaidButton chapterSlug={chapterSlug} expense={expense} />
         <Button asChild>
           <Link href={`${listUrl}/${expense.id}/edit`}>Edit</Link>
         </Button>

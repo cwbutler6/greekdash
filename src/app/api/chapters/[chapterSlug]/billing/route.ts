@@ -328,7 +328,7 @@ async function getFinanceStats(chapterId: string, logger: ReturnType<typeof crea
       const totalDuesResult = await prisma.duesPayment.aggregate({
         where: {
           chapterId,
-          paidAt: { not: null },
+          status: "PAID",
         },
         _sum: { amount: true },
       });
