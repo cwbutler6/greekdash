@@ -4,7 +4,16 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/**
+ * With `stackOnPhone`, each row turns into a card on a phone, so no column sits
+ * off the side of the screen. The first cell is the card's heading. Give the
+ * others a `data-label`; cells without one, such as buttons, take a full line.
+ */
+function Table({
+  className,
+  stackOnPhone = false,
+  ...props
+}: React.ComponentProps<"table"> & { stackOnPhone?: boolean }) {
   return (
     <div
       data-slot="table-container"
@@ -12,6 +21,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     >
       <table
         data-slot="table"
+        data-stack={stackOnPhone || undefined}
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />

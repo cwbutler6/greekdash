@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { DuesStatusLabel } from '@/components/ui/dues-status';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
@@ -123,7 +123,7 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
                         Due date: {formatDate(payment.dueDate)}
                       </CardDescription>
                     </div>
-                    <Badge variant="destructive">Overdue</Badge>
+                    <DuesStatusLabel status="OVERDUE" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -149,7 +149,7 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
                     </Button>
                   ) : (
                     <Alert>
-                      <AlertDescription className="text-xs">
+                      <AlertDescription>
                         Online payments are not available. Please contact your chapter treasurer.
                       </AlertDescription>
                     </Alert>
@@ -203,7 +203,7 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
                     </Button>
                   ) : (
                     <Alert>
-                      <AlertDescription className="text-xs">
+                      <AlertDescription>
                         Online payments are not available. Please contact your chapter treasurer.
                       </AlertDescription>
                     </Alert>

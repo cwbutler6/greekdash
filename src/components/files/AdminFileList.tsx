@@ -391,7 +391,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
           </div>
 
           <div className="rounded-md border">
-            <Table>
+            <Table stackOnPhone>
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -416,9 +416,9 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell>--</TableCell>
-                    <TableCell>--</TableCell>
-                    <TableCell>--</TableCell>
+                    <TableCell data-label="Uploader">--</TableCell>
+                    <TableCell data-label="Size">--</TableCell>
+                    <TableCell data-label="Uploaded">--</TableCell>
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"
@@ -443,9 +443,9 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell>{file.uploader?.name || 'Unknown'}</TableCell>
-                    <TableCell>{formatBytes(file.size)}</TableCell>
-                    <TableCell>
+                    <TableCell data-label="Uploader">{file.uploader?.name || 'Unknown'}</TableCell>
+                    <TableCell data-label="Size">{formatBytes(file.size)}</TableCell>
+                    <TableCell data-label="Uploaded">
                       {formatDistanceToNow(new Date(file.createdAt), { addSuffix: true })}
                     </TableCell>
                     <TableCell className="text-right">

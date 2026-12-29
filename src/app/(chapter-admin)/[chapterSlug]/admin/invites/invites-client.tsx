@@ -265,7 +265,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
 
   return (
     <div className="container py-6 max-w-5xl">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Manage Invites</h1>
         <div className="flex gap-2">
           <Button 
@@ -319,7 +319,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table stackOnPhone>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Email</TableHead>
@@ -334,8 +334,8 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
                   {invites.map((invite) => (
                     <TableRow key={invite.id}>
                       <TableCell>{invite.email}</TableCell>
-                      <TableCell className="capitalize">{invite.role.toLowerCase()}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Role" className="capitalize">{invite.role.toLowerCase()}</TableCell>
+                      <TableCell data-label="Status">
                         {invite.accepted ? (
                           <div className="flex items-center">
                             <CheckCircle className="h-4 w-4 text-green-500 mr-1" />
@@ -348,8 +348,8 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
                           </div>
                         )}
                       </TableCell>
-                      <TableCell>{formatDistanceToNow(new Date(invite.createdAt), { addSuffix: true })}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Invited">{formatDistanceToNow(new Date(invite.createdAt), { addSuffix: true })}</TableCell>
+                      <TableCell data-label="Expires">
                         {invite.accepted 
                           ? 'N/A' 
                           : formatDistanceToNow(new Date(invite.expiresAt), { addSuffix: true })}

@@ -177,7 +177,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
         </Alert>
       )}
       
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">Pending Membership Requests</h1>
         <Button onClick={handleRefresh} variant="outline" disabled={refreshing}>
           {refreshing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -202,7 +202,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
               No pending membership requests found.
             </div>
           ) : (
-            <Table>
+            <Table stackOnPhone>
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -215,8 +215,8 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
                 {pendingMembers.map((member) => (
                   <TableRow key={member.id}>
                     <TableCell className="font-medium">{member.user.name}</TableCell>
-                    <TableCell>{member.user.email}</TableCell>
-                    <TableCell>
+                    <TableCell data-label="Email">{member.user.email}</TableCell>
+                    <TableCell data-label="Requested">
                       {formatDistanceToNow(new Date(member.createdAt), { addSuffix: true })}
                     </TableCell>
                     <TableCell>

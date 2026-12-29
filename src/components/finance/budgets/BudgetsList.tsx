@@ -183,7 +183,7 @@ export function BudgetsList({ chapterSlug }: BudgetsListProps) {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table stackOnPhone>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
@@ -197,11 +197,11 @@ export function BudgetsList({ chapterSlug }: BudgetsListProps) {
                   {budgets?.map((budget: Budget) => (
                     <TableRow key={budget.id}>
                       <TableCell className="font-medium">{budget.name}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Period">
                         {new Date(budget.startDate).toLocaleDateString()} - {new Date(budget.endDate).toLocaleDateString()}
                       </TableCell>
-                      <TableCell>{formatCurrency(budget.amount)}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Amount">{formatCurrency(budget.amount)}</TableCell>
+                      <TableCell data-label="Status">
                         <Badge variant="outline" className={statusColors[budget.status]}>
                           {budget.status}
                         </Badge>

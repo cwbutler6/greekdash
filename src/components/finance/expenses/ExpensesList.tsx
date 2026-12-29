@@ -293,7 +293,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table stackOnPhone>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Title</TableHead>
@@ -308,7 +308,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
                   {expenses?.map((expense: Expense) => (
                     <TableRow key={expense.id}>
                       <TableCell className="font-medium">{expense.title}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Submitted By">
                         <div className="flex items-center gap-2">
                           <Avatar className="h-8 w-8">
                             <AvatarImage src={expense.submittedBy.image || undefined} alt={expense.submittedBy.name || 'User'} />
@@ -317,40 +317,40 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
                           <span>{expense.submittedBy.name || expense.submittedBy.email}</span>
                         </div>
                       </TableCell>
-                      <TableCell>{formatCurrency(expense.amount)}</TableCell>
-                      <TableCell>{expense.budget?.name || 'N/A'}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Amount">{formatCurrency(expense.amount)}</TableCell>
+                      <TableCell data-label="Budget">{expense.budget?.name || 'N/A'}</TableCell>
+                      <TableCell data-label="Status">
                         <Badge variant="outline" className={statusColors[expense.status]}>
                           {expense.status}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                        <div className="flex flex-wrap gap-1 md:justify-end md:gap-2">
                           {expense.status === 'PENDING' && (
                             <>
                               <Button 
-                                variant="ghost" 
-                                size="icon" 
+                                variant="outline"
                                 title="Approve Expense"
-                                className="text-green-600"
+                                className="text-green-700 md:size-9 md:border-0 md:bg-transparent md:p-0"
                                 onClick={() => {
                                   setSelectedExpenseId(expense.id);
                                   setApproveDialogOpen(true);
                                 }}
                               >
-                                <CheckCircle className="h-4 w-4" />
+                                <CheckCircle className="hidden h-4 w-4 md:block" />
+                                <span className="md:sr-only">Approve</span>
                               </Button>
                               <Button 
-                                variant="ghost" 
-                                size="icon" 
+                                variant="outline"
                                 title="Deny Expense"
-                                className="text-destructive"
+                                className="text-destructive md:size-9 md:border-0 md:bg-transparent md:p-0"
                                 onClick={() => {
                                   setSelectedExpenseId(expense.id);
                                   setDenyDialogOpen(true);
                                 }}
                               >
-                                <XCircle className="h-4 w-4" />
+                                <XCircle className="hidden h-4 w-4 md:block" />
+                                <span className="md:sr-only">Deny</span>
                               </Button>
                             </>
                           )}

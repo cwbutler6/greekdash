@@ -477,7 +477,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
             </div>
           ) : (
             <div className="border rounded-md">
-              <Table>
+              <Table stackOnPhone>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Member</TableHead>
@@ -504,13 +504,13 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Status">
                           <Badge className={rsvpStatusColorMap[rsvp.status]} variant="secondary">
                             <StatusIcon className="mr-1 h-3 w-3" />
                             {rsvpStatusLabelMap[rsvp.status]}
                           </Badge>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Response Date">
                           {format(new Date(rsvp.createdAt), 'MMM d, yyyy • h:mm a')}
                         </TableCell>
                       </TableRow>

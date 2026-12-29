@@ -68,7 +68,7 @@ export function DonationCampaignsTable({ campaigns }: DonationCampaignsTableProp
   return (
     <>
       <div className="rounded-md border">
-        <Table>
+        <Table stackOnPhone>
           <TableHeader>
             <TableRow>
               <TableHead>Campaign</TableHead>
@@ -94,8 +94,8 @@ export function DonationCampaignsTable({ campaigns }: DonationCampaignsTableProp
                     )}
                   </div>
                 </TableCell>
-                <TableCell>{getStatusBadge(campaign.status)}</TableCell>
-                <TableCell>
+                <TableCell data-label="Status">{getStatusBadge(campaign.status)}</TableCell>
+                <TableCell data-label="Progress">
                   <div className="w-[100px]">
                     <Progress value={campaign.progressPercentage} className="h-2" />
                     <div className="text-xs text-muted-foreground mt-1">
@@ -103,16 +103,17 @@ export function DonationCampaignsTable({ campaigns }: DonationCampaignsTableProp
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>{campaign.goalAmount ? formatCurrency(campaign.goalAmount) : 'No goal set'}</TableCell>
-                <TableCell className="font-medium">
+                <TableCell data-label="Goal">{campaign.goalAmount ? formatCurrency(campaign.goalAmount) : 'No goal set'}</TableCell>
+                <TableCell data-label="Raised" className="font-medium">
                   {formatCurrency(campaign.totalRaised)}
                 </TableCell>
-                <TableCell>{campaign.donationCount}</TableCell>
-                <TableCell>{format(campaign.createdAt, 'MMM d, yyyy')}</TableCell>
+                <TableCell data-label="Donations">{campaign.donationCount}</TableCell>
+                <TableCell data-label="Created">{format(campaign.createdAt, 'MMM d, yyyy')}</TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm">
+                      <Button variant="ghost" size="sm" className="max-md:absolute max-md:top-2 max-md:right-1">
+                        <span className="sr-only">Actions</span>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
