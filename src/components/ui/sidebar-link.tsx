@@ -10,29 +10,33 @@ interface SidebarLinkProps {
   children: ReactNode;
   badge?: ReactNode;
   exactMatch?: boolean;
+  /** A page under this one that has its own link in the menu */
+  except?: string;
 }
 
 export function SidebarLink({ 
   href, 
   children, 
   badge,
-  exactMatch = false
+  exactMatch = false,
+  except
 }: SidebarLinkProps) {
   const pathname = usePathname();
   
   // Check if the current path matches this link
   const isActive = exactMatch 
     ? pathname === href
-    : pathname.startsWith(href);
+    : pathname.startsWith(href) && !(except && pathname.startsWith(except));
   
   return (
     <Link 
       href={href} 
+      aria-current={isActive ? 'page' : undefined}
       className={cn(
-        "flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
+        "flex items-center gap-3 rounded-bl-[10px] px-3 py-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         isActive 
-          ? "bg-emerald-100 text-emerald-900 font-medium" 
-          : "bg-white hover:bg-slate-100 text-slate-800"
+          ? "bg-sidebar-primary text-sidebar-primary-foreground font-bold" 
+          : "hover:bg-sidebar-accent text-sidebar-foreground font-medium"
       )}
     >
       {children}

@@ -68,7 +68,7 @@ export function RichTextEditor({
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: 'text-blue-600 underline hover:text-blue-800',
+          class: 'text-primary underline hover:text-primary/80',
         },
       }),
       Placeholder.configure({
@@ -144,7 +144,7 @@ export function RichTextEditor({
   return (
     <div className={cn(
       'border rounded-md transition-colors',
-      isFocused && 'ring-2 ring-blue-500 ring-offset-2 border-blue-500',
+      isFocused && 'ring-2 ring-ring ring-offset-2 border-ring',
       disabled && 'opacity-50 cursor-not-allowed',
       className
     )}>

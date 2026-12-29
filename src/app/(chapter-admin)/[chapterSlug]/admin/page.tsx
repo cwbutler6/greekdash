@@ -163,17 +163,17 @@ interface ActivityItem {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
                   <div className="p-4 border border-slate-200 rounded-md">
                     <h3 className="text-sm font-medium text-slate-500">Active Members</h3>
-                    <p className="text-2xl font-bold text-emerald-600 mt-1">{memberCount}</p>
+                    <p className="text-2xl font-bold text-primary mt-1">{memberCount}</p>
                   </div>
                   <div className="p-4 border border-slate-200 rounded-md">
                     <h3 className="text-sm font-medium text-slate-500">Subscription</h3>
-                    <p className="text-2xl font-bold text-emerald-600 mt-1">{
+                    <p className="text-2xl font-bold text-primary mt-1">{
                       chapter.subscription?.plan || "Free"
                     }</p>
                   </div>
                   <div className="p-4 border border-slate-200 rounded-md">
                     <h3 className="text-sm font-medium text-slate-500">Chapter Created</h3>
-                    <p className="text-2xl font-bold text-emerald-600 mt-1">{
+                    <p className="text-2xl font-bold text-primary mt-1">{
                       new Date(chapter.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
                     }</p>
                   </div>
@@ -185,7 +185,7 @@ interface ActivityItem {
             <Card className="bg-white shadow-sm border-slate-200">
               <CardHeader className="flex flex-row justify-between items-center pb-2">
                 <CardTitle className="text-xl font-bold text-slate-800">Upcoming Events</CardTitle>
-                <Button variant="link" className="text-emerald-600 font-medium p-0" asChild>
+                <Button variant="link" className="text-primary font-medium p-0" asChild>
                   <a href={`/${chapterSlug}/admin/events`}>View All →</a>
                 </Button>
               </CardHeader>
@@ -194,8 +194,8 @@ interface ActivityItem {
                   {upcomingEvents.length > 0 ? (
                     upcomingEvents.map((event: typeof upcomingEvents[number]) => (
                       <Card key={event.id} className="overflow-hidden border border-slate-200">
-                        <CardHeader className="p-4 bg-emerald-50 border-b border-emerald-100">
-                          <CardTitle className="text-sm font-semibold text-emerald-600">{event.title}</CardTitle>
+                        <CardHeader className="p-4 bg-secondary/50 border-b border-border">
+                          <CardTitle className="text-sm font-semibold text-primary">{event.title}</CardTitle>
                         </CardHeader>
                         <CardContent className="p-4 space-y-3">
                           <div className="text-sm text-slate-500">{formatEventDate(event.startDate)}</div>
@@ -209,7 +209,7 @@ interface ActivityItem {
                       <p>No upcoming events scheduled.</p>
                       <Button 
                         variant="link" 
-                        className="text-emerald-600 mt-2"
+                        className="text-primary mt-2"
                         asChild
                       >
                         <a href={`/${chapterSlug}/admin/events/new`}>Schedule your first event</a>
@@ -227,7 +227,7 @@ interface ActivityItem {
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="text-sm text-emerald-600 hover:text-emerald-700"
+                  className="text-sm text-primary hover:text-primary/80"
                   asChild
                 >
                   <a href={`/${chapterSlug}/admin/audit-logs`}>View All</a>
@@ -238,7 +238,7 @@ interface ActivityItem {
                   {recentActivity.length > 0 ? (
                     recentActivity.map((activity: ActivityItem) => (
                       <div key={activity.id} className="flex items-center gap-4 p-4 border border-slate-200 rounded-md">
-                        <Avatar className="bg-emerald-100 text-emerald-600">
+                        <Avatar className="bg-secondary text-secondary-foreground">
                           <AvatarImage src={activity.user.image} />
                           <AvatarFallback>{activity.user.initials}</AvatarFallback>
                         </Avatar>
@@ -268,9 +268,9 @@ interface ActivityItem {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
                   <a 
                     href={`/${chapterSlug}/admin/broadcasts`}
-                    className="flex flex-col items-center p-4 border border-slate-200 rounded-md hover:border-emerald-300 hover:bg-emerald-50 transition-colors"
+                    className="flex flex-col items-center p-4 border border-slate-200 rounded-md hover:border-primary hover:bg-secondary/40 transition-colors"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-primary mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M21.5 6.5c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z"></path>
                       <line x1="4" y1="6.5" x2="10" y2="6.5"></line>
                       <line x1="4" y1="17.5" x2="16" y2="17.5"></line>
@@ -282,9 +282,9 @@ interface ActivityItem {
                   
                   <a 
                     href={`/${chapterSlug}/admin/members`}
-                    className="flex flex-col items-center p-4 border border-slate-200 rounded-md hover:border-emerald-300 hover:bg-emerald-50 transition-colors"
+                    className="flex flex-col items-center p-4 border border-slate-200 rounded-md hover:border-primary hover:bg-secondary/40 transition-colors"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-primary mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                       <circle cx="9" cy="7" r="4"></circle>
                       <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
@@ -296,9 +296,9 @@ interface ActivityItem {
                   
                   <a 
                     href={`/${chapterSlug}/admin/events`}
-                    className="flex flex-col items-center p-4 border border-slate-200 rounded-md hover:border-emerald-300 hover:bg-emerald-50 transition-colors"
+                    className="flex flex-col items-center p-4 border border-slate-200 rounded-md hover:border-primary hover:bg-secondary/40 transition-colors"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-primary mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                       <line x1="16" y1="2" x2="16" y2="6"></line>
                       <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -350,7 +350,7 @@ interface ActivityItem {
                     <div className="flex justify-between">
                       <dt className="text-sm font-medium text-slate-500">Current Plan</dt>
                       <dd className="text-sm text-slate-900">
-                        <Badge variant={chapter.subscription?.plan === "PRO" ? "default" : "secondary"} className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 hover:text-emerald-800">
+                        <Badge variant={chapter.subscription?.plan === "PRO" ? "default" : "secondary"} className="bg-secondary text-secondary-foreground">
                           {chapter.subscription?.plan || "FREE"}
                         </Badge>
                       </dd>
@@ -376,14 +376,14 @@ interface ActivityItem {
                           <UpgradeButton
                             chapterSlug={chapterSlug}
                             planId="basic"
-                            className="bg-emerald-600 hover:bg-emerald-700"
+                            className="bg-primary hover:bg-primary/90"
                           >
                             Upgrade to Basic
                           </UpgradeButton>
                           <UpgradeButton
                             chapterSlug={chapterSlug}
                             planId="pro"
-                            className="bg-emerald-700 hover:bg-emerald-800"
+                            className="bg-primary hover:bg-primary/90"
                           >
                             Upgrade to Pro
                           </UpgradeButton>
@@ -400,7 +400,7 @@ interface ActivityItem {
                           <ManageBillingButton
                             chapterSlug={chapterSlug}
                             variant="default"
-                            className="bg-slate-600 hover:bg-slate-700"
+                            className="bg-primary hover:bg-primary/90"
                           >
                             Manage Billing
                           </ManageBillingButton>
@@ -408,7 +408,7 @@ interface ActivityItem {
                             <UpgradeButton
                               chapterSlug={chapterSlug}
                               planId="pro"
-                              className="bg-emerald-700 hover:bg-emerald-800"
+                              className="bg-primary hover:bg-primary/90"
                             >
                               Upgrade to Pro
                             </UpgradeButton>

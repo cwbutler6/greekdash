@@ -9,7 +9,7 @@ interface HeroImageProps {
 
 export function HeroImage({ src, alt, caption, priority = false }: HeroImageProps) {
   return (
-    <div className="aspect-video bg-emerald-600/10 rounded-xl border-2 border-emerald-200 overflow-hidden relative shadow-lg">
+    <div className="aspect-video bg-secondary rounded-xl border-2 border-border overflow-hidden relative shadow-lg">
       <Image 
         src={src}
         alt={alt}
@@ -18,7 +18,7 @@ export function HeroImage({ src, alt, caption, priority = false }: HeroImageProp
         priority={priority}
       />
       {caption && (
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-white/90 to-transparent p-4 text-sm text-emerald-800 font-medium text-center">
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-white/90 to-transparent p-4 text-sm text-primary font-medium text-center">
           {caption}
         </div>
       )}

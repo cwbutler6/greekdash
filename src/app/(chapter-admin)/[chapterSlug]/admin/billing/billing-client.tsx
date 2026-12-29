@@ -114,7 +114,7 @@ export default function BillingClient({ chapterSlug }: { chapterSlug: string }) 
       [SubscriptionStatus.ACTIVE]: 'bg-green-100 text-green-800',
       [SubscriptionStatus.PAST_DUE]: 'bg-yellow-100 text-yellow-800',
       [SubscriptionStatus.CANCELED]: 'bg-red-100 text-red-800',
-      [SubscriptionStatus.TRIALING]: 'bg-blue-100 text-blue-800',
+      [SubscriptionStatus.TRIALING]: 'bg-secondary text-secondary-foreground',
       [SubscriptionStatus.INCOMPLETE]: 'bg-gray-100 text-gray-800',
     };
     
@@ -136,17 +136,17 @@ export default function BillingClient({ chapterSlug }: { chapterSlug: string }) 
       [PlanType.BASIC]: {
         name: 'Basic Plan',
         description: 'Enhanced features for growing chapters',
-        color: 'text-blue-600',
+        color: 'text-primary',
       },
       [PlanType.PRO]: {
         name: 'Pro Plan',
         description: 'Premium features for established chapters',
-        color: 'text-purple-600',
+        color: 'text-primary',
       },
       [PlanType.ENTERPRISE]: {
         name: 'Enterprise Plan',
         description: 'Advanced features for large organizations',
-        color: 'text-indigo-600',
+        color: 'text-primary',
       },
     };
     

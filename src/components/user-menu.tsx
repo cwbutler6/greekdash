@@ -20,7 +20,7 @@ interface UserMenuProps {
 }
 
 export default function UserMenu({ 
-  primaryColor = "#1d4ed8", // Default blue if no color provided
+  primaryColor = "#0b3038", // GreekDash petrol if no color provided
   secondaryColor = "#ffffff" 
 }: UserMenuProps) {
   const { data: session } = useSession();
@@ -55,7 +55,7 @@ export default function UserMenu({
         </Link>
         <Link
           href="/signup"
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
         >
           Sign up
         </Link>

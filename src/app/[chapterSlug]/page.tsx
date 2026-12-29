@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Logo } from '@/components/ui/logo';
 import ContactForm from './contact-form';
 import { Metadata } from 'next';
 import { AdminLinkButton } from './admin-link-button';
@@ -139,7 +140,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
     notFound();
   }
 
-  const primaryColor = chapter.primaryColor || '#1d4ed8';
+  const primaryColor = chapter.primaryColor || '#0b3038';
 
   return (
     <div className="min-h-screen bg-white">
@@ -148,11 +149,11 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <Link href="/" className="text-xl font-bold text-gray-900">
-                GreekDash
+              <Link href="/" className="flex shrink-0">
+                <Logo className="text-xl" />
               </Link>
-              <span className="ml-4 text-gray-500">|</span>
-              <div className="ml-4 flex items-center space-x-3">
+              <span className="hidden sm:inline ml-4 text-gray-500">|</span>
+              <div className="hidden sm:flex ml-4 items-center space-x-3">
                 {chapter.logoUrl && (
                   <Image
                     src={chapter.logoUrl}
@@ -171,7 +172,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
               <AdminLinkButton chapterSlug={chapterSlug} primaryColor={primaryColor} />
               <Link
                 href={`/${chapter.slug}/portal`}
-                className="px-4 py-2 rounded-md text-white font-medium transition-colors"
+                className="px-4 py-2 rounded-bl-[10px] text-white font-medium whitespace-nowrap"
                 style={{ backgroundColor: primaryColor }}
               >
                 Member Portal

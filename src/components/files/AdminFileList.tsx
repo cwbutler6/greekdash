@@ -407,7 +407,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
                   <TableRow key={`folder-${folder.path}`}>
                     <TableCell className="font-medium">
                       <div 
-                        className="flex items-center space-x-2 cursor-pointer hover:text-blue-600"
+                        className="flex items-center space-x-2 cursor-pointer hover:text-primary/80"
                         onClick={() => navigateToFolder(folder.path)}
                       >
                         <FolderIcon size={18} className="text-amber-500 flex-shrink-0" />
@@ -437,7 +437,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
                   <TableRow key={file.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center space-x-2">
-                        <FileIcon size={18} className="text-blue-500 flex-shrink-0" />
+                        <FileIcon size={18} className="text-primary flex-shrink-0" />
                         <span className="truncate max-w-[200px]" title={file.name}>
                           {file.name}
                         </span>

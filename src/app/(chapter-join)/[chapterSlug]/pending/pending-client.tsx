@@ -86,7 +86,7 @@ export default function PendingApprovalClient({ chapterSlug }: { chapterSlug: st
   if (status === "loading" || isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-[#00b894]" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -96,7 +96,7 @@ export default function PendingApprovalClient({ chapterSlug }: { chapterSlug: st
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader>
           <CardTitle className="text-center text-2xl flex items-center justify-center">
-            <Clock className="mr-2 h-5 w-5 text-[#00b894]" /> Approval Pending
+            <Clock className="mr-2 h-5 w-5 text-primary" /> Approval Pending
           </CardTitle>
           <CardDescription className="text-center">
             Your request to join {chapter?.name || "this chapter"} is under review

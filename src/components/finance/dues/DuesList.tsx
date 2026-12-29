@@ -365,7 +365,7 @@ export function DuesList({ chapterSlug, status }: DuesListProps) {
               </Button>
               <Button 
                 variant="default" 
-                className="bg-blue-600 hover:bg-blue-700"
+                className="bg-primary hover:bg-primary/90"
                 onClick={() => {
                   window.open(paymentUrl, '_blank');
                   setPayDialogOpen(false);

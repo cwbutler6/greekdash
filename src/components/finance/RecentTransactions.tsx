@@ -19,20 +19,20 @@ const transactionTypeColors: Record<TransactionType, string> = {
   DUES_PAYMENT: 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100',
   EXPENSE: 'bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100',
   INCOME: 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100',
-  DONATION: 'bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100',
-  TREASURY_DEPOSIT: 'bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100',
+  DONATION: 'bg-secondary text-secondary-foreground',
+  TREASURY_DEPOSIT: 'bg-secondary text-secondary-foreground',
   TREASURY_WITHDRAWAL: 'bg-orange-100 text-orange-800 dark:bg-orange-800 dark:text-orange-100',
-  TREASURY_YIELD: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-800 dark:text-emerald-100',
+  TREASURY_YIELD: 'bg-secondary text-secondary-foreground',
 };
 
 const transactionTypeIcons: Record<TransactionType, React.ReactNode> = {
   DUES_PAYMENT: <ChevronUp className="h-4 w-4 text-green-600" />,
   EXPENSE: <ChevronDown className="h-4 w-4 text-red-600" />,
   INCOME: <ChevronUp className="h-4 w-4 text-green-600" />,
-  DONATION: <ChevronUp className="h-4 w-4 text-purple-600" />,
-  TREASURY_DEPOSIT: <ChevronUp className="h-4 w-4 text-blue-600" />,
+  DONATION: <ChevronUp className="h-4 w-4 text-primary" />,
+  TREASURY_DEPOSIT: <ChevronUp className="h-4 w-4 text-primary" />,
   TREASURY_WITHDRAWAL: <ChevronDown className="h-4 w-4 text-orange-600" />,
-  TREASURY_YIELD: <ChevronUp className="h-4 w-4 text-emerald-600" />,
+  TREASURY_YIELD: <ChevronUp className="h-4 w-4 text-primary" />,
 };
 
 export function RecentTransactions({ chapterSlug, limit = 5 }: RecentTransactionsProps) {

@@ -230,7 +230,7 @@ export function UpgradeClient({ chapterSlug }: { chapterSlug: string }) {
           </p>
           {chapter?.subscription && (
             <div className="mt-4">
-              <Badge variant="outline" className="bg-blue-50 text-blue-700">
+              <Badge variant="outline" className="bg-secondary text-primary">
                 Current Plan: {PLANS.find(p => p.type === currentPlanType)?.name}
               </Badge>
             </div>

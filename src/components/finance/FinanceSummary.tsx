@@ -120,8 +120,8 @@ export function FinanceSummary({ chapterSlug }: FinanceSummaryProps) {
           {/* Active Budgets */}
           <div className="bg-muted/50 p-4 rounded-lg">
             <div className="flex items-center">
-              <div className="mr-2 rounded-full p-2 bg-blue-500/10">
-                <DollarSign className="h-4 w-4 text-blue-500" />
+              <div className="mr-2 rounded-full p-2 bg-secondary">
+                <DollarSign className="h-4 w-4 text-primary" />
               </div>
               <div className="text-sm font-medium">Active Budgets</div>
             </div>

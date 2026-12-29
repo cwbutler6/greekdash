@@ -68,7 +68,7 @@ interface PaginationData {
 
 // Event status badge colors
 const statusColorMap = {
-  UPCOMING: 'bg-blue-100 text-blue-800',
+  UPCOMING: 'bg-secondary text-secondary-foreground',
   ONGOING: 'bg-green-100 text-green-800',
   COMPLETED: 'bg-gray-100 text-gray-800',
   CANCELED: 'bg-red-100 text-red-800',

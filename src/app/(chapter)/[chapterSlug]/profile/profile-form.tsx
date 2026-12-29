@@ -318,7 +318,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
             id="bio"
             {...register('bio')}
             rows={4}
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
             placeholder="Tell us a bit about yourself"
           />
           {errors.bio && (

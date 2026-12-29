@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { Logo } from '@/components/ui/logo';
 import DonationForm from './donation-form';
 import { DonationCampaignStatus } from '@/generated/prisma';
 
@@ -117,7 +118,7 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
     notFound();
   }
 
-  const primaryColor = chapter.primaryColor || '#1d4ed8';
+  const primaryColor = chapter.primaryColor || '#0b3038';
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -126,23 +127,23 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <Link href="/" className="text-xl font-bold text-gray-900">
-                GreekDash
+              <Link href="/" className="flex shrink-0">
+                <Logo className="text-xl" />
               </Link>
-              <span className="ml-4 text-gray-500">|</span>
+              <span className="hidden sm:inline ml-4 text-gray-500">|</span>
               <Link 
                 href={`/${chapter.slug}`}
-                className="ml-4 text-lg font-medium text-gray-700 hover:text-gray-900"
+                className="hidden sm:inline ml-4 text-lg font-medium text-gray-700 hover:text-gray-900"
               >
                 {chapter.name}
               </Link>
-              <span className="ml-2 text-gray-500">•</span>
-              <span className="ml-2 text-gray-600">Donations</span>
+              <span className="hidden sm:inline ml-2 text-gray-500">•</span>
+              <span className="hidden sm:inline ml-2 text-gray-600">Donations</span>
             </div>
             <div className="flex items-center space-x-4">
               <Link
                 href={`/${chapter.slug}`}
-                className="px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
+                className="hidden sm:block px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
               >
                 Back to Chapter
               </Link>

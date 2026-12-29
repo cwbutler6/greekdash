@@ -1,18 +1,14 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
 import "./globals.css";
 
 import AuthProvider from "@/components/providers/auth-provider";
 import Providers from "@/components/providers";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
@@ -27,9 +23,9 @@ export const metadata: Metadata = {
     images: [
       {
         url: "https://greekdash.com/og-image.png",
-        width: 2560,
-        height: 1440,
-        alt: "GreekDash",
+        width: 1200,
+        height: 630,
+        alt: "GreekDash. Officers change. The books stay.",
       },
     ],
   },
@@ -41,14 +37,19 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icons/icon.svg", type: "image/svg+xml", sizes: "any" },
     ],
     apple: [
-      { url: "/apple-icon.png" }
+      { url: "/icons/apple-icon.png" }
     ],
     shortcut: "/favicon.ico",
   },
-  manifest: "/site.webmanifest",
+  manifest: "/icons/site.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b3038",
 };
 
 export default function RootLayout({
@@ -59,7 +60,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${archivo.variable} font-sans antialiased`}
       >
         <Providers>
           <AuthProvider>{children}</AuthProvider>

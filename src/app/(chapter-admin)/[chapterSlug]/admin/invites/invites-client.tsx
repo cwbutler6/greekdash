@@ -258,7 +258,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
   if (status === "loading" || (isLoading && !refreshing)) {
     return (
       <div className="flex items-center justify-center py-8">
-        <Loader2 className="h-8 w-8 animate-spin text-[#00b894]" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }

@@ -8,10 +8,7 @@ import { AlertCircle } from "lucide-react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-// Import next/image again for proper image handling
-import Image from "next/image";
-// Import the logo as a static import
-import LogoImage from "../../greekdash-icon.svg";
+import { Logo } from "@/components/ui/logo";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -207,14 +204,7 @@ function LoginForm() {
         <CardHeader className="space-y-1">
           <CardTitle className="text-center text-2xl font-bold">
             <div className="flex justify-center">
-              {/* Using statically imported image */}
-              <Image 
-                src={LogoImage} 
-                alt="GreekDash Logo"
-                width={150}
-                height={150}
-                priority
-              />
+              <Logo className="text-3xl" />
             </div>
           </CardTitle>
           <CardDescription className="text-center">Sign in to your account</CardDescription>
@@ -280,7 +270,7 @@ function LoginForm() {
               <div className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">
+              <span className="bg-card px-2 text-muted-foreground">
                 Or continue with
               </span>
             </div>

@@ -86,7 +86,7 @@ const statusLabelMap = {
 
 // Status badge colors
 const statusColorMap = {
-  SCHEDULED: 'bg-blue-100 text-blue-800',
+  SCHEDULED: 'bg-secondary text-secondary-foreground',
   COMPLETED: 'bg-gray-100 text-gray-800',
   CANCELED: 'bg-red-100 text-red-800',
 };
