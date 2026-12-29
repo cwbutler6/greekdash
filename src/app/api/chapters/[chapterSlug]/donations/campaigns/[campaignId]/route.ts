@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
 import { DonationCampaignStatus } from '@/generated/prisma';
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 const updateCampaignSchema = z.object({
   title: z.string().min(1).max(100),
@@ -20,7 +21,7 @@ async function checkAdminAccess(chapterSlug: string, userEmail: string) {
       memberships: {
         where: { 
           chapter: { slug: chapterSlug },
-          role: { in: ['ADMIN', 'OWNER'] }
+          ...ACTIVE_ADMIN,
         }
       }
     }

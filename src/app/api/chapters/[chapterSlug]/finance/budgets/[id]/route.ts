@@ -6,6 +6,7 @@ import { financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
 import { budgetSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // GET /api/chapters/[chapterSlug]/finance/budgets/[id] - Get a budget by ID
 export async function GET(
@@ -29,6 +30,7 @@ export async function GET(
         memberships: {
           some: {
             userId: session.user.id,
+            ...ACTIVE_ADMIN,
           },
         },
       },
@@ -76,7 +78,7 @@ export async function PATCH(
         memberships: {
           some: {
             userId: session.user.id,
-            role: { in: ["ADMIN", "OWNER"] }, // Only admins and owners can update budgets
+            ...ACTIVE_ADMIN, // Only admins and owners can update budgets
           },
         },
       },
@@ -156,7 +158,7 @@ export async function DELETE(
         memberships: {
           some: {
             userId: session.user.id,
-            role: { in: ["ADMIN", "OWNER"] }, // Only admins and owners can delete budgets
+            ...ACTIVE_ADMIN, // Only admins and owners can delete budgets
           },
         },
       },

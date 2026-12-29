@@ -7,6 +7,7 @@ import { MembershipRole } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
 import { getInviteLink } from "@/lib/invites";
+import { isChapterAdmin } from "@/lib/chapter-access";
 
 
 // Schema for creating invites
@@ -14,20 +15,6 @@ const createInviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   role: z.enum(["MEMBER", "ADMIN"]).default("MEMBER"),
 });
-
-// Function to check if user is admin of the chapter
-async function isChapterAdmin(userId: string, chapterId: string) {
-  const membership = await prisma.membership.findUnique({
-    where: {
-      userId_chapterId: {
-        userId,
-        chapterId,
-      },
-    },
-  });
-
-  return membership?.role === "ADMIN" || membership?.role === "OWNER";
-}
 
 // GET: List all invites for a chapter
 export async function GET(

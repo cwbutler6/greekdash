@@ -4,6 +4,7 @@ import { z } from 'zod';
 import stripe from '@/lib/stripe';
 import { prisma } from '@/lib/db';
 import { authOptions } from '@/lib/auth-options';
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // Define request schema for type safety
 const portalRequestSchema = z.object({
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
         memberships: {
           where: { 
             chapter: { slug: chapterSlug },
-            role: { in: ['ADMIN', 'OWNER'] } // Only admin/owner can manage billing
+            ...ACTIVE_ADMIN, // Only admin/owner can manage billing
           },
           include: { chapter: true }
         }

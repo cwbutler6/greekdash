@@ -18,6 +18,30 @@ export async function POST(request: Request) {
     // Check if user has admin access to the chapter
     const { user, membership } = await requireChapterAdmin(chapterSlug);
 
+    // Nobody changes themselves or an owner in bulk, so a chapter can't be
+    // locked out by one click. Owners are changed one at a time.
+    if (action === 'updateRole' || action === 'deactivate') {
+      if (action === 'updateRole' && !['MEMBER', 'ADMIN'].includes(data?.role)) {
+        return NextResponse.json(
+          { error: "Choose Member or Admin. Owners are changed one at a time." },
+          { status: 400 }
+        );
+      }
+      const protectedCount = await prisma.membership.count({
+        where: {
+          id: { in: memberIds },
+          chapterId: membership.chapterId,
+          OR: [{ role: MembershipRole.OWNER }, { id: membership.id }],
+        },
+      });
+      if (protectedCount > 0) {
+        return NextResponse.json(
+          { error: "Take yourself and any owners out of the selection, then try again." },
+          { status: 403 }
+        );
+      }
+    }
+
     let result;
     let auditAction;
     const auditMetadata = {
@@ -28,13 +52,6 @@ export async function POST(request: Request) {
 
     switch (action) {
       case 'updateRole':
-        if (!data?.role || !Object.values(MembershipRole).includes(data.role)) {
-          return NextResponse.json(
-            { error: "Invalid role specified" },
-            { status: 400 }
-          );
-        }
-
         result = await prisma.membership.updateMany({
           where: {
             id: { in: memberIds },

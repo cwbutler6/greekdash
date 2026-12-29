@@ -1,5 +1,5 @@
 import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
-import { PlanType, MembershipRole } from '@/generated/prisma';
+import { PlanType } from '@/generated/prisma';
 import { getSession } from '@/lib/auth';
 import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
@@ -15,6 +15,7 @@ import { FileUploadButton } from '@/components/files/FileUploadButton';
 import { AdminFileList } from '@/components/files/AdminFileList';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 export default async function AdminFilesPage({
   params,
@@ -45,9 +46,7 @@ export default async function AdminFilesPage({
     where: {
       userId: session.user.id,
       chapterId: chapter.id,
-      role: {
-        in: [MembershipRole.ADMIN, MembershipRole.OWNER],
-      },
+      ...ACTIVE_ADMIN,
     },
   });
   

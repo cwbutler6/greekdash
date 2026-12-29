@@ -13,6 +13,7 @@ import { formatBytes } from '@/lib/utils/formatters';
 
 import { FileUploadButton } from '@/components/files/FileUploadButton';
 import { FileList } from '@/components/files/FileList';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 export default async function FilesPage({
   params,
@@ -43,6 +44,7 @@ export default async function FilesPage({
     where: {
       userId: session.user.id,
       chapterId: chapter.id,
+      ...ACTIVE_MEMBER,
     },
   });
   

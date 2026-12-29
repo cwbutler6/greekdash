@@ -34,9 +34,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatCurrency, formatDate } from '@/lib/utils';
-import { MoreHorizontal, CheckCircle, XCircle, CreditCard, Clock, Trash2 } from 'lucide-react';
+import { MoreHorizontal, CheckCircle, XCircle, CreditCard, Clock, Trash2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 import { Textarea } from '@/components/ui/textarea';
@@ -73,10 +73,12 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
   const params = useParams();
   const chapterSlug = params.chapterSlug as string;
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [selectedPayment, setSelectedPayment] = useState<DuesPayment | null>(null);
   const [markPaidDialogOpen, setMarkPaidDialogOpen] = useState(false);
   const [markWaivedDialogOpen, setMarkWaivedDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [undoDialogOpen, setUndoDialogOpen] = useState(false);
   const [sendReminderDialogOpen, setSendReminderDialogOpen] = useState(false);
   const [notes, setNotes] = useState('');
 
@@ -99,8 +101,14 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
       return response.json();
     },
     onSuccess: (data, variables) => {
-      toast.success(`Payment marked as ${variables.status.toLowerCase()}`);
+      toast.success(
+        variables.status === 'PENDING'
+          ? 'Dues marked as not paid'
+          : `Dues marked as ${variables.status.toLowerCase()}`
+      );
+      queryClient.invalidateQueries();
       router.refresh();
+      setUndoDialogOpen(false);
       setMarkPaidDialogOpen(false);
       setMarkWaivedDialogOpen(false);
       setSelectedPayment(null);
@@ -127,6 +135,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
     },
     onSuccess: () => {
       toast.success('Payment deleted successfully');
+      queryClient.invalidateQueries();
       router.refresh();
       setDeleteDialogOpen(false);
       setSelectedPayment(null);
@@ -319,7 +328,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      {payment.status === 'PENDING' && (
+                      {(payment.status === 'PENDING' || payment.status === 'OVERDUE') && (
                         <>
                           <DropdownMenuItem onClick={() => handleMarkPaid(payment)}>
                             <CheckCircle className="h-4 w-4 mr-2" />
@@ -340,6 +349,17 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
                             </DropdownMenuItem>
                           )}
                         </>
+                      )}
+                      {(payment.status === 'PAID' || payment.status === 'WAIVED') && (
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setSelectedPayment(payment);
+                            setUndoDialogOpen(true);
+                          }}
+                        >
+                          <Undo2 className="h-4 w-4 mr-2" />
+                          Mark as Not Paid
+                        </DropdownMenuItem>
                       )}
                       <DropdownMenuItem 
                         onClick={() => handleDelete(payment)}
@@ -487,6 +507,32 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
         </DialogContent>
       </Dialog>
 
+      {/* Mark as Not Paid Alert Dialog */}
+      <AlertDialog open={undoDialogOpen} onOpenChange={setUndoDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mark Dues as Not Paid</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="font-semibold">{selectedPayment?.user.name}</span> will owe
+              {' '}{formatCurrency(selectedPayment?.amount || 0)} again, and any payment recorded for
+              these dues comes out of your totals.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button
+              onClick={() =>
+                selectedPayment &&
+                updateStatusMutation.mutate({ paymentId: selectedPayment.id, status: 'PENDING' })
+              }
+              disabled={updateStatusMutation.isPending}
+            >
+              {updateStatusMutation.isPending ? 'Saving...' : 'Mark as Not Paid'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Delete Payment Alert Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -495,6 +541,9 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
             <AlertDialogDescription>
               Are you sure you want to delete this dues payment for
               <span className="font-semibold"> {selectedPayment?.user.name}</span>?
+              {selectedPayment?.status === 'PAID'
+                ? ' The payment also comes out of your totals and transactions.'
+                : ''}{' '}
               This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>

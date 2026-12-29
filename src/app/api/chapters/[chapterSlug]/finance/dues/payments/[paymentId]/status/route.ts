@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
+import { financeService } from '@/lib/services/finance-service';
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // Schema for updating payment status
 const updateStatusSchema = z.object({
@@ -18,7 +20,7 @@ async function checkAdminAccess(chapterSlug: string, userEmail: string) {
       memberships: {
         where: { 
           chapter: { slug: chapterSlug },
-          role: { in: ['ADMIN', 'OWNER'] }
+          ...ACTIVE_ADMIN,
         }
       }
     }
@@ -71,40 +73,15 @@ export async function PATCH(
 
     const { status, notes } = validationResult.data;
 
-    // Check if the payment exists and belongs to this chapter
-    const payment = await prisma.duesPayment.findFirst({
-      where: {
-        id: paymentId,
-        chapterId: access.chapter.id
-      }
-    });
+    const updatedPayment = await financeService.setDuesStatus(
+      paymentId,
+      access.chapter.id,
+      status,
+      notes
+    );
 
-    if (!payment) {
+    if (!updatedPayment) {
       return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
-    }
-
-    // Update payment status
-    const updatedPayment = await prisma.duesPayment.update({
-      where: { id: paymentId },
-      data: {
-        status,
-        paidAt: status === 'PAID' ? new Date() : (status === 'WAIVED' ? new Date() : payment.paidAt),
-        notes: notes !== undefined ? (payment.notes ? `${payment.notes}\n\n${notes}` : notes) : payment.notes
-      }
-    });
-
-    // If payment is now marked as paid, create a transaction record
-    if (status === 'PAID' && !payment.paidAt) {
-      await prisma.transaction.create({
-        data: {
-          amount: payment.amount,
-          type: 'DUES_PAYMENT',
-          description: `Dues payment: ${payment.duesPlanId ? 'Plan payment' : 'Manual payment'}${notes ? ` - ${notes}` : ''}`,
-          processedAt: new Date(),
-          chapterId: access.chapter.id,
-          duesPaymentId: payment.id,
-        }
-      });
     }
 
     return NextResponse.json(updatedPayment);

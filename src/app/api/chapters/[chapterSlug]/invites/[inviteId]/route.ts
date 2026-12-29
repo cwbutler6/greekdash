@@ -2,20 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-
-// Function to check if user is admin of the chapter
-async function isChapterAdmin(userId: string, chapterId: string) {
-  const membership = await prisma.membership.findUnique({
-    where: {
-      userId_chapterId: {
-        userId,
-        chapterId,
-      },
-    },
-  });
-
-  return membership?.role === "ADMIN" || membership?.role === "OWNER";
-}
+import { isChapterAdmin } from "@/lib/chapter-access";
 
 // DELETE: Delete an invite
 export async function DELETE(

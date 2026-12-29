@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { isValidPhoneNumber } from '@/lib/validation';
 import { getSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 const PhoneSettingsSchema = z.object({
   phone: z.string()
@@ -38,6 +39,7 @@ export async function updatePhoneSettings(formData: PhoneSettingsFormData, chapt
         chapter: {
           slug: chapterSlug,
         },
+        ...ACTIVE_MEMBER,
       },
       include: {
         profile: true,

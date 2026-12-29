@@ -145,7 +145,7 @@ export const authOptions: NextAuthOptions = {
         
         // STEP 1: Find direct memberships by user ID
         let userMemberships = await prisma.membership.findMany({
-          where: { userId: userId },
+          where: { userId: userId, isActive: true }, // Deactivated members lose access
           include: { chapter: true }
         });
         
@@ -191,7 +191,7 @@ export const authOptions: NextAuthOptions = {
             
             // After transferring, get the updated memberships
             userMemberships = await prisma.membership.findMany({
-              where: { userId: userId },
+              where: { userId: userId, isActive: true },
               include: { chapter: true }
             });
           }

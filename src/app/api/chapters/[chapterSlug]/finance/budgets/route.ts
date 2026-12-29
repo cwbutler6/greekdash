@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { financeService } from "@/lib/services/finance-service";
-import { requireFinanceAccess, FinanceAccessRole } from "@/lib/finance/auth-check";
+import { requireFinanceAccess, FinanceAccessError, FinanceAccessRole } from "@/lib/finance/auth-check";
 
 // GET /api/chapters/[chapterSlug]/finance/budgets - Get all budgets for a chapter
 export async function GET(
@@ -14,14 +14,17 @@ export async function GET(
     const { chapterSlug } = await params;
     
     // Use our finance access check utility to verify tenant access and feature availability
-    // For viewing budgets, member access is sufficient
-    const { chapter } = await requireFinanceAccess(chapterSlug, FinanceAccessRole.MEMBER);
+    // The chapter's money is for admins and owners only
+    const { chapter } = await requireFinanceAccess(chapterSlug, FinanceAccessRole.ADMIN);
 
     // Get budgets
     const budgets = await financeService.getBudgets(chapter.id);
 
     return NextResponse.json(budgets);
   } catch (error) {
+    if (error instanceof FinanceAccessError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error("Error fetching budgets:", error);
     return NextResponse.json(
       { error: "Failed to fetch budgets" },
@@ -62,6 +65,9 @@ export async function POST(
 
     return NextResponse.json(budget, { status: 201 });
   } catch (error) {
+    if (error instanceof FinanceAccessError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error("Error creating budget:", error);
     if (error instanceof z.ZodError) {
       return NextResponse.json(

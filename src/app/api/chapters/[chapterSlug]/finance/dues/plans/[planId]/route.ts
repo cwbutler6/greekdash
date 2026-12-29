@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // Validation schema for updating a dues plan
 const duesPlanUpdateSchema = z.object({
@@ -23,7 +24,7 @@ async function checkAdminAccess(chapterSlug: string, userEmail: string) {
       memberships: {
         where: { 
           chapter: { slug: chapterSlug },
-          role: { in: ['ADMIN', 'OWNER'] }
+          ...ACTIVE_ADMIN,
         }
       }
     }

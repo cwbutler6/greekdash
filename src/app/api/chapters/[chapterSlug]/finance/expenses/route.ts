@@ -4,7 +4,7 @@ import { z } from "zod";
 import { financeService } from "@/lib/services/finance-service";
 import { expenseSchema } from "@/lib/validations/finance";
 import { ExpenseStatus } from "@/generated/prisma";
-import { requireFinanceAccess, FinanceAccessRole } from "@/lib/finance/auth-check";
+import { requireFinanceAccess, FinanceAccessError, FinanceAccessRole } from "@/lib/finance/auth-check";
 
 // GET /api/chapters/[chapterSlug]/finance/expenses - Get all expenses for a chapter
 export async function GET(
@@ -16,8 +16,8 @@ export async function GET(
     const { chapterSlug } = await params;
     
     // Use our finance access check utility to verify tenant access and feature availability
-    // For viewing expenses, regular member access is sufficient
-    const { chapter } = await requireFinanceAccess(chapterSlug, FinanceAccessRole.MEMBER);
+    // The chapter's money is for admins and owners only
+    const { chapter } = await requireFinanceAccess(chapterSlug, FinanceAccessRole.ADMIN);
 
     // Check if stats are requested
     const url = new URL(request.url);
@@ -25,17 +25,7 @@ export async function GET(
     const stats = statsParam === "true";
     
     if (stats) {
-      // Get expense statistics through the finance service
-      // Since getExpenseStats might not exist, we'll call getFinanceSummary which includes expense stats
-      const financeSummary = await financeService.getFinanceSummary(chapter.id);
-      // Extract just the expense-related stats from the finance summary
-      const expenseStats = {
-        pendingExpenses: financeSummary.pendingExpenses,
-        totalExpenses: financeSummary.totalExpenses,
-        // Add more derived stats as needed
-        expenseCount: financeSummary.pendingExpenses?.count || 0,
-      };
-      return NextResponse.json(expenseStats);
+      return NextResponse.json(await financeService.getExpenseStats(chapter.id));
     }
     
     // Get query parameters for filtering
@@ -76,6 +66,9 @@ export async function GET(
 
     return NextResponse.json(expenses);
   } catch (error) {
+    if (error instanceof FinanceAccessError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error("Error fetching expenses:", error);
     return NextResponse.json(
       { error: "Failed to fetch expenses" },
@@ -118,6 +111,9 @@ export async function POST(
 
     return NextResponse.json(expense, { status: 201 });
   } catch (error) {
+    if (error instanceof FinanceAccessError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error("Error creating expense:", error);
     if (error instanceof z.ZodError) {
       return NextResponse.json(

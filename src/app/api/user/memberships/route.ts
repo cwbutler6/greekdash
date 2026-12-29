@@ -18,7 +18,8 @@ export async function GET() {
     // Get the user's memberships with chapter details
     const memberships = await prisma.membership.findMany({
       where: { 
-        userId: session.user.id 
+        userId: session.user.id,
+        isActive: true,
       },
       include: {
         chapter: {

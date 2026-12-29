@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
@@ -137,7 +137,8 @@ export function AssignDuesDialog({
       assignmentType: 'individual', // Add this
       memberIds: [],
       roles: [], // Add this
-      dueDate: new Date(),
+      // Midnight, like a date picked in the calendar
+      dueDate: new Date(new Date().setHours(0, 0, 0, 0)),
       notes: '',
       customAmount: undefined,
       useCustomAmount: false,
@@ -166,6 +167,8 @@ export function AssignDuesDialog({
     },
   });
 
+  const queryClient = useQueryClient();
+
   // Assign dues mutation
   const assignDuesMutation = useMutation({
     mutationFn: async (values: AssignDuesFormValues) => {
@@ -184,8 +187,14 @@ export function AssignDuesDialog({
       
       return response.json();
     },
-    onSuccess: () => {
-      toast.success('Dues assigned successfully to selected members');
+    onSuccess: ({ count, skipped }: { count: number; skipped: number }) => {
+      queryClient.invalidateQueries();
+      const members = (n: number) => `${n} ${n === 1 ? 'member' : 'members'}`;
+      if (skipped > 0) {
+        toast.info(`Dues given to ${members(count)}. ${members(skipped)} already had this plan for that day.`);
+      } else {
+        toast.success(`Dues given to ${members(count)}`);
+      }
       router.refresh();
       setIsOpen(false);
       form.reset();

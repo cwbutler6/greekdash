@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 
-import { financeService } from "@/lib/services/finance-service";
+import { DUES_COLLECTED, DUES_OWED, financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
 import { duesPaymentSchema, bulkDuesPaymentSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
-import { MembershipRole } from "@/generated/prisma";
+import { ACTIVE_ADMIN, ACTIVE_MEMBER, isAdminRole } from "@/lib/chapter-access";
 
 // GET /api/chapters/[chapterSlug]/finance/dues - Get all dues payments for a chapter
 export async function GET(
@@ -30,8 +30,12 @@ export async function GET(
         memberships: {
           some: {
             userId: session.user.id,
+            ...ACTIVE_MEMBER,
           },
         },
+      },
+      include: {
+        memberships: { where: { userId: session.user.id }, select: { role: true } },
       },
     });
 
@@ -44,13 +48,21 @@ export async function GET(
     const userId = url.searchParams.get("userId");
     const status = url.searchParams.get("status");
     const stats = url.searchParams.get("stats") === "true";
+
+    // Members see their own dues and nobody else's
+    if (!isAdminRole(chapter.memberships[0]?.role)) {
+      if (stats || (userId && userId !== session.user.id)) {
+        return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
+      }
+      return NextResponse.json(await financeService.getUserDuesPayments(session.user.id, chapter.id));
+    }
     
     if (stats) {
       // Get dues payment stats
       const totalCollectedResult = await prisma.duesPayment.aggregate({
         where: {
           chapterId: chapter.id,
-          paidAt: { not: null },
+          ...DUES_COLLECTED,
         },
         _sum: { amount: true },
         _count: true,
@@ -59,7 +71,7 @@ export async function GET(
       const totalPendingResult = await prisma.duesPayment.aggregate({
         where: {
           chapterId: chapter.id,
-          paidAt: null,
+          ...DUES_OWED,
         },
         _sum: { amount: true },
         _count: true,
@@ -99,7 +111,7 @@ export async function GET(
       duesPayments = await prisma.duesPayment.findMany({
         where: {
           chapterId: chapter.id,
-          paidAt: isPaid ? { not: null } : null,
+          ...(isPaid ? DUES_COLLECTED : DUES_OWED),
         },
         orderBy: { dueDate: "desc" },
         include: {
@@ -149,7 +161,7 @@ export async function POST(
         chapter: {
           slug: chapterSlug,
         },
-        role: { in: [MembershipRole.ADMIN, MembershipRole.OWNER] }, // Only admins and owners can create dues
+        ...ACTIVE_ADMIN, // Only admins and owners can create dues
       },
       include: {
         chapter: true,

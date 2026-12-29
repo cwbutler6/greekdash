@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
+import { financeService } from '@/lib/services/finance-service';
+import { ACTIVE_ADMIN, ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 // Schema for assigning dues
 const assignDuesSchema = z.object({
@@ -34,7 +36,7 @@ export async function POST(
         memberships: {
           where: { 
             chapter: { slug: chapterSlug },
-            role: { in: ['ADMIN', 'OWNER'] }
+            ...ACTIVE_ADMIN,
           }
         }
       }
@@ -90,6 +92,7 @@ export async function POST(
       where: {
         chapterId: chapter.id,
         userId: { in: memberIds },
+        ...ACTIVE_MEMBER,
       },
       select: {
         id: true,
@@ -101,27 +104,21 @@ export async function POST(
       return NextResponse.json({ error: 'Some members do not belong to this chapter' }, { status: 400 });
     }
 
-    // Create dues payments for each member
-    const duesPayments = await Promise.all(
-      memberships.map(async (membership) => {
-        return prisma.duesPayment.create({
-          data: {
-            amount: useCustomAmount && customAmount !== undefined ? customAmount : duesPlan.amount,
-            dueDate: new Date(dueDate),
-            notes: notes || null,
-            chapterId: chapter.id,
-            userId: membership.userId,
-            duesPlanId: duesPlan.id,
-          },
-        });
-      })
-    );
+    const { duesPayments, skipped } = await financeService.assignDues({
+      duesPlanId: duesPlan.id,
+      chapterId: chapter.id,
+      userIds: memberships.map((membership) => membership.userId),
+      amount: useCustomAmount && customAmount !== undefined ? customAmount : duesPlan.amount,
+      dueDate: new Date(dueDate),
+      notes,
+    });
 
     return NextResponse.json({
       success: true,
       count: duesPayments.length,
+      skipped,
       duesPayments,
-    }, { status: 201 });
+    }, { status: duesPayments.length > 0 ? 201 : 200 });
   } catch (error) {
     console.error('Error assigning dues:', error);
     return NextResponse.json(

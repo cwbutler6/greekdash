@@ -20,7 +20,7 @@ interface DuesPayment {
     name?: string;
     email: string;
   };
-  paidAt: string | null;
+  status: string;
   dueDate: string;
   amount: number;
 }
@@ -132,15 +132,15 @@ export function DuesStats({ chapterSlug, expanded = false }: DuesStatsProps) {
                         <div>
                           <div className="font-medium">{payment.user.name || payment.user.email}</div>
                           <div className="text-sm text-muted-foreground">
-                            {payment.paidAt ? 'Paid' : 'Due'} {new Date(payment.dueDate).toLocaleDateString()}
+                            Due {new Date(payment.dueDate).toLocaleDateString()}
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className={`font-medium ${payment.paidAt ? 'text-green-600' : 'text-amber-600'}`}>
+                          <div className={`font-medium ${payment.status === 'PAID' ? 'text-green-600' : payment.status === 'WAIVED' ? 'text-muted-foreground' : 'text-amber-600'}`}>
                             {formatCurrency(payment.amount)}
                           </div>
-                          <div className={`text-xs rounded-full px-2 py-1 ${payment.paidAt ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
-                            {payment.paidAt ? 'PAID' : 'PENDING'}
+                          <div className={`text-xs rounded-full px-2 py-1 ${payment.status === 'PAID' ? 'bg-green-100 text-green-800' : payment.status === 'WAIVED' ? 'bg-muted text-muted-foreground' : 'bg-amber-100 text-amber-800'}`}>
+                            {payment.status}
                           </div>
                         </div>
                       </div>

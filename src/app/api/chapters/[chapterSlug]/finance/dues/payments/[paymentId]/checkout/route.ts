@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
 import Stripe from 'stripe';
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // Initialize Stripe - use type assertion to work with different Stripe versions
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
@@ -19,7 +20,7 @@ async function checkAdminAccess(chapterSlug: string, userEmail: string) {
       memberships: {
         where: { 
           chapter: { slug: chapterSlug },
-          role: { in: ['ADMIN', 'OWNER'] }
+          ...ACTIVE_ADMIN,
         }
       }
     }

@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { MembershipRole } from '@/generated/prisma';
 import { uploadFile } from '@/lib/supabase/server/uploadFile';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 /**
  * POST handler for uploading gallery images
@@ -33,6 +34,7 @@ export async function POST(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapterId: chapter.id,
       },
     });

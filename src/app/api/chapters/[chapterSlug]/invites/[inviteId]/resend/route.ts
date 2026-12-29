@@ -5,20 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
 import { getInviteLink } from "@/lib/invites";
-
-// Function to check if user is admin of the chapter
-async function isChapterAdmin(userId: string, chapterId: string) {
-  const membership = await prisma.membership.findUnique({
-    where: {
-      userId_chapterId: {
-        userId,
-        chapterId,
-      },
-    },
-  });
-
-  return membership?.role === "ADMIN" || membership?.role === "OWNER";
-}
+import { isChapterAdmin } from "@/lib/chapter-access";
 
 // POST: Resend an invite (refresh token and expiration date)
 export async function POST(

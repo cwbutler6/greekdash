@@ -104,6 +104,7 @@ export async function POST(
     const members = await prisma.membership.findMany({
       where: {
         chapterId: chapter.id,
+        isActive: true,
         role: roleFilter,
       },
       include: {

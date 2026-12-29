@@ -5,6 +5,7 @@ import { Resend } from 'resend';
 import twilio from 'twilio';
 import { prisma } from '@/lib/db';
 import { authOptions } from '@/lib/auth-options';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 // Initialize email and SMS clients
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
         memberships: {
           some: {
             chapter: { slug: chapterSlug },
-            role: { not: 'PENDING_MEMBER' }
+            ...ACTIVE_MEMBER,
           }
         }
       },
@@ -88,7 +89,8 @@ export async function POST(request: NextRequest) {
     const recipients = await prisma.profile.findMany({
       where: {
         id: { in: recipientIds },
-        chapter: { slug: chapterSlug }
+        chapter: { slug: chapterSlug },
+        membership: ACTIVE_MEMBER,
       },
       include: {
         user: true

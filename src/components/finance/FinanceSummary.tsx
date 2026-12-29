@@ -12,6 +12,8 @@ interface FinanceSummaryProps {
   chapterSlug: string;
 }
 
+const periodLabels = { month: 'past month', quarter: 'past 3 months', year: 'past year' };
+
 export function FinanceSummary({ chapterSlug }: FinanceSummaryProps) {
   const [timeframe, setTimeframe] = useState<'month' | 'quarter' | 'year'>('month');
 
@@ -72,7 +74,7 @@ export function FinanceSummary({ chapterSlug }: FinanceSummaryProps) {
               <div className="mr-2 rounded-full p-2 bg-primary/10">
                 <DollarSign className="h-4 w-4 text-primary" />
               </div>
-              <div className="text-sm font-medium">Balance</div>
+              <div className="text-sm font-medium">Balance, all time</div>
             </div>
             {isLoading ? (
               <Skeleton className="h-8 w-24 mt-2" />
@@ -89,13 +91,13 @@ export function FinanceSummary({ chapterSlug }: FinanceSummaryProps) {
               <div className="mr-2 rounded-full p-2 bg-green-500/10">
                 <TrendingUp className="h-4 w-4 text-green-500" />
               </div>
-              <div className="text-sm font-medium">Income</div>
+              <div className="text-sm font-medium">Income, {periodLabels[timeframe]}</div>
             </div>
             {isLoading ? (
               <Skeleton className="h-8 w-24 mt-2" />
             ) : (
               <div className="text-2xl font-bold mt-2">
-                {formatCurrency(summary?.totalIncome || 0)}
+                {formatCurrency(summary?.timeframe?.income || 0)}
               </div>
             )}
           </div>
@@ -106,13 +108,13 @@ export function FinanceSummary({ chapterSlug }: FinanceSummaryProps) {
               <div className="mr-2 rounded-full p-2 bg-red-500/10">
                 <CreditCard className="h-4 w-4 text-red-500" />
               </div>
-              <div className="text-sm font-medium">Expenses</div>
+              <div className="text-sm font-medium">Expenses, {periodLabels[timeframe]}</div>
             </div>
             {isLoading ? (
               <Skeleton className="h-8 w-24 mt-2" />
             ) : (
               <div className="text-2xl font-bold mt-2">
-                {formatCurrency(summary?.totalExpenses || 0)}
+                {formatCurrency(summary?.timeframe?.expenses || 0)}
               </div>
             )}
           </div>

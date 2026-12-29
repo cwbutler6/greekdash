@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { MembershipRole } from '@/generated/prisma';
 import { redirect } from 'next/navigation';
 import GalleryClient from './gallery-client';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 interface GalleryPageProps {
   params: Promise<{ chapterSlug: string }>;
@@ -30,6 +31,7 @@ export default async function GalleryPage({ params }: GalleryPageProps) {
     where: {
       userId: session.user.id,
       chapterId: chapter.id,
+      ...ACTIVE_MEMBER,
     },
   });
 

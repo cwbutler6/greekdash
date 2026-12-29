@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // GET /api/chapters/[chapterSlug]/finance/summary - Get financial summary for a chapter
 export async function GET(
@@ -27,6 +28,7 @@ export async function GET(
         memberships: {
           some: {
             userId: session.user.id,
+            ...ACTIVE_ADMIN,
           },
         },
       },
@@ -61,30 +63,10 @@ export async function GET(
     const summary = await financeService.getFinanceSummary(chapter.id);
     
     // Get additional timeframe-specific data
-    const timeframeDuesResult = await prisma.duesPayment.aggregate({
-      where: {
-        chapterId: chapter.id,
-        paidAt: { 
-          gte: startDate,
-          lte: now 
-        },
-      },
-      _sum: { amount: true },
-      _count: true,
-    });
-    
-    const timeframeExpensesResult = await prisma.expense.aggregate({
-      where: {
-        chapterId: chapter.id,
-        status: "PAID",
-        paidAt: { 
-          gte: startDate,
-          lte: now 
-        },
-      },
-      _sum: { amount: true },
-      _count: true,
-    });
+    const inTimeframe = await financeService.getIncomeAndExpenses(
+      chapter.id,
+      { from: startDate, to: now }
+    );
     
     // Combine all data
     const combinedSummary = {
@@ -93,11 +75,7 @@ export async function GET(
         period: timeframe,
         startDate,
         endDate: now,
-        income: timeframeDuesResult._sum.amount || 0,
-        incomeCount: timeframeDuesResult._count,
-        expenses: timeframeExpensesResult._sum.amount || 0,
-        expensesCount: timeframeExpensesResult._count,
-        balance: (timeframeDuesResult._sum.amount || 0) - (timeframeExpensesResult._sum.amount || 0)
+        ...inTimeframe,
       }
     };
 

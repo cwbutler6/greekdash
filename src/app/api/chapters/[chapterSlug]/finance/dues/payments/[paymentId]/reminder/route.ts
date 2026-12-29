@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
 import { sendEmail } from '@/lib/mail';
 import { formatCurrency, formatDate } from '@/lib/utils/format';
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 const reminderSchema = z.object({
   notes: z.string().max(1000, 'Keep the message under 1,000 characters').optional(),
@@ -27,7 +28,7 @@ export async function POST(
       where: {
         userId: session.user.id,
         chapter: { slug: chapterSlug },
-        role: { in: ['ADMIN', 'OWNER'] },
+        ...ACTIVE_ADMIN,
       },
       include: { chapter: true },
     });

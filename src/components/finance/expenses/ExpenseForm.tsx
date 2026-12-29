@@ -57,7 +57,7 @@ export function ExpenseForm({ chapterSlug, budgets, expense }: ExpenseFormProps)
         const data = await response.json();
         throw new Error(data.issues?.[0]?.message || data.error || "Could not save the expense");
       }
-      await queryClient.invalidateQueries({ queryKey: ["expenses", chapterSlug] });
+      await queryClient.invalidateQueries();
       toast.success(expense ? "Expense updated" : "Expense submitted");
       router.push(listUrl);
       router.refresh();

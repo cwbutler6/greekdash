@@ -23,9 +23,10 @@ interface Member {
 
 interface BulkMemberOperationsClientProps {
   chapterSlug: string;
+  viewerMembershipId: string;
 }
 
-export default function BulkMemberOperationsClient({ chapterSlug }: BulkMemberOperationsClientProps) {
+export default function BulkMemberOperationsClient({ chapterSlug, viewerMembershipId }: BulkMemberOperationsClientProps) {
   const [members, setMembers] = useState<Member[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +96,8 @@ export default function BulkMemberOperationsClient({ chapterSlug }: BulkMemberOp
   return (
     <BulkMemberOperations 
       chapterSlug={chapterSlug}
-      members={members}
+      // Owners and yourself can't be changed in bulk
+      members={members.filter(m => m.role !== MembershipRole.OWNER && m.id !== viewerMembershipId)}
       onMembersUpdate={handleMembersUpdate}
     />
   );

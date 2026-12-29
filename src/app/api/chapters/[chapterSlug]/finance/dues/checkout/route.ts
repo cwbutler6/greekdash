@@ -7,6 +7,7 @@ import { financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
 import { stripePaymentSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 // POST /api/chapters/[chapterSlug]/finance/dues/checkout - Create a Stripe checkout session for a dues payment
 export async function POST(
@@ -33,6 +34,7 @@ export async function POST(
         memberships: {
           some: {
             userId: session.user.id,
+            ...ACTIVE_MEMBER,
           },
         },
       },

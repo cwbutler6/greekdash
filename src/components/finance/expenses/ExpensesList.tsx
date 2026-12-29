@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -63,6 +63,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { ExpensePaidButton } from './ExpensePaidButton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ExpensesListProps {
@@ -82,10 +83,11 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
   const [denyDialogOpen, setDenyDialogOpen] = useState(false);
   const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<ExpenseStatus | 'ALL'>('ALL');
+  const queryClient = useQueryClient();
   const logger = createComponentLogger('ExpensesList');
 
   // Fetch expenses data
-  const { data: expenses, isLoading, error, refetch } = useQuery({
+  const { data: expenses, isLoading, error } = useQuery({
     queryKey: ['expenses', chapterSlug, statusFilter],
     queryFn: async () => {
       const url = statusFilter === 'ALL' 
@@ -120,7 +122,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
     try {
       await deleteExpenseMutation.mutateAsync(selectedExpenseId);
       toast.success('Expense deleted successfully');
-      refetch();
+      queryClient.invalidateQueries();
     } catch (error) {
       toast.error('Error deleting expense');
       logger.error('Error deleting expense', error instanceof Error ? error : new Error(String(error)), {
@@ -158,7 +160,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
     try {
       await approveExpenseMutation.mutateAsync(selectedExpenseId);
       toast.success('Expense approved successfully');
-      refetch();
+      queryClient.invalidateQueries();
     } catch (error) {
       toast.error('Error approving expense');
       logger.error('Error approving expense', error instanceof Error ? error : new Error(String(error)), {
@@ -196,7 +198,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
     try {
       await rejectExpenseMutation.mutateAsync(selectedExpenseId);
       toast.success('Expense denied');
-      refetch();
+      queryClient.invalidateQueries();
     } catch (error) {
       toast.error('Error updating expense');
       logger.error('Error denying expense', error instanceof Error ? error : new Error(String(error)), {
@@ -352,6 +354,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
                               </Button>
                             </>
                           )}
+                          <ExpensePaidButton chapterSlug={chapterSlug} expense={expense} />
                           <Link href={`/${chapterSlug}/admin/finance/expenses/${expense.id}`}>
                             <Button variant="ghost" size="icon" title="View Details">
                               <Eye className="h-4 w-4" />

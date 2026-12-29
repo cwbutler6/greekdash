@@ -7,6 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { expenseSchema, expenseApprovalSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
 import { MembershipRole } from "@/generated/prisma";
+import { ACTIVE_ADMIN, ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 // GET /api/chapters/[chapterSlug]/finance/expenses/[id] - Get an expense by ID
 export async function GET(
@@ -30,6 +31,7 @@ export async function GET(
         memberships: {
           some: {
             userId: session.user.id,
+            ...ACTIVE_ADMIN,
           },
         },
       },
@@ -91,6 +93,7 @@ export async function PATCH(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapter: {
           slug: chapterSlug,
         },
@@ -132,12 +135,17 @@ export async function PATCH(
         chapterId: expense.chapterId,
       });
       
+      const isReview =
+        !expense.approvedAt ||
+        validatedData.status === "DENIED" ||
+        (validatedData.status === "APPROVED" && expense.status !== "PAID");
+
       // Update expense with approval information
       const updatedExpense = await financeService.updateExpense(id, expense.chapterId, {
         status: validatedData.status,
-        approvedById: session.user.id,
-        approvedAt: new Date(),
-        ...(validatedData.status === "PAID" ? { paidAt: new Date() } : {}),
+        // Paying an expense, or undoing that, doesn't change who approved it
+        ...(isReview ? { approvedById: session.user.id, approvedAt: new Date() } : {}),
+        paidAt: validatedData.status === "PAID" ? expense.paidAt ?? new Date() : null,
       });
       
       return NextResponse.json(updatedExpense);
@@ -222,7 +230,7 @@ export async function DELETE(
         chapter: {
           slug: chapterSlug,
         },
-        role: { in: ["ADMIN", "OWNER"] }, // Only admins and owners can delete expenses
+        ...ACTIVE_ADMIN, // Only admins and owners can delete expenses
       },
       include: {
         chapter: true,
