@@ -129,7 +129,7 @@ export function DuesPlansTable({ plans }: DuesPlansTableProps) {
           </p>
         </div>
       ) : (
-        <Table>
+        <Table stackOnPhone>
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
@@ -151,20 +151,20 @@ export function DuesPlansTable({ plans }: DuesPlansTableProps) {
                     )}
                   </div>
                 </TableCell>
-                <TableCell>{formatCurrency(plan.amount)}</TableCell>
-                <TableCell>{formatFrequency(plan.frequency)}</TableCell>
-                <TableCell>
+                <TableCell data-label="Amount">{formatCurrency(plan.amount)}</TableCell>
+                <TableCell data-label="Frequency">{formatFrequency(plan.frequency)}</TableCell>
+                <TableCell data-label="Status">
                   <Badge variant={plan.isActive ? "default" : "secondary"}>
                     {plan.isActive ? 'Active' : 'Inactive'}
                   </Badge>
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Apply to New Members">
                   {plan.applyToNewMembers ? 'Yes' : 'No'}
                 </TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
+                      <Button variant="ghost" size="icon" className="max-md:absolute max-md:top-2 max-md:right-1">
                         <MoreHorizontal className="h-4 w-4" />
                         <span className="sr-only">Actions</span>
                       </Button>

@@ -156,3 +156,54 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Tables marked stackOnPhone: one card per row below the md breakpoint.
+   Not in a layer, so it wins over the utilities on each cell. */
+@media (width < 48rem) {
+  table[data-stack] {
+    &,
+    tbody,
+    tr {
+      display: block;
+    }
+    thead {
+      display: none;
+    }
+    tr {
+      position: relative; /* so a row's menu can sit in the card's corner */
+      padding: 0.75rem;
+    }
+    td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.25rem 0;
+      text-align: right;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    td[data-label]::before {
+      content: attr(data-label);
+      flex: none;
+      color: var(--muted-foreground);
+      font-weight: 400;
+    }
+    td:first-child,
+    td:not([data-label]) {
+      justify-content: flex-start;
+      text-align: left;
+    }
+    td:first-child {
+      padding-right: 2.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    td[colspan] {
+      padding-right: 0;
+      justify-content: center;
+      font-weight: 400;
+      text-align: center;
+    }
+  }
+}

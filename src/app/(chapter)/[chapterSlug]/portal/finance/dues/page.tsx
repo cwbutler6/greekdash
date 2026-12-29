@@ -3,7 +3,10 @@ import { requireChapterAccess } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { redirect } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DuesPaymentTable } from '@/components/finances/dues/dues-payment-table';
+import { MemberDuesPayments } from '@/components/finances/dues/member-dues-payments';
+import { DuesStatusLabel } from '@/components/ui/dues-status';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatCurrency, formatDate } from '@/lib/utils';
 
 // Since the payment-history component seems to be missing a type declaration file,
 // we'll define the PaymentRecord type here directly
@@ -26,40 +29,34 @@ interface PaymentRecord {
 function PaymentHistory({ payments }: { payments: PaymentRecord[] }) {
   return (
     <div className="rounded-md border">
-      <table className="w-full">
-        <thead>
-          <tr className="border-b bg-muted/50">
-            <th className="p-2 text-left font-medium">Date</th>
-            <th className="p-2 text-left font-medium">Plan</th>
-            <th className="p-2 text-left font-medium">Amount</th>
-            <th className="p-2 text-left font-medium">Status</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table stackOnPhone>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Plan</TableHead>
+            <TableHead>Amount</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Date</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {payments.length === 0 ? (
-            <tr>
-              <td colSpan={4} className="p-4 text-center text-muted-foreground">
+            <TableRow>
+              <TableCell colSpan={4} className="p-4 text-center text-muted-foreground">
                 No payment history available
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ) : (
             payments.map((payment) => (
-              <tr key={payment.id} className="border-b">
-                <td className="p-2">{payment.paidAt?.toLocaleDateString() || 'N/A'}</td>
-                <td className="p-2">{payment.duesPlan?.name || 'Manual Payment'}</td>
-                <td className="p-2">${payment.amount.toFixed(2)}</td>
-                <td className="p-2">
-                  <span className={`inline-block px-2 py-1 text-xs rounded-full ${
-                    payment.status === 'PAID' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {payment.status}
-                  </span>
-                </td>
-              </tr>
+              <TableRow key={payment.id}>
+                <TableCell className="font-medium">{payment.duesPlan?.name || 'Manual Payment'}</TableCell>
+                <TableCell data-label="Amount">{formatCurrency(payment.amount)}</TableCell>
+                <TableCell data-label="Status"><DuesStatusLabel status={payment.status} /></TableCell>
+                <TableCell data-label="Date">{payment.paidAt ? formatDate(payment.paidAt) : 'N/A'}</TableCell>
+              </TableRow>
             ))
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -128,6 +125,7 @@ export default async function MemberDuesPage({
         select: {
           id: true,
           name: true,
+          description: true,
         },
       },
     },
@@ -168,8 +166,8 @@ export default async function MemberDuesPage({
         </TabsList>
         
         <TabsContent value="dues" className="mt-6">
-          <DuesPaymentTable 
-            payments={outstandingDues}
+          <MemberDuesPayments
+            dues={outstandingDues}
             hasPaymentEnabled={hasPaymentEnabled} 
           />
         </TabsContent>

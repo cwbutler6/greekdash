@@ -66,7 +66,7 @@ export default async function DuesPage({
             Create and manage dues plans for your chapter
           </p>
         </div>
-        <div className="flex space-x-2">
+        <div className="flex flex-wrap gap-2">
           <CreateDuesPlanDialog>
             <Button>
               <PlusCircle className="h-4 w-4 mr-2" />

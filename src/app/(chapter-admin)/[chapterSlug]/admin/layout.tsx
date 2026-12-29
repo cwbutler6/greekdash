@@ -199,7 +199,7 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-4 md:p-6">
+        <main className="flex-1 p-4 pb-24 md:p-6">
           <div className="space-y-6 max-w-5xl mx-auto">
             {children}
           </div>

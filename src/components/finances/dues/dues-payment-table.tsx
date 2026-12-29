@@ -277,7 +277,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
           </p>
         </div>
       ) : (
-        <Table>
+        <Table stackOnPhone>
           <TableHeader>
             <TableRow>
               <TableHead>Member</TableHead>
@@ -298,16 +298,16 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
                     <div className="text-xs text-muted-foreground">{payment.user.email}</div>
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Dues Plan">
                   {payment.duesPlan?.name || 'Manual'}
                 </TableCell>
-                <TableCell>{formatCurrency(payment.amount)}</TableCell>
-                <TableCell>
+                <TableCell data-label="Amount">{formatCurrency(payment.amount)}</TableCell>
+                <TableCell data-label="Due Date">
                   <div>
                     {formatDate(payment.dueDate)}
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Status">
                   <DuesStatusLabel
                     status={
                       payment.status === 'PENDING' && isOverdue(payment.dueDate) === 'Yes'
@@ -316,13 +316,18 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
                     }
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Payment Date">
                   {payment.paidAt ? formatDate(payment.paidAt) : '-'}
                 </TableCell>
                 <TableCell>
+                  {(payment.status === 'PENDING' || payment.status === 'OVERDUE') && (
+                    <Button variant="outline" className="md:hidden" onClick={() => handleMarkPaid(payment)}>
+                      Mark as Paid
+                    </Button>
+                  )}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
+                      <Button variant="ghost" size="icon" className="max-md:absolute max-md:top-2 max-md:right-1">
                         <MoreHorizontal className="h-4 w-4" />
                         <span className="sr-only">Actions</span>
                       </Button>

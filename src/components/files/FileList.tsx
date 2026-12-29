@@ -339,7 +339,7 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
         </div>
       ) : (
         <div>
-          <Table>
+          <Table stackOnPhone>
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
@@ -363,8 +363,8 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell>--</TableCell>
-                  <TableCell>--</TableCell>
+                  <TableCell data-label="Size">--</TableCell>
+                  <TableCell data-label="Uploaded">--</TableCell>
                   <TableCell>
                     <Button
                       variant="ghost"
@@ -389,8 +389,8 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell>{formatBytes(file.size)}</TableCell>
-                  <TableCell>
+                  <TableCell data-label="Size">{formatBytes(file.size)}</TableCell>
+                  <TableCell data-label="Uploaded">
                     {formatDistanceToNow(new Date(file.createdAt), { addSuffix: true })}
                   </TableCell>
                   <TableCell>

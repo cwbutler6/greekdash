@@ -60,7 +60,7 @@ export function AuditLogsList({ auditLogsData, chapterSlug }: AuditLogsListProps
             <AuditFilters chapterSlug={chapterSlug} />
             
             <div className="rounded-md border">
-              <Table>
+              <Table stackOnPhone>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Date</TableHead>
@@ -88,7 +88,7 @@ export function AuditLogsList({ auditLogsData, chapterSlug }: AuditLogsListProps
                             {new Date(log.createdAt).toLocaleString()}
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="User">
                           <div className="flex items-center gap-2">
                             {log.user.image && (
                               <Image
@@ -105,18 +105,18 @@ export function AuditLogsList({ auditLogsData, chapterSlug }: AuditLogsListProps
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Action">
                           <span className="whitespace-nowrap">
                             {formatActionLabel(log.action)}
                           </span>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Target">
                           <span className="whitespace-nowrap">
                             {formatTargetType(log.targetType)}
                             {log.targetId ? ` #${truncateId(log.targetId)}` : ""}
                           </span>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Details">
                           <AuditLogDetails log={log} />
                         </TableCell>
                       </TableRow>

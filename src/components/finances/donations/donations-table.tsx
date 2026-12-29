@@ -54,7 +54,7 @@ export function DonationsTable({ donations }: DonationsTableProps) {
 
   return (
     <div className="rounded-md border">
-      <Table>
+      <Table stackOnPhone>
         <TableHeader>
           <TableRow>
             <TableHead>Donor</TableHead>
@@ -81,16 +81,16 @@ export function DonationsTable({ donations }: DonationsTableProps) {
                   )}
                 </div>
               </TableCell>
-              <TableCell>
+              <TableCell data-label="Campaign">
                 <div className="font-medium">
                   {donation.campaign?.title || 'General Donation'}
                 </div>
               </TableCell>
-              <TableCell className="font-medium">
+              <TableCell data-label="Amount" className="font-medium">
                 {formatCurrency(donation.amount)}
               </TableCell>
-              <TableCell>{getStatusBadge(donation.status)}</TableCell>
-              <TableCell>
+              <TableCell data-label="Status">{getStatusBadge(donation.status)}</TableCell>
+              <TableCell data-label="Message">
                 {donation.message ? (
                   <div className="max-w-[200px] truncate" title={donation.message}>
                     {donation.message}
@@ -99,8 +99,8 @@ export function DonationsTable({ donations }: DonationsTableProps) {
                   <span className="text-muted-foreground">No message</span>
                 )}
               </TableCell>
-              <TableCell>{format(donation.createdAt, 'MMM d, yyyy')}</TableCell>
-              <TableCell>
+              <TableCell data-label="Date">{format(donation.createdAt, 'MMM d, yyyy')}</TableCell>
+              <TableCell data-label="Payment ID">
                 {donation.stripePaymentIntentId ? (
                   <code className="text-xs bg-muted px-1 py-0.5 rounded">
                     {donation.stripePaymentIntentId.slice(-8)}

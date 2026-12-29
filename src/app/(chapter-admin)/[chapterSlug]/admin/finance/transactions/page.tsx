@@ -44,7 +44,7 @@ export default async function TransactionsPage({
               No transactions yet. They show up here when dues are marked as paid.
             </p>
           ) : (
-            <Table>
+            <Table stackOnPhone>
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
@@ -59,9 +59,9 @@ export default async function TransactionsPage({
                   return (
                     <TableRow key={transaction.id}>
                       <TableCell>{formatDate(transaction.createdAt)}</TableCell>
-                      <TableCell className="font-medium">{transaction.description || type}</TableCell>
-                      <TableCell className="capitalize">{type}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
+                      <TableCell data-label="Description" className="font-medium">{transaction.description || type}</TableCell>
+                      <TableCell data-label="Type" className="capitalize">{type}</TableCell>
+                      <TableCell data-label="Amount" className="text-right">{formatCurrency(transaction.amount)}</TableCell>
                     </TableRow>
                   );
                 })}

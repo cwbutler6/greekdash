@@ -178,7 +178,7 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
           ) : (
             // Events table
             <div className="border rounded-md">
-              <Table>
+              <Table stackOnPhone>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Event</TableHead>
@@ -199,7 +199,7 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Date & Location">
                         <div className="flex flex-col space-y-1">
                           <div className="flex items-center text-sm text-muted-foreground">
                             <CalendarDays className="mr-1 h-3 w-3" />
@@ -211,13 +211,13 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="RSVPs">
                         <div className="flex items-center">
                           <Users className="mr-1 h-4 w-4 text-muted-foreground" />
                           <span>{event._count.rsvps}{event.capacity && ` / ${event.capacity}`}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Status">
                         <Badge
                           className={statusColorMap[event.status]}
                           variant="secondary"
@@ -231,7 +231,8 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
                             <TooltipTrigger asChild onClick={(e) => e.stopPropagation()}>
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon">
+                                  <Button variant="ghost" size="icon" className="max-md:absolute max-md:top-2 max-md:right-1">
+                                    <span className="sr-only">Actions</span>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
                                       <circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" />
                                     </svg>

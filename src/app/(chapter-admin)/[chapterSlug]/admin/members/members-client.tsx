@@ -310,9 +310,9 @@ export default function MembersClient({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-4">
-              <div className="relative flex-1 max-w-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex flex-wrap items-center gap-3 md:gap-4">
+              <div className="relative w-full md:w-auto md:flex-1 max-w-sm">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
                 <Input
                   type="text"
@@ -359,7 +359,7 @@ export default function MembersClient({
             </div>
           ) : (
             <div className="border rounded-md">
-              <Table>
+              <Table stackOnPhone>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
@@ -384,13 +384,13 @@ export default function MembersClient({
                         <TableCell className="font-medium">
                           {member.user.name || 'Unknown'}
                         </TableCell>
-                        <TableCell>{member.user.email || 'No email'}</TableCell>
-                        <TableCell>
+                        <TableCell data-label="Email">{member.user.email || 'No email'}</TableCell>
+                        <TableCell data-label="Status">
                           <Badge variant={member.isActive ? "default" : "secondary"}>
                             {member.isActive ? 'Active' : 'Inactive'}
                           </Badge>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Role">
                           <Select
                             value={member.role}
                             onValueChange={(value: string) => 
@@ -413,7 +413,7 @@ export default function MembersClient({
                         <TableCell className="text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" className="h-8 w-8 p-0">
+                              <Button variant="ghost" className="h-8 w-8 max-md:min-w-11 p-0 max-md:absolute max-md:top-2 max-md:right-1">
                                 <span className="sr-only">Open menu</span>
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>

@@ -106,7 +106,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 md:p-6" style={{ backgroundColor: colors.secondary }}>
+      <main className="flex-1 p-4 pb-24 md:p-6" style={{ backgroundColor: colors.secondary }}>
         <div className="max-w-7xl mx-auto">
           {children}
         </div>
