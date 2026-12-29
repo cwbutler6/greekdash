@@ -1,4 +1,5 @@
 'use client';
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -207,14 +208,14 @@ export default function BillingClient({ chapterSlug }: { chapterSlug: string }) 
 
               {!subscription && (
                 <div className="mt-4 text-sm text-gray-500">
-                  You are currently on the free plan. Upgrade to access premium features.
+                  You are on the free plan.{ONLINE_PAYMENTS_ENABLED && " Upgrade to access premium features."}
                 </div>
               )}
             </div>
           </div>
         </CardContent>
         <CardFooter className="flex justify-end space-x-2">
-          {!chapter?.stripeCustomerId && (
+          {ONLINE_PAYMENTS_ENABLED && !chapter?.stripeCustomerId && (
             <Button
               variant="default"
               onClick={() => router.push(`/${chapterSlug}/admin/upgrade`)}

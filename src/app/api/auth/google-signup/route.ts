@@ -1,4 +1,5 @@
 import { getSession } from '@/lib/auth';
+import { isReservedSlug } from "@/lib/reserved-slugs";
 import { prisma } from '@/lib/db';
 import { hash } from 'bcrypt';
 import { NextResponse } from 'next/server';
@@ -12,7 +13,8 @@ const googleSignupSchema = z.object({
     .min(3, "Chapter URL must be at least 3 characters")
     .max(30, "Chapter URL must be at most 30 characters")
     .regex(/^[a-z0-9-]+$/, "Chapter URL must only contain lowercase letters, numbers, and hyphens")
-    .transform(val => val.toLowerCase()),
+    .transform(val => val.toLowerCase())
+    .refine(val => !isReservedSlug(val), "That chapter URL is not available"),
   fullName: z.string().min(3, "Full name must be at least 3 characters"),
 });
 

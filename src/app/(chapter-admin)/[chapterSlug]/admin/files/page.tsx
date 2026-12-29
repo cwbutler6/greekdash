@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { getServerSession } from 'next-auth';
 import { PlanType, MembershipRole } from '@/generated/prisma';
 import { authOptions } from '@/lib/auth';
@@ -147,10 +148,14 @@ export default async function AdminFilesPage({
                 <AlertDescription>
                   {planType !== PlanType.PRO ? (
                     <>
-                      Consider upgrading your subscription plan for more storage.
-                      <Button variant="outline" size="sm" className="ml-2" asChild>
-                        <Link href={`/${chapterSlug}/admin/upgrade`}>Upgrade Plan</Link>
-                      </Button>
+                      {ONLINE_PAYMENTS_ENABLED
+                        ? "Consider upgrading your subscription plan for more storage."
+                        : "Consider deleting files you no longer need."}
+                      {ONLINE_PAYMENTS_ENABLED && (
+                        <Button variant="outline" size="sm" className="ml-2" asChild>
+                          <Link href={`/${chapterSlug}/admin/upgrade`}>Upgrade Plan</Link>
+                        </Button>
+                      )}
                     </>
                   ) : (
                     <>
@@ -169,7 +174,7 @@ export default async function AdminFilesPage({
               <p className="text-sm text-muted-foreground">
                 Storage limit: {formatBytes(storageLimit)}
               </p>
-              {planType !== PlanType.PRO && (
+              {ONLINE_PAYMENTS_ENABLED && planType !== PlanType.PRO && (
                 <p className="text-sm text-muted-foreground">
                   Upgrade to {planType === PlanType.FREE ? "BASIC (3GB)" : "PRO (20GB)"} for more storage
                 </p>

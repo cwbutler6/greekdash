@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { paymentsOffResponse } from "@/lib/payments";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 
@@ -12,6 +13,9 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ chapterSlug: string }> }
 ) {
+  const paymentsOff = paymentsOffResponse();
+  if (paymentsOff) return paymentsOff;
+
   try {
     // Validate session and check chapter access
     const session = await getServerSession(authOptions);

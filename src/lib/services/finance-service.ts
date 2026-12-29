@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { db } from "@/lib/db";
 import { BudgetStatus, ExpenseStatus, TransactionType, DonationStatus, Prisma } from '@/generated/prisma';
 import stripe from "@/lib/stripe";
@@ -327,6 +328,10 @@ export const financeService = {
    * Stripe Payment Processing
    */
   createStripeCheckoutSession: async (duesPaymentId: string, chapterId: string) => {
+    if (!ONLINE_PAYMENTS_ENABLED) {
+      throw new Error("Online payments are turned off right now.");
+    }
+
     // Get the dues payment
     const duesPayment = await db.duesPayment.findFirst({
       where: {
@@ -687,6 +692,10 @@ export const financeService = {
    * Donation Stripe Processing
    */
   createDonationCheckoutSession: async (donationId: string, chapterId: string) => {
+    if (!ONLINE_PAYMENTS_ENABLED) {
+      throw new Error("Online payments are turned off right now.");
+    }
+
     // Get the donation
     const donation = await db.donation.findFirst({
       where: {

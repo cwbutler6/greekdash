@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { requireChapterAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { PageHeader } from '@/components/ui/page-header';
@@ -63,7 +64,7 @@ export default async function DonationsAdminPage({
   const pendingDonations = donations.filter(d => d.status === 'PENDING').length;
 
   // Check if Stripe is enabled
-  const hasPaymentEnabled = !!process.env.STRIPE_SECRET_KEY;
+  const hasPaymentEnabled = ONLINE_PAYMENTS_ENABLED && !!process.env.STRIPE_SECRET_KEY;
 
   return (
     <div className="space-y-6">

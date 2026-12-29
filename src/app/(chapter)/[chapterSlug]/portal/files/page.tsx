@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { getServerSession } from 'next-auth';
 import { PlanType } from '@/generated/prisma';
 import { authOptions } from '@/lib/auth';
@@ -95,10 +96,14 @@ export default async function FilesPage({
                 <AlertDescription>
                   {planType !== PlanType.PRO ? (
                     <>
-                      Consider upgrading your subscription plan for more storage space.
-                      <a href={`/${chapterSlug}/admin/upgrade`} className="underline ml-1">
-                        Upgrade now
-                      </a>
+                      {ONLINE_PAYMENTS_ENABLED
+                        ? "Consider upgrading your subscription plan for more storage space."
+                        : "Consider deleting files you no longer need."}
+                      {ONLINE_PAYMENTS_ENABLED && (
+                        <a href={`/${chapterSlug}/admin/upgrade`} className="underline ml-1">
+                          Upgrade now
+                        </a>
+                      )}
                     </>
                   ) : (
                     <>

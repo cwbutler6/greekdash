@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { paymentsOffResponse } from "@/lib/payments";
 import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
 import stripe from '@/lib/stripe';
@@ -13,6 +14,9 @@ const checkoutRequestSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const paymentsOff = paymentsOffResponse();
+  if (paymentsOff) return paymentsOff;
+
   try {
     // Authenticate the user
     const authSession = await getServerSession(authOptions);

@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { requireChapterAccess } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { redirect } from 'next/navigation';
@@ -149,14 +150,14 @@ export default async function MemberDuesPage({
   });
 
   // Check if chapter has payment enabled
-  const hasPaymentEnabled = Boolean(chapter.stripeCustomerId);
+  const hasPaymentEnabled = ONLINE_PAYMENTS_ENABLED && Boolean(chapter.stripeCustomerId);
 
   return (
     <div className="container py-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Chapter Dues</h1>
         <p className="text-muted-foreground">
-          View and pay your chapter dues
+          {ONLINE_PAYMENTS_ENABLED ? "View and pay your chapter dues" : "View your chapter dues"}
         </p>
       </div>
 

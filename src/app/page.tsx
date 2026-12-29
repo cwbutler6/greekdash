@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 // Feature icons components
 const FeatureIcons = {
@@ -21,11 +22,6 @@ const FeatureIcons = {
   PublicWebpage: () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9 3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-    </svg>
-  ),
-  PaymentsDonations: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
     </svg>
   ),
   Communication: () => (
@@ -53,11 +49,6 @@ const FeatureIcons = {
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
     </svg>
   ),
-  Donations: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-    </svg>
-  )
 };
 
 export default function Home() {
@@ -69,10 +60,10 @@ export default function Home() {
           <div className="flex flex-col lg:flex-row items-center gap-12">
             <div className="lg:w-1/2 space-y-6">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-black tracking-tight">
-                The Complete Greek Life Management Platform
+                One place to run your chapter
               </h1>
               <p className="text-xl text-gray-600">
-                Streamline chapter operations with secure member management, advanced financial tools, donation campaigns, event coordination, and seamless communication—all in one powerful platform designed specifically for Greek organizations.
+                Keep your members, events, files, budgets and announcements in one place. GreekDash is an early product, and we are looking for our first chapters to test it.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 pt-2">
                 <Link 
@@ -98,9 +89,6 @@ export default function Home() {
                   className="object-cover" 
                   priority
                 />
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-white/90 to-transparent p-4 text-sm text-emerald-800 font-medium text-center">
-                  Streamline your Greek life management
-                </div>
               </div>
             </div>
           </div>
@@ -109,7 +97,7 @@ export default function Home() {
         {/* Chapter admin features in icon grid */}
         <div className="mx-auto max-w-7xl mt-16">
           <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold text-gray-900">Everything Chapter Administrators Need</h2>
+            <h2 className="text-2xl font-bold text-gray-900">What Chapter Admins Can Do</h2>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
@@ -117,7 +105,7 @@ export default function Home() {
               { icon: "MemberInvites", text: "Invite Members" },
               { icon: "EventManagement", text: "Manage Events" },
               { icon: "PublicWebpage", text: "Public Web Page" },
-              { icon: "PaymentsDonations", text: "Process Payments" },
+              { icon: "FinancialManagement", text: "Track Budgets" },
               { icon: "Communication", text: "Email Members" },
               { icon: "MemberPortal", text: "Member Portal" },
               { icon: "FileSharing", text: "Share Files" }
@@ -128,7 +116,7 @@ export default function Home() {
                   {item.icon === "MemberInvites" && <FeatureIcons.MemberInvites />}
                   {item.icon === "EventManagement" && <FeatureIcons.EventManagement />}
                   {item.icon === "PublicWebpage" && <FeatureIcons.PublicWebpage />}
-                  {item.icon === "PaymentsDonations" && <FeatureIcons.PaymentsDonations />}
+                  {item.icon === "FinancialManagement" && <FeatureIcons.FinancialManagement />}
                   {item.icon === "Communication" && <FeatureIcons.Communication />}
                   {item.icon === "MemberPortal" && <FeatureIcons.MemberPortal />}
                   {item.icon === "FileSharing" && <FeatureIcons.FileSharing />}
@@ -149,10 +137,10 @@ export default function Home() {
         <div className="mx-auto max-w-7xl">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-black">
-              Powerful Features For Chapter Admins & Members
+              What It Does
             </h2>
             <p className="mt-4 text-xl text-gray-600 max-w-3xl mx-auto">
-              Everything you need to run your chapter efficiently and engage your membership.
+              The parts that are built today.
             </p>
           </div>
 
@@ -160,47 +148,42 @@ export default function Home() {
             {[
               {
                 title: "Create Your Chapter",
-                description: "Set up your chapter in minutes with a unique URL, custom branding, and configurable settings. Complete tenant isolation ensures your data stays secure and separate.",
+                description: "Set up your chapter in minutes with a unique URL, custom branding, and configurable settings. Each chapter has its own members, files and records.",
                 icon: <FeatureIcons.ChapterCreation />
               },
               {
-                title: "Smart Member Management",
-                description: "Send invitations with approval workflows, manage member applications, and maintain a complete directory with profiles, roles, and audit trails for all changes.",
+                title: "Member Management",
+                description: "Invite members, approve people who ask to join, and keep a member list with profiles and roles.",
                 icon: <FeatureIcons.MemberInvites />
               },
               {
                 title: "Event Management",
-                description: "Create, schedule, and promote chapter events. Track RSVPs, attendance, and collect event-specific payments with integrated Stripe processing.",
+                description: "Create, schedule, and promote chapter events. Track who is coming.",
                 icon: <FeatureIcons.EventManagement />
               },
               {
                 title: "Public Chapter Website",
-                description: "Every chapter gets a customizable public web page for recruiting new members, showcasing activities, and accepting donations from alumni and supporters.",
+                description: "Every chapter gets a public web page for introducing itself, showing its events and hearing from people who are interested.",
                 icon: <FeatureIcons.PublicWebpage />
               },
               {
-                title: "Advanced Financial Management",
-                description: "Create budgets, track expenses, manage dues collection, and generate comprehensive financial reports. Full integration with Stripe for secure payment processing.",
+                title: "Budgets, Dues and Expenses",
+                description: "Set budgets, log expenses, and assign dues so members can see what they owe.",
                 icon: <FeatureIcons.FinancialManagement />
               },
               {
-                title: "Donation Campaigns",
-                description: "Launch fundraising campaigns, accept donations from alumni and supporters, track progress toward goals, and send automated confirmation emails to donors.",
-                icon: <FeatureIcons.Donations />
-              },
-              {
-                title: "Secure Communication",
-                description: "Send targeted emails to your entire chapter or specific member groups. Create newsletters, announcements, and automated notifications with full audit logging.",
+                title: "Announcements",
+                description: "Email your chapter from one place.",
                 icon: <FeatureIcons.Communication />
               },
               {
                 title: "Member Portal Access",
-                description: "Members get their own secure login to access events, pay dues, update profiles, view financial information, and connect with other members.",
+                description: "Members get their own login to see events, files, their dues and the member list.",
                 icon: <FeatureIcons.MemberPortal />
               },
               {
-                title: "Enterprise Security",
-                description: "Bank-level security with data encryption, tenant isolation, role-based access controls, and comprehensive audit trails for all chapter activities.",
+                title: "Roles and Activity Log",
+                description: "Admins and members see different things, and an activity log records actions such as invites, files and announcements.",
                 icon: <FeatureIcons.Security />
               }
             ].map((feature, i) => (
@@ -216,216 +199,20 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Security & Compliance Section */}
-      <section className="bg-white px-6 py-16 md:py-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-black">
-              Enterprise-Grade Security & Compliance
-            </h2>
-            <p className="mt-4 text-xl text-gray-600 max-w-3xl mx-auto">
-              Your chapter&apos;s data is protected with the same security standards used by financial institutions.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {[
-              {
-                title: "Data Encryption",
-                description: "All data encrypted in transit and at rest using industry-standard AES-256 encryption."
-              },
-              {
-                title: "Tenant Isolation",
-                description: "Complete data separation between chapters with multi-tenant architecture and access controls."
-              },
-              {
-                title: "Audit Trails",
-                description: "Comprehensive logging of all user actions, data changes, and system access for compliance."
-              },
-              {
-                title: "Role-Based Access",
-                description: "Granular permission controls ensure members only access appropriate chapter information."
-              }
-            ].map((item, i) => (
-              <div key={i} className="text-center">
-                <div className="w-16 h-16 mx-auto mb-4 bg-emerald-100 rounded-full flex items-center justify-center">
-                  <FeatureIcons.Security />
-                </div>
-                <h3 className="text-lg font-bold text-black mb-2">{item.title}</h3>
-                <p className="text-gray-600">{item.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Pricing Section */}
-      <section id="pricing" className="bg-emerald-600/5 px-6 py-16 md:py-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-black">
-              Simple, Transparent Pricing
-            </h2>
-            <p className="mt-4 text-xl text-gray-600 max-w-3xl mx-auto">
-              Choose the plan that fits your chapter&apos;s needs and budget.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            {/* Free Plan */}
-            <div className="rounded-xl border border-gray-200 overflow-hidden flex flex-col h-full">
-              <div className="bg-emerald-600 p-6 text-white text-center">
-                <h3 className="text-2xl font-bold">Free</h3>
-                <p className="mt-1">Get started with the basics</p>
-              </div>
-              <div className="p-6 flex flex-col flex-grow">
-                <div className="text-center pb-4">
-                  <span className="text-4xl font-bold">$0</span>
-                  <span className="text-gray-500">/month</span>
-                </div>
-                <ul className="space-y-3 flex-grow mb-6">
-                  {["Up to 30 members", "Basic event management", "Member directory", "File sharing (100MB)", "Basic donation campaigns"].map((feature, i) => (
-                    <li key={i} className="flex items-center">
-                      <span className="text-emerald-600 mr-2">✓</span>
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-auto">
-                  <Link 
-                    href="/login" 
-                    className="w-full inline-flex items-center justify-center px-4 py-2 border border-[#00b894] text-base font-medium rounded-md text-emerald-600 bg-white hover:bg-emerald-600/5 transition-colors"
-                  >
-                    Get Started
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* Basic Plan */}
-            <div className="rounded-xl border border-gray-200 overflow-hidden shadow-md flex flex-col h-full">
-              <div className="bg-gray-100 p-6 text-center">
-                <h3 className="text-2xl font-bold">Basic</h3>
-                <p className="mt-1">For growing chapters</p>
-              </div>
-              <div className="p-6 flex flex-col flex-grow">
-                <div className="text-center pb-4">
-                  <span className="text-4xl font-bold">$20</span>
-                  <span className="text-gray-500">/month</span>
-                </div>
-                <ul className="space-y-3 flex-grow mb-6">
-                  {[
-                    "Up to 30 members",
-                    "Advanced event management",
-                    "Points tracking system",
-                    "File sharing (3GB)",
-                    "Dues collection tools",
-                    "Advanced donation campaigns",
-                    "Financial reporting"
-                  ].map((feature, i) => (
-                    <li key={i} className="flex items-center">
-                      <span className="text-emerald-600 mr-2">✓</span>
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-auto">
-                  <Link 
-                    href="/login" 
-                    className="w-full inline-flex items-center justify-center px-4 py-2 border border-transparent text-base font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"
-                  >
-                    Upgrade to Basic
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* Pro Plan */}
-            <div className="rounded-xl border border-gray-200 overflow-hidden shadow-lg relative flex flex-col h-full">
-              <div className="absolute top-0 right-0 bg-black text-white text-xs px-3 py-1 rounded-bl-lg font-medium">
-                Most Popular
-              </div>
-              <div className="bg-gray-100 p-6 text-center">
-                <h3 className="text-2xl font-bold">Pro</h3>
-                <p className="mt-1">For established chapters</p>
-              </div>
-              <div className="p-6 flex flex-col flex-grow">
-                <div className="text-center pb-4">
-                  <span className="text-4xl font-bold">$59</span>
-                  <span className="text-gray-500">/month</span>
-                </div>
-                <ul className="space-y-3 flex-grow mb-6">
-                  {[
-                    "Everything in Basic",
-                    "Custom branding",
-                    "Advanced analytics",
-                    "API access",
-                    "File sharing (20GB)",
-                    "Priority support",
-                    "Custom integrations",
-                    "Advanced financial tools",
-                    "Unlimited donation campaigns"
-                  ].map((feature, i) => (
-                    <li key={i} className="flex items-center">
-                      <span className="text-emerald-600 mr-2">✓</span>
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-auto">
-                  <Link 
-                    href="/login" 
-                    className="w-full inline-flex items-center justify-center px-4 py-2 border border-transparent text-base font-medium rounded-md text-white bg-black hover:bg-gray-800 transition-colors"
-                  >
-                    Upgrade to Pro
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials Section */}
-      <section id="testimonials" className="bg-white px-6 py-16 md:py-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-black">
-              What Chapters Are Saying
-            </h2>
-            <p className="mt-4 text-xl text-gray-600 max-w-3xl mx-auto">
-              Don&apos;t just take our word for it — hear from our satisfied chapters.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[
-              {
-                quote: "GreekDash has transformed how we manage our chapter. The event planning tools alone have saved us countless hours.",
-                name: "Michael Thomas",
-                title: "Chapter President, Alpha Beta Gamma"
-              },
-              {
-                quote: "The dues collection feature has increased our payment rate by 40%. I can&apos;t imagine managing our finances without it now.",
-                name: "Sarah Johnson",
-                title: "Treasurer, Delta Phi Epsilon"
-              },
-              {
-                quote: "Our members love the points tracking system. It&apos;s created a fun competitive atmosphere that&apos;s boosted participation.",
-                name: "James Wilson",
-                title: "Member Engagement Chair, Zeta Theta Iota"
-              }
-            ].map((testimonial, i) => (
-              <blockquote key={i} className="bg-emerald-600/5 p-6 rounded-xl shadow-sm">
-                <div className="text-emerald-600 text-4xl font-serif mb-4">&quot;</div>
-                <p className="text-gray-600 mb-6">{testimonial.quote}</p>
-                <footer>
-                  <div className="font-medium text-black">{testimonial.name}</div>
-                  <div className="text-sm text-gray-500">{testimonial.title}</div>
-                </footer>
-              </blockquote>
-            ))}
-          </div>
+      <section id="pricing" className="bg-white px-6 py-16 md:py-24">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="text-3xl md:text-4xl font-bold text-black">Free while we test</h2>
+          <p className="mt-4 text-xl text-gray-600">
+            Chapters with up to 30 members can use GreekDash for free. Paid plans and
+            online payments are turned off right now.
+          </p>
+          <Link
+            href="/signup"
+            className="mt-8 inline-flex items-center justify-center px-8 py-3 text-base font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"
+          >
+            Create Your Chapter
+          </Link>
         </div>
       </section>
 
@@ -444,28 +231,20 @@ export default function Home() {
           <div className="space-y-8">
             {[
               {
-                question: "Is there a free plan?",
-                answer: "Yes! We offer a free plan for chapters with up to 30 members. It includes basic event management, member directory, file sharing, and donation campaigns to help you get started."
+                question: "What does it cost?",
+                answer: "Nothing right now, for chapters with up to 30 members. If we bring in paid plans, we will tell you first."
               },
               {
-                question: "How secure is my chapter's data?",
-                answer: "We take security very seriously. All data is encrypted both in transit and at rest. We employ industry-standard security practices and regular audits to ensure your chapter's data remains secure."
+                question: "Can members pay dues through GreekDash?",
+                answer: "Not yet. You can assign dues and members can see what they owe. Online payments are turned off while we work on them."
               },
               {
-                question: "Can we switch plans later?",
-                answer: "Absolutely! You can upgrade or downgrade your plan at any time. If you upgrade, the changes take effect immediately. If you downgrade, the changes will take effect at the end of your current billing cycle."
+                question: "Is GreekDash part of a national organization?",
+                answer: "No. GreekDash is independent and is not endorsed by any fraternity, sorority, council or school."
               },
               {
-                question: "Is there a contract or commitment?",
-                answer: "GreekDash operates on a month-to-month basis with no long-term contracts required. You can cancel at any time."
-              },
-              {
-                question: "Do you offer discounts for annual billing?",
-                answer: "Yes, we offer a 15% discount when you choose annual billing instead of monthly billing."
-              },
-              {
-                question: "How does the donation system work?",
-                answer: "Our donation system allows you to create fundraising campaigns, accept secure payments via Stripe, track progress toward goals, and automatically send confirmation emails to donors. Alumni and supporters can donate directly through your public chapter page."
+                question: "How do I get my information deleted?",
+                answer: `Email ${CONTACT_EMAIL}. The Privacy Policy says what we keep and who can see it.`
               }
             ].map((faq, i) => (
               <div key={i} className="border-b border-gray-200 pb-6">
@@ -481,10 +260,10 @@ export default function Home() {
       <section className="bg-emerald-600 px-6 py-12">
         <div className="mx-auto max-w-5xl text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
-            Ready to transform your chapter management?
+            Want to help us test it?
           </h2>
           <p className="text-white/90 text-lg mb-6">
-            Join thousands of fraternity and sorority chapters using GreekDash to streamline operations, enhance security, and engage members.
+            Set up your chapter, try it for a few weeks and tell us what is missing.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-4">
             <Link 
@@ -506,79 +285,27 @@ export default function Home() {
       {/* Footer */}
       <footer className="bg-black text-white px-6 py-12 md:py-16">
         <div className="mx-auto max-w-7xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 mb-12">
-            <div>
-              <div className="text-2xl font-bold mb-4">GreekDash</div>
-              <p className="text-gray-400 mb-4">
-                All-in-one chapter management, made easy.
-              </p>
-              <div className="flex space-x-4">
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  📱
-                </a>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  💻
-                </a>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  📧
-                </a>
-              </div>
-            </div>
-            
-            <div>
-              <h3 className="font-bold text-lg mb-4">Product</h3>
-              <ul className="space-y-2">
-                {["Features", "Pricing", "Testimonials", "FAQ"].map((item, i) => (
-                  <li key={i}>
-                    <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                      {item}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            
-            <div>
-              <h3 className="font-bold text-lg mb-4">Company</h3>
-              <ul className="space-y-2">
-                {["About Us", "Blog", "Careers", "Contact"].map((item, i) => (
-                  <li key={i}>
-                    <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                      {item}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            
-            <div>
-              <h3 className="font-bold text-lg mb-4">Stay Updated</h3>
-              <p className="text-gray-400 mb-4">
-                Subscribe to our newsletter for tips, updates, and Greek life insights.
-              </p>
-              <div className="flex">
-                <input
-                  type="email"
-                  placeholder="Your email"
-                  className="px-4 py-2 w-full rounded-l-md text-black"
-                />
-                <button className="bg-emerald-600 px-4 py-2 rounded-r-md hover:bg-emerald-700 transition-colors">
-                  →
-                </button>
-              </div>
-            </div>
+          <div className="mb-12">
+            <div className="text-2xl font-bold mb-4">GreekDash</div>
+            <p className="text-gray-400">
+              One place to run your chapter. Made by Make It a Thing.
+            </p>
           </div>
-          
+
           <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
             <div className="text-gray-400 mb-4 md:mb-0">
               © {new Date().getFullYear()} GreekDash. All rights reserved.
             </div>
             <div className="flex space-x-6">
-              {["Privacy Policy", "Terms of Service", "Cookie Policy"].map((item, i) => (
-                <a key={i} href="#" className="text-gray-400 hover:text-white transition-colors">
-                  {item}
-                </a>
-              ))}
+              <Link href="/privacy" className="text-gray-400 hover:text-white transition-colors">
+                Privacy Policy
+              </Link>
+              <Link href="/terms" className="text-gray-400 hover:text-white transition-colors">
+                Terms of Service
+              </Link>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="text-gray-400 hover:text-white transition-colors">
+                Contact
+              </a>
             </div>
           </div>
         </div>
