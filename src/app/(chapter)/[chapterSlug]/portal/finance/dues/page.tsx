@@ -157,7 +157,7 @@ export default async function MemberDuesPage({
       <div>
         <h1 className="text-3xl font-bold">Chapter Dues</h1>
         <p className="text-muted-foreground">
-          View and pay your chapter dues
+          {ONLINE_PAYMENTS_ENABLED ? "View and pay your chapter dues" : "View your chapter dues"}
         </p>
       </div>
 

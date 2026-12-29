@@ -97,7 +97,7 @@ export default function Home() {
         {/* Chapter admin features in icon grid */}
         <div className="mx-auto max-w-7xl mt-16">
           <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold text-gray-900">Everything Chapter Administrators Need</h2>
+            <h2 className="text-2xl font-bold text-gray-900">What Chapter Admins Can Do</h2>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
@@ -152,8 +152,8 @@ export default function Home() {
                 icon: <FeatureIcons.ChapterCreation />
               },
               {
-                title: "Smart Member Management",
-                description: "Send invitations with approval workflows, manage member applications, and maintain a complete directory with profiles, roles, and audit trails for all changes.",
+                title: "Member Management",
+                description: "Invite members, approve people who ask to join, and keep a member list with profiles and roles.",
                 icon: <FeatureIcons.MemberInvites />
               },
               {
@@ -168,7 +168,7 @@ export default function Home() {
               },
               {
                 title: "Budgets, Dues and Expenses",
-                description: "Set budgets, log expenses, and keep a record of who owes dues and who has paid.",
+                description: "Set budgets, log expenses, and assign dues so members can see what they owe.",
                 icon: <FeatureIcons.FinancialManagement />
               },
               {
@@ -183,7 +183,7 @@ export default function Home() {
               },
               {
                 title: "Roles and Activity Log",
-                description: "Admins and members see different things, and an activity log shows what changed.",
+                description: "Admins and members see different things, and an activity log records actions such as invites, files and announcements.",
                 icon: <FeatureIcons.Security />
               }
             ].map((feature, i) => (
@@ -236,7 +236,7 @@ export default function Home() {
               },
               {
                 question: "Can members pay dues through GreekDash?",
-                answer: "Not yet. You can keep a record of who owes dues and who has paid. Online payments are turned off while we work on them."
+                answer: "Not yet. You can assign dues and members can see what they owe. Online payments are turned off while we work on them."
               },
               {
                 question: "Is GreekDash part of a national organization?",
