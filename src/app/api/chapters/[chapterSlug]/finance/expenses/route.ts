@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { financeService } from "@/lib/services/finance-service";
+import { expenseSchema } from "@/lib/validations/finance";
+import { ExpenseStatus } from "@/generated/prisma";
 import { requireFinanceAccess, FinanceAccessRole } from "@/lib/finance/auth-check";
 
 // GET /api/chapters/[chapterSlug]/finance/expenses - Get all expenses for a chapter
@@ -98,15 +100,16 @@ export async function POST(
     // Parse and validate request body
     const body = await request.json();
     
-    // Add additional required fields and validate types
+    const validated = expenseSchema.parse({ ...body, chapterId: chapter.id });
+
+    if (validated.budgetId && !(await financeService.getBudget(validated.budgetId, chapter.id))) {
+      return NextResponse.json({ error: "Budget not found" }, { status: 400 });
+    }
+
     const expenseData = {
-      title: String(body.title),
-      description: body.description ? String(body.description) : null,
-      amount: Number(body.amount),
-      receiptUrl: body.receiptUrl ? String(body.receiptUrl) : null,
-      status: body.status || 'PENDING',
-      chapterId: chapter.id,
-      budgetId: body.budgetId ? String(body.budgetId) : null,
+      ...validated,
+      // New expenses always start as pending, and go through approval
+      status: ExpenseStatus.PENDING,
       submittedById: membership.userId, // Use userId from membership object
     };
     

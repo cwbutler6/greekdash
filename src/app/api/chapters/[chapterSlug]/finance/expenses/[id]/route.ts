@@ -6,7 +6,7 @@ import { financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
 import { expenseSchema, expenseApprovalSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
-import { MembershipRole, ExpenseStatus } from "@/generated/prisma";
+import { MembershipRole } from "@/generated/prisma";
 
 // GET /api/chapters/[chapterSlug]/finance/expenses/[id] - Get an expense by ID
 export async function GET(
@@ -112,17 +112,17 @@ export async function PATCH(
       return NextResponse.json({ error: "Permission denied" }, { status: 403 });
     }
     
-    // Get the URL to check if it's an approval endpoint
+    // Parse request body
+    const body = await request.json();
+
+    // Any change of status is an approval decision
     const url = new URL(request.url);
-    const isApproval = url.searchParams.has("approve");
+    const isApproval = url.searchParams.has("approve") || body.status !== undefined;
     
     // Only admins can approve/deny expenses
     if (isApproval && !isAdmin) {
       return NextResponse.json({ error: "Only admins can approve/deny expenses" }, { status: 403 });
     }
-    
-    // Parse request body
-    const body = await request.json();
     
     if (isApproval) {
       // This is an approval/status change request
@@ -148,13 +148,13 @@ export async function PATCH(
         return NextResponse.json({ error: "Only the submitter can edit this expense" }, { status: 403 });
       }
       
-      // Non-admins can't change status
-      if (!isAdmin && body.status) {
-        return NextResponse.json({ error: "Only admins can change expense status" }, { status: 403 });
+      // Once approved, the amount is settled for the person who submitted it
+      if (!isAdmin && expense.status !== "PENDING") {
+        return NextResponse.json({ error: "This expense has already been reviewed" }, { status: 403 });
       }
-      
+
       // Use safeParse for better type safety and error handling
-      const result = expenseSchema.partial().safeParse(body);
+      const result = expenseSchema.omit({ chapterId: true, status: true }).partial().safeParse(body);
       
       if (!result.success) {
         return NextResponse.json(
@@ -170,10 +170,13 @@ export async function PATCH(
         description?: string | null;
         amount?: number;
         receiptUrl?: string | null;
-        status?: ExpenseStatus;
         budgetId?: string | null;
       };
       
+      if (typedData.budgetId && !(await financeService.getBudget(typedData.budgetId, expense.chapterId))) {
+        return NextResponse.json({ error: "Budget not found" }, { status: 400 });
+      }
+
       const updatedExpense = await financeService.updateExpense(
         id,
         expense.chapterId,

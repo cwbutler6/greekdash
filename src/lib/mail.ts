@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 let resend: Resend | undefined;
 
 // Define email template types for type safety
-export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'chapterBroadcast' | 'donationConfirmation';
+export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'duesReminder' | 'chapterBroadcast' | 'donationConfirmation';
 
 // Names are typed by users, so they can't go into an HTML email as they are
 const escapeHtml = (value: string) =>
@@ -93,6 +93,32 @@ export const emailTemplates = {
     `
   }),
   
+  // Dues reminder
+  duesReminder: (memberName: string, chapterName: string, planName: string, amount: string, dueDate: string, note: string) => ({
+    subject: `Dues reminder from ${chapterName}`,
+    react: null,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #4f46e5;">Dues Reminder</h2>
+        <p>Hello ${escapeHtml(memberName)},</p>
+        <p>This is a reminder from <strong>${escapeHtml(chapterName)}</strong> about your dues:</p>
+        <p><strong>${escapeHtml(planName)}</strong><br>Amount: ${amount}<br>Due: ${dueDate}</p>
+        ${note ? `<p style="white-space: pre-line;">${escapeHtml(note)}</p>` : ''}
+        <p>Already paid? Let your chapter know so they can update their records.</p>
+      </div>
+    `,
+    text: `Hello ${memberName},
+
+This is a reminder from ${chapterName} about your dues:
+
+${planName}
+Amount: ${amount}
+Due: ${dueDate}
+${note ? `\n${note}\n` : ''}
+Already paid? Let your chapter know so they can update their records.
+`
+  }),
+
   // Member approval notification
   memberApproval: (loginLink: string, chapterName: string, memberName: string) => ({
     subject: `Your membership has been approved for ${chapterName}`,
@@ -229,6 +255,12 @@ interface EmailData {
   loginLink?: string;
   memberName?: string;
   
+  // For dues reminders
+  planName?: string;
+  formattedAmount?: string;
+  dueDate?: string;
+  note?: string;
+  
   // For chapter broadcasts
   subject?: string;
   message?: string;
@@ -270,6 +302,16 @@ export async function sendEmail(to: string, template: EmailTemplate, data: Email
           data.loginLink || '',
           data.chapterName || '',
           data.memberName || ''
+        );
+        break;
+      case 'duesReminder':
+        emailContent = emailTemplates.duesReminder(
+          data.memberName || 'there',
+          data.chapterName || '',
+          data.planName || 'Dues',
+          data.formattedAmount || '',
+          data.dueDate || '',
+          data.note || ''
         );
         break;
       case 'chapterBroadcast':

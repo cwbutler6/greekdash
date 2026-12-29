@@ -172,6 +172,15 @@ export async function DELETE(
       return NextResponse.json({ error: 'Dues plan not found' }, { status: 404 });
     }
 
+    // Deleting a plan would also delete its dues payments, including paid ones
+    const paymentCount = await prisma.duesPayment.count({ where: { duesPlanId: planId } });
+    if (paymentCount > 0) {
+      return NextResponse.json(
+        { error: "This plan already has dues assigned, so it can't be deleted. Edit the plan and turn it off instead." },
+        { status: 409 }
+      );
+    }
+
     // Delete the dues plan
     await prisma.duesPlan.delete({
       where: { id: planId }
