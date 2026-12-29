@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
 import { MembershipRole } from "@/generated/prisma";
-import { roleChangeProblem } from "@/lib/chapter-access";
+import { ACTIVE_ADMIN, roleChangeProblem } from "@/lib/chapter-access";
 
 export async function POST(request: NextRequest) {
   try {
@@ -53,29 +53,45 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Only an owner can make or change an owner, and a chapter always keeps one
-    const problem = roleChangeProblem({
-      actorRole: adminMembership.role,
-      currentRole: targetMembership.role,
-      newRole: role,
-      otherActiveOwners: await prisma.membership.count({
+    // Only an owner can make or change an owner, and a chapter always keeps one.
+    // Role changes in a chapter run one at a time, so read the roles again
+    // once it is our turn.
+    const { chapterId } = targetMembership;
+    const { problem, updatedMembership } = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Chapter" WHERE "id" = ${chapterId} FOR UPDATE`;
+      const actor = await tx.membership.findFirst({
+        where: { id: adminMembership.id, chapterId, ...ACTIVE_ADMIN },
+        select: { role: true },
+      });
+      const target = await tx.membership.findFirstOrThrow({
+        where: { id: memberId, chapterId },
+        select: { role: true },
+      });
+      const otherActiveOwners = await tx.membership.count({
         where: {
-          chapterId: targetMembership.chapterId,
+          chapterId,
           role: MembershipRole.OWNER,
           isActive: true,
           id: { not: memberId },
         },
-      }),
+      });
+      const problem = roleChangeProblem({
+        actorRole: actor?.role ?? "",
+        currentRole: target.role,
+        newRole: role,
+        otherActiveOwners,
+      });
+      if (problem) return { problem };
+      return {
+        updatedMembership: await tx.membership.update({
+          where: { id: memberId },
+          data: { role },
+        }),
+      };
     });
     if (problem) {
       return NextResponse.json({ error: problem }, { status: 403 });
     }
-
-    // Update the role
-    const updatedMembership = await prisma.membership.update({
-      where: { id: memberId },
-      data: { role }
-    });
 
     return NextResponse.json({ success: true, membership: updatedMembership });
   } catch (error) {

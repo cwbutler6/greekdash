@@ -6,8 +6,10 @@ const { getServerSession, getToken, requireAccess, db, service } = vi.hoisted(()
   getToken: vi.fn(),
   requireAccess: vi.fn(),
   db: {
+    $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
     chapter: { findFirst: vi.fn() },
-    membership: { findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    membership: { findFirst: vi.fn(), findFirstOrThrow: vi.fn(), findUnique: vi.fn(), count: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     event: { findMany: vi.fn(), count: vi.fn() },
   },
   service: { getUserDuesPayments: vi.fn(), getDuesPayments: vi.fn(), getExpenses: vi.fn() },
@@ -39,6 +41,7 @@ const ask = (query = "") => new Request(`http://localhost/x${query}`);
 
 beforeEach(() => {
   vi.resetAllMocks();
+  db.$transaction.mockImplementation((run: (tx: typeof db) => unknown) => run(db));
   getServerSession.mockResolvedValue({ user: { id: "me", email: "me@example.com" } });
 });
 
@@ -115,17 +118,35 @@ describe("changing roles", () => {
     expect(change("OWNER", "OWNER", "MEMBER", 0)).toBeTruthy();
   });
 
+  const sendRole = (memberId: string, role: string) => {
+    const body = new FormData();
+    body.set("memberId", memberId);
+    body.set("role", role);
+    body.set("chapterSlug", "abc");
+    return updateRole(new NextRequest("http://localhost/x", { method: "POST", body }));
+  };
+
   it("stops an admin making themselves owner", async () => {
     requireAccess.mockResolvedValue({ membership: { id: "m", role: "ADMIN" } });
     db.membership.findUnique.mockResolvedValue({ id: "m", role: "ADMIN", chapterId: "c", chapter: { slug: "abc" } });
+    db.membership.findFirst.mockResolvedValue({ role: "ADMIN" });
+    db.membership.findFirstOrThrow.mockResolvedValue({ role: "ADMIN" });
     db.membership.count.mockResolvedValue(1);
-    const body = new FormData();
-    body.set("memberId", "m");
-    body.set("role", "OWNER");
-    body.set("chapterSlug", "abc");
-    const res = await updateRole(new NextRequest("http://localhost/x", { method: "POST", body }));
-    expect(res.status).toBe(403);
+    expect((await sendRole("m", "OWNER")).status).toBe(403);
     expect(db.membership.update).not.toHaveBeenCalled();
+  });
+
+  it("goes by the roles as they are once it is this change's turn", async () => {
+    requireAccess.mockResolvedValue({ membership: { id: "m", role: "OWNER" } });
+    db.membership.findUnique.mockResolvedValue({ id: "n", role: "OWNER", chapterId: "c", chapter: { slug: "abc" } });
+    db.membership.findFirst.mockResolvedValue({ role: "MEMBER" });
+    db.membership.findFirstOrThrow.mockResolvedValue({ role: "OWNER" });
+    db.membership.count.mockResolvedValue(0);
+    expect((await sendRole("n", "MEMBER")).status).toBe(403);
+    expect(db.membership.update).not.toHaveBeenCalled();
+    expect(db.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      db.membership.findFirst.mock.invocationCallOrder[0],
+    );
   });
 
   it("keeps owners and yourself out of bulk changes", async () => {
