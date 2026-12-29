@@ -35,7 +35,7 @@ export function SidebarLink({
       className={cn(
         "flex items-center gap-3 rounded-bl-[10px] px-3 py-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         isActive 
-          ? "bg-sidebar-primary text-sidebar-primary-foreground font-bold" 
+          ? "bg-sidebar-primary text-sidebar-primary-foreground font-bold focus-visible:ring-inset focus-visible:ring-sidebar-primary-foreground" 
           : "hover:bg-sidebar-accent text-sidebar-foreground font-medium"
       )}
     >
