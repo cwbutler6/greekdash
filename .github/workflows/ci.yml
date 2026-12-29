@@ -67,7 +67,9 @@ jobs:
 
   e2e-tests:
     name: Build & Browser Tests
-    runs-on: ubuntu-latest
+    # The locked Playwright version cannot install a browser on Ubuntu 26.04,
+    # which ubuntu-latest now means
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
