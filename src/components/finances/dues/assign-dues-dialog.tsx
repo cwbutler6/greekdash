@@ -60,9 +60,24 @@ interface DuesPlan {
 
 interface Member {
   id: string;
-  email: string;
   name: string;
+}
+
+// What /api/chapters/[chapterSlug]/members returns for each person
+interface ChapterMembership {
+  userId: string;
   role: string;
+  user: { name: string | null; email: string | null };
+}
+
+// Dues are assigned by user id, and only to people who have been approved
+export function toAssignableMembers(memberships: ChapterMembership[]): Member[] {
+  return memberships
+    .filter(({ role }) => role !== 'PENDING_MEMBER')
+    .map(({ userId, user }) => ({
+      id: userId,
+      name: user.name || user.email || 'Unnamed member',
+    }));
 }
 
 // Form schema validation
@@ -146,7 +161,8 @@ export function AssignDuesDialog({
       if (!response.ok) {
         throw new Error('Failed to fetch members');
       }
-      return response.json();
+      const data: { members: ChapterMembership[] } = await response.json();
+      return toAssignableMembers(data.members);
     },
   });
 
