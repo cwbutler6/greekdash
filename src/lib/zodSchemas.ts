@@ -13,7 +13,6 @@ import {
 // Re-export all schema definitions from validation files
 export * from "@/lib/validations/finance";
 export * from "@/lib/validations/event";
-export * from "@/lib/validations/treasury";
 
 // This ensures we re-export the enums used by these schemas too
 export { TransactionType, ExpenseStatus, BudgetStatus } from "@/generated/prisma";

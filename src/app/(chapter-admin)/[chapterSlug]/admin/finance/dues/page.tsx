@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { requireChapterAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { redirect } from 'next/navigation';
@@ -54,7 +55,7 @@ export default async function DuesPage({
   });
 
   // Check if this chapter can use payments (has Stripe integration)
-  const hasPaymentEnabled = Boolean(chapter.stripeCustomerId);
+  const hasPaymentEnabled = ONLINE_PAYMENTS_ENABLED && Boolean(chapter.stripeCustomerId);
 
   return (
     <div className="container py-6 space-y-6">

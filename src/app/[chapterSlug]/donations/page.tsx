@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { Metadata } from 'next';
@@ -244,14 +245,21 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
               </p>
             </div>
             
-            <DonationForm 
-              chapterSlug={chapter.slug}
-              primaryColor={primaryColor}
-              campaigns={chapter.donationCampaigns.map(campaign => ({
-                ...campaign,
-                goalAmount: campaign.goalAmount ?? 0
-              }))}
-            />
+            {ONLINE_PAYMENTS_ENABLED ? (
+              <DonationForm 
+                chapterSlug={chapter.slug}
+                primaryColor={primaryColor}
+                campaigns={chapter.donationCampaigns.map(campaign => ({
+                  ...campaign,
+                  goalAmount: campaign.goalAmount ?? 0
+                }))}
+              />
+            ) : (
+              <p className="rounded-lg border bg-white p-6 text-center text-gray-700">
+                Online donations are turned off right now. Please contact the
+                chapter directly to give.
+              </p>
+            )}
           </div>
         </section>
 

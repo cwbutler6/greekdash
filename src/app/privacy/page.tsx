@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/legal-page";
+import { CONTACT_EMAIL } from "@/lib/contact";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy | GreekDash",
+  description: "What GreekDash collects, why, and how to have it deleted.",
+};
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy Policy" updated="December 29, 2026">
+      <p>
+        GreekDash is run by Make It a Thing. This page says what we collect, why
+        we collect it, who can see it and how to have it deleted.
+      </p>
+
+      <h2>What we collect</h2>
+      <ul>
+        <li>Your name, email address and password. We store the password in scrambled form, not as you typed it.</li>
+        <li>Your name, email address and picture from Google, if you sign in with Google.</li>
+        <li>Profile details you or your chapter add, such as phone number, photo, school, major, graduation year and initiation date.</li>
+        <li>What you do in your chapter: memberships, RSVPs, files, pictures, messages, dues and expense records.</li>
+        <li>What you type into a chapter&apos;s contact form.</li>
+        <li>Basic page visit counts, error reports and, for some visits, a recording of how the page was used. We use these to find and fix problems.</li>
+      </ul>
+
+      <h2>Who can see it</h2>
+      <ul>
+        <li>Members of your chapter can see the member list and what is shared in the chapter.</li>
+        <li>Your chapter&apos;s admins can see and manage member details, dues records and the activity log.</li>
+        <li>Anyone can see what your chapter puts on its public page.</li>
+        <li>We can see it when we need to run the service or help you.</li>
+      </ul>
+      <p>We do not sell your information.</p>
+
+      <h2>Companies that help us run GreekDash</h2>
+      <p>
+        These companies handle some information for us: Vercel (hosting and visit
+        counts), Supabase (database and files), Resend (email), Twilio (texts),
+        Sentry (error reports and recordings), Google (sign-in) and Stripe
+        (payments, when they are turned on).
+      </p>
+
+      <h2>Texts and emails</h2>
+      <p>
+        If you add a phone number, your chapter may text you through GreekDash.
+        You can turn texts off in your profile or reply STOP.
+      </p>
+
+      <h2>Keeping and deleting your information</h2>
+      <p>
+        We keep your information while your account or chapter is active. To get a
+        copy, fix a mistake or have your account deleted, email{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Your chapter may
+        need to keep some records, such as dues it has collected.
+      </p>
+
+      <h2>Age</h2>
+      <p>GreekDash is not meant for children under 13.</p>
+
+      <h2>Changes</h2>
+      <p>If we change this page, we will update the date at the top.</p>
+    </LegalPage>
+  );
+}

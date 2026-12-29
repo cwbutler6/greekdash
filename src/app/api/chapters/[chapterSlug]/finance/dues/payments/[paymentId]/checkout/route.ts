@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { paymentsOffResponse } from "@/lib/payments";
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
@@ -44,6 +45,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ chapterSlug: string; paymentId: string }> }
 ) {
+  const paymentsOff = paymentsOffResponse();
+  if (paymentsOff) return paymentsOff;
+
   try {
     const { chapterSlug, paymentId } = await params;
     

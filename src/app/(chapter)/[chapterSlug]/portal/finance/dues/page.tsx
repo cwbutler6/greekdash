@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { requireChapterAccess } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { redirect } from 'next/navigation';
@@ -149,7 +150,7 @@ export default async function MemberDuesPage({
   });
 
   // Check if chapter has payment enabled
-  const hasPaymentEnabled = Boolean(chapter.stripeCustomerId);
+  const hasPaymentEnabled = ONLINE_PAYMENTS_ENABLED && Boolean(chapter.stripeCustomerId);
 
   return (
     <div className="container py-6 space-y-6">

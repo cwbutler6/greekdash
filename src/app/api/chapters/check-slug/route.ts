@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isReservedSlug } from "@/lib/reserved-slugs";
 import { prisma } from "@/lib/db";
 
 export async function GET(request: Request) {
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
 
     // Return whether slug is available
     return new NextResponse(
-      JSON.stringify({ available: !chapter }),
+      JSON.stringify({ available: !chapter && !isReservedSlug(slug) }),
       { 
         status: 200,
         headers: { 'Content-Type': 'application/json' }

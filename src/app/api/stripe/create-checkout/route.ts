@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { paymentsOffResponse } from "@/lib/payments";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -11,6 +12,9 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 });
 
 export async function POST(request: Request) {
+  const paymentsOff = paymentsOffResponse();
+  if (paymentsOff) return paymentsOff;
+
   try {
     // Get the authenticated session
     const session = await getServerSession(authOptions);

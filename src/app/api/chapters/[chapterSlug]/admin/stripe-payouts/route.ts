@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { paymentsOffResponse } from "@/lib/payments";
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { StripeBalanceService } from '@/lib/services/stripe-balance-service'
@@ -14,6 +15,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ chapterSlug: string }> }
 ) {
+  const paymentsOff = paymentsOffResponse();
+  if (paymentsOff) return paymentsOff;
+
   try {
     const { chapterSlug } = await params
     const session = await getServerSession(authOptions)
@@ -60,6 +64,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ chapterSlug: string }> }
 ) {
+  const paymentsOff = paymentsOffResponse();
+  if (paymentsOff) return paymentsOff;
+
   try {
     const { chapterSlug } = await params
     const session = await getServerSession(authOptions)

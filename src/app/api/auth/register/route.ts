@@ -4,6 +4,7 @@ import { hash } from "bcrypt";
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 import { MembershipRole } from "@/generated/prisma";
+import { isReservedSlug } from "@/lib/reserved-slugs";
 import { prisma } from "@/lib/db";
 
 // Validation schema for registration
@@ -15,7 +16,8 @@ const registerSchema = z.object({
     .min(3, "Chapter URL must be at least 3 characters")
     .max(30, "Chapter URL must be at most 30 characters")
     .regex(/^[a-z0-9-]+$/, "Chapter URL must only contain lowercase letters, numbers, and hyphens")
-    .transform(val => val.toLowerCase()),
+    .transform(val => val.toLowerCase())
+    .refine(val => !isReservedSlug(val), "That chapter URL is not available"),
   password: z.string()
     .min(8, "Password must be at least 8 characters")
 });

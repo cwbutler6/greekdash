@@ -138,6 +138,6 @@ export const config = {
     "/settings/:path*",
     
     // Skip authentication check for API routes, public routes, and static files
-    "/((?!forgot-password|reset-password|api/auth|api/chapters/check-slug|api/contact|_next/static|_next/image|images|favicon.ico|[a-zA-Z0-9-]+$).*)",
+    "/((?!forgot-password|reset-password|api/auth|api/chapters/check-slug|api/contact|_next/static|_next/image|images|favicon.ico|sitemap.xml|robots.txt|[a-zA-Z0-9-]+$).*)",
   ],
 };

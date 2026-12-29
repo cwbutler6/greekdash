@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { requireChapterAccess } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { redirect } from 'next/navigation';
@@ -366,7 +367,7 @@ interface ActivityItem {
                   
                   <div className="mt-6 space-y-3">
                     <h3 className="text-md font-medium">Plan Management</h3>
-                    {(!chapter.subscription || chapter.subscription.plan === "FREE") && (
+                    {ONLINE_PAYMENTS_ENABLED && (!chapter.subscription || chapter.subscription.plan === "FREE") && (
                       <div className="space-y-3">
                         <p className="text-sm text-slate-600">
                           Upgrade your plan to access more features and capabilities.
@@ -403,7 +404,7 @@ interface ActivityItem {
                           >
                             Manage Billing
                           </ManageBillingButton>
-                          {chapter.subscription.plan === "BASIC" && (
+                          {ONLINE_PAYMENTS_ENABLED && chapter.subscription.plan === "BASIC" && (
                             <UpgradeButton
                               chapterSlug={chapterSlug}
                               planId="pro"

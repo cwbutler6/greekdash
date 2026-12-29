@@ -104,10 +104,7 @@ const PLANS = [
     features: [
       'Unlimited members',
       'Everything in Basic',
-      'Custom domain',
       'SMS notifications',
-      'Alumni CRM',
-      'Advanced analytics',
       'File sharing (20GB)',
       'Priority email + live chat support'
     ]
@@ -123,8 +120,6 @@ const PLANS = [
     recommended: false,
     features: [
       'Everything in Pro',
-      'White-labeling',
-      'API access',
       'Dedicated account manager',
       'Bulk chapter onboarding',
       'SLA-backed support',

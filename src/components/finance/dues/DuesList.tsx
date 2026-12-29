@@ -1,4 +1,5 @@
 'use client';
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 
 interface DuesPayment {
   id: string;
@@ -268,7 +269,7 @@ export function DuesList({ chapterSlug, status }: DuesListProps) {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          {!payment.paidAt && (
+                          {ONLINE_PAYMENTS_ENABLED && !payment.paidAt && (
                             <Button 
                               variant="ghost" 
                               size="icon" 

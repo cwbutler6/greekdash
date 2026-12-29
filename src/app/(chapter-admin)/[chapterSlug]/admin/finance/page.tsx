@@ -1,3 +1,4 @@
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { Suspense } from "react";
 import { CardSkeleton } from "@/components/skeletons/card-skeleton";
 import { FinanceSummary } from "@/components/finance/FinanceSummary";
@@ -36,7 +37,7 @@ export default async function FinanceDashboardPage({
       <Tabs defaultValue="overview" className="space-y-4">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="funds">Funds</TabsTrigger>
+          {ONLINE_PAYMENTS_ENABLED && <TabsTrigger value="funds">Funds</TabsTrigger>}
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
           <TabsTrigger value="dues">Dues</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
@@ -65,11 +66,13 @@ export default async function FinanceDashboardPage({
           </div>
         </TabsContent>
         
-        <TabsContent value="funds" className="space-y-4">
-          <Suspense fallback={<CardSkeleton className="h-[600px]" />}>
-            <FundsDashboard chapterSlug={chapterSlug} />
-          </Suspense>
-        </TabsContent>
+        {ONLINE_PAYMENTS_ENABLED && (
+          <TabsContent value="funds" className="space-y-4">
+            <Suspense fallback={<CardSkeleton className="h-[600px]" />}>
+              <FundsDashboard chapterSlug={chapterSlug} />
+            </Suspense>
+          </TabsContent>
+        )}
         
         <TabsContent value="transactions" className="space-y-4">
           <Suspense fallback={<CardSkeleton className="h-[600px]" />}>
