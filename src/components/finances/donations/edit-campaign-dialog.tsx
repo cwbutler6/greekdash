@@ -84,7 +84,8 @@ export function EditCampaignDialog({ campaign, open, onOpenChange }: EditCampaig
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(data),
+          // An empty goal is left out of JSON, so send null to clear it
+          body: JSON.stringify({ ...data, goalAmount: data.goalAmount ?? null }),
         }
       );
 

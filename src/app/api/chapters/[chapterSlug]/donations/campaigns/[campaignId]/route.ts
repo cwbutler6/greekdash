@@ -6,9 +6,9 @@ import { z } from 'zod';
 import { DonationCampaignStatus } from '@/generated/prisma';
 
 const updateCampaignSchema = z.object({
-  name: z.string().min(1).max(100),
+  title: z.string().min(1).max(100),
   description: z.string().optional(),
-  goalAmount: z.number().min(1),
+  goalAmount: z.number().min(1).nullish(),
   status: z.nativeEnum(DonationCampaignStatus),
 });
 
