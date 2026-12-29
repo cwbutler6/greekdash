@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { authOptions } from '@/lib/auth-options';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 // Define request schema for type safety
 const searchRequestSchema = z.object({
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
         memberships: {
           some: {
             chapter: { slug: chapterSlug },
-            role: { not: 'PENDING_MEMBER' }
+            ...ACTIVE_MEMBER,
           }
         }
       }
@@ -123,9 +124,7 @@ export async function POST(request: NextRequest) {
     const members = await prisma.profile.findMany({
       where: {
         chapter: { slug: chapterSlug },
-        membership: { 
-          role: { not: 'PENDING_MEMBER' }
-        },
+        membership: ACTIVE_MEMBER,
         ...searchConditions
       },
       select: {
@@ -160,9 +159,7 @@ export async function POST(request: NextRequest) {
     const totalCount = await prisma.profile.count({
       where: {
         chapter: { slug: chapterSlug },
-        membership: { 
-          role: { not: 'PENDING_MEMBER' }
-        },
+        membership: ACTIVE_MEMBER,
         ...searchConditions
       }
     });

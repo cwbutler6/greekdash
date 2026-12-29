@@ -6,7 +6,7 @@ import { financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
 import { duesPaymentSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
-import { MembershipRole } from "@/generated/prisma";
+import { ACTIVE_ADMIN, ACTIVE_MEMBER, isAdminRole } from "@/lib/chapter-access";
 
 // GET /api/chapters/[chapterSlug]/finance/dues/[id] - Get a dues payment by ID
 export async function GET(
@@ -30,8 +30,12 @@ export async function GET(
         memberships: {
           some: {
             userId: session.user.id,
+            ...ACTIVE_MEMBER,
           },
         },
+      },
+      include: {
+        memberships: { where: { userId: session.user.id }, select: { role: true } },
       },
     });
 
@@ -41,7 +45,9 @@ export async function GET(
     
     // Get dues payment
     const duesPayment = await financeService.getDuesPayment(id, chapter.id);
-    if (!duesPayment) {
+    // Members see their own dues and nobody else's
+    const mayRead = isAdminRole(chapter.memberships[0]?.role) || duesPayment?.userId === session.user.id;
+    if (!duesPayment || !mayRead) {
       return NextResponse.json({ error: "Dues payment not found" }, { status: 404 });
     }
 
@@ -77,7 +83,7 @@ export async function PATCH(
         chapter: {
           slug: chapterSlug,
         },
-        role: { in: [MembershipRole.ADMIN, MembershipRole.OWNER] }, // Only admins and owners can update dues
+        ...ACTIVE_ADMIN, // Only admins and owners can update dues
       },
       include: {
         chapter: true,
@@ -139,7 +145,7 @@ export async function DELETE(
         chapter: {
           slug: chapterSlug,
         },
-        role: { in: [MembershipRole.ADMIN, MembershipRole.OWNER] }, // Only admins and owners can delete dues
+        ...ACTIVE_ADMIN, // Only admins and owners can delete dues
       },
       include: {
         chapter: true,

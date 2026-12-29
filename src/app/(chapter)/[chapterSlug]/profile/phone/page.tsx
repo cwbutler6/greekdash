@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { redirect } from 'next/navigation';
 import { PhoneSettingsForm } from '@/components/user/phone-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 export default async function PhoneSettingsPage({
   params,
@@ -23,6 +24,7 @@ export default async function PhoneSettingsPage({
       chapter: {
         slug: chapterSlug,
       },
+      ...ACTIVE_MEMBER,
     },
     include: {
       profile: true,

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { uploadFile } from '@/lib/supabase/server/uploadFile';
 import { prisma } from '@/lib/db';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(
@@ -30,6 +31,7 @@ export async function POST(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapterId: chapter.id,
       },
     });

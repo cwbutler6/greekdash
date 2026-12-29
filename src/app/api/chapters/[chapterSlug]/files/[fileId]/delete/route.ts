@@ -4,6 +4,7 @@ import { MembershipRole } from '@/generated/prisma';
 import { authOptions } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { prisma } from '@/lib/db';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 export async function DELETE(
   request: NextRequest,
@@ -30,6 +31,7 @@ export async function DELETE(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapterId: chapter.id,
       },
     });

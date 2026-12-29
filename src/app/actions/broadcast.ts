@@ -7,6 +7,7 @@ import { getSession } from '@/lib/auth';
 import { sendEmail } from '@/lib/mail';
 import { MembershipRole } from '@/generated/prisma';
 import { revalidatePath } from 'next/cache';
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 const BroadcastSchema = z.object({
   subject: z.string().min(1, { message: 'Subject is required' }),
@@ -44,9 +45,7 @@ export async function sendBroadcast(formData: BroadcastFormData, chapterSlug: st
         chapter: {
           slug: chapterSlug,
         },
-        role: {
-          in: [MembershipRole.ADMIN, MembershipRole.OWNER],
-        },
+        ...ACTIVE_ADMIN,
       },
       include: {
         chapter: true,
@@ -64,6 +63,7 @@ export async function sendBroadcast(formData: BroadcastFormData, chapterSlug: st
     const memberships = await prisma.membership.findMany({
       where: {
         chapterId: membership.chapterId,
+        isActive: true,
         role: {
           in: validatedData.targetRoles,
         },

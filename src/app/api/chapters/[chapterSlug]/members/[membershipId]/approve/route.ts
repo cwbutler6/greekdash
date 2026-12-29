@@ -3,20 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth-options";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
-
-// Function to check if user is admin of the chapter
-async function isChapterAdmin(userId: string, chapterId: string) {
-  const membership = await prisma.membership.findUnique({
-    where: {
-      userId_chapterId: {
-        userId,
-        chapterId,
-      },
-    },
-  });
-
-  return membership?.role === "ADMIN" || membership?.role === "OWNER";
-}
+import { isChapterAdmin } from "@/lib/chapter-access";
 
 // POST: Approve a pending membership request
 export async function POST(

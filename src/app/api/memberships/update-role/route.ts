@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
 import { MembershipRole } from "@/generated/prisma";
+import { roleChangeProblem } from "@/lib/chapter-access";
 
 export async function POST(request: NextRequest) {
   try {
@@ -52,12 +53,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Can't modify OWNER role
-    if (targetMembership.role === MembershipRole.OWNER) {
-      return NextResponse.json(
-        { error: "Cannot modify the owner's role" },
-        { status: 403 }
-      );
+    // Only an owner can make or change an owner, and a chapter always keeps one
+    const problem = roleChangeProblem({
+      actorRole: adminMembership.role,
+      currentRole: targetMembership.role,
+      newRole: role,
+      otherActiveOwners: await prisma.membership.count({
+        where: {
+          chapterId: targetMembership.chapterId,
+          role: MembershipRole.OWNER,
+          isActive: true,
+          id: { not: memberId },
+        },
+      }),
+    });
+    if (problem) {
+      return NextResponse.json({ error: problem }, { status: 403 });
     }
 
     // Update the role

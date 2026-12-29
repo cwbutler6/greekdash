@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { MembershipRole } from '@/generated/prisma';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 /**
  * PUT handler for updating gallery images
@@ -32,6 +33,7 @@ export async function PUT(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapterId: chapter.id,
       },
     });
@@ -107,6 +109,7 @@ export async function DELETE(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapterId: chapter.id,
       },
     });

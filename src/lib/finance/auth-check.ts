@@ -10,6 +10,12 @@ export enum FinanceAccessRole {
   OWNER = "OWNER"
 }
 
+export class FinanceAccessError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
 // Define the membership return type
 export interface Subscription {
   id: string;
@@ -54,7 +60,7 @@ export async function requireFinanceAccess(
   const session = await getServerSession(authOptions);
   
   if (!session?.user) {
-    throw new Error("Authentication required");
+    throw new FinanceAccessError("Authentication required", 401);
   }
   
   // Check if the user has membership with required access to the chapter
@@ -64,6 +70,8 @@ export async function requireFinanceAccess(
       chapter: {
         slug: chapterSlug,
       },
+      // Deactivated members keep their row but lose access
+      isActive: true,
       role: 
         requiredRole === FinanceAccessRole.OWNER
           ? "OWNER" 
@@ -81,7 +89,7 @@ export async function requireFinanceAccess(
   });
   
   if (!membership) {
-    throw new Error("You don't have access to this chapter");
+    throw new FinanceAccessError("You don't have access to this chapter", 403);
   }
   
   const { chapter } = membership;

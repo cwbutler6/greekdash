@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import MembersClient from './members-client';
+import { requireChapterAdmin } from '@/lib/auth';
 import BulkMemberOperationsClient from './bulk-operations-client';
 
 interface MembersPageProps {
@@ -9,6 +10,7 @@ interface MembersPageProps {
 
 export default async function MembersPage({ params }: MembersPageProps) {
   const { chapterSlug } = await params;
+  const { membership } = await requireChapterAdmin(chapterSlug);
 
   return (
     <div className="container mx-auto py-6">
@@ -27,13 +29,13 @@ export default async function MembersPage({ params }: MembersPageProps) {
         
         <TabsContent value="members">
           <Suspense fallback={<div>Loading members...</div>}>
-            <MembersClient chapterSlug={chapterSlug} />
+            <MembersClient chapterSlug={chapterSlug} viewerIsOwner={membership.role === 'OWNER'} />
           </Suspense>
         </TabsContent>
         
         <TabsContent value="bulk">
           <Suspense fallback={<div>Loading bulk operations...</div>}>
-            <BulkMemberOperationsClient chapterSlug={chapterSlug} />
+            <BulkMemberOperationsClient chapterSlug={chapterSlug} viewerMembershipId={membership.id} />
           </Suspense>
         </TabsContent>
       </Tabs>

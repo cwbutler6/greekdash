@@ -19,6 +19,8 @@ export async function getCurrentMembership(chapterId: string) {
           userId: session.user.id,
           chapterId,
         },
+        // Deactivated members keep their row but lose access
+        isActive: true,
       },
     });
     

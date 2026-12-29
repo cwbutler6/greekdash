@@ -7,6 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { expenseSchema, expenseApprovalSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
 import { MembershipRole } from "@/generated/prisma";
+import { ACTIVE_ADMIN, ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 // GET /api/chapters/[chapterSlug]/finance/expenses/[id] - Get an expense by ID
 export async function GET(
@@ -30,6 +31,7 @@ export async function GET(
         memberships: {
           some: {
             userId: session.user.id,
+            ...ACTIVE_ADMIN,
           },
         },
       },
@@ -91,6 +93,7 @@ export async function PATCH(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapter: {
           slug: chapterSlug,
         },
@@ -222,7 +225,7 @@ export async function DELETE(
         chapter: {
           slug: chapterSlug,
         },
-        role: { in: ["ADMIN", "OWNER"] }, // Only admins and owners can delete expenses
+        ...ACTIVE_ADMIN, // Only admins and owners can delete expenses
       },
       include: {
         chapter: true,

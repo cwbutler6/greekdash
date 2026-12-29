@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // Validation schema for creating a dues plan
 const duesPlanSchema = z.object({
@@ -34,7 +35,7 @@ export async function GET(
         memberships: {
           where: { 
             chapter: { slug: chapterSlug },
-            role: { in: ['ADMIN', 'OWNER'] }
+            ...ACTIVE_ADMIN,
           }
         }
       }
@@ -91,7 +92,7 @@ export async function POST(
         memberships: {
           where: { 
             chapter: { slug: chapterSlug },
-            role: { in: ['ADMIN', 'OWNER'] }
+            ...ACTIVE_ADMIN,
           }
         }
       }

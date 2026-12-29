@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import Stripe from "stripe";
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // Initialize Stripe with the secret key - use type assertion for cross-environment compatibility
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
         memberships: {
           where: {
             userId: session.user.id,
-            role: { in: ['ADMIN', 'OWNER'] },
+            ...ACTIVE_ADMIN,
           },
         },
       },

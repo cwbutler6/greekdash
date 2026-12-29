@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 const renameSchema = z.object({
   name: z.string().trim().min(1, 'Enter a file name').max(255, 'That file name is too long'),
@@ -21,7 +22,7 @@ export async function PATCH(
     }
 
     const membership = await prisma.membership.findFirst({
-      where: { userId: session.user.id, chapter: { slug: chapterSlug } },
+      where: { userId: session.user.id, chapter: { slug: chapterSlug }, ...ACTIVE_MEMBER },
     });
     if (!membership) {
       return NextResponse.json({ error: 'You do not have access to this chapter' }, { status: 403 });

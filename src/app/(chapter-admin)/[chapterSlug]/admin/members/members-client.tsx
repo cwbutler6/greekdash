@@ -72,7 +72,7 @@ async function updateMemberRole(formData: FormData) {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.message || 'Failed to update role');
+      throw new Error(error.error || 'Failed to update role');
     }
 
     return await response.json();
@@ -94,7 +94,7 @@ async function removeMember(formData: FormData) {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.message || 'Failed to remove member');
+      throw new Error(error.error || 'Failed to remove member');
     }
 
     return await response.json();
@@ -116,7 +116,7 @@ async function toggleMemberStatus(formData: FormData) {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.message || 'Failed to update member status');
+      throw new Error(error.error || 'Failed to update member status');
     }
 
     return await response.json();
@@ -128,7 +128,13 @@ async function toggleMemberStatus(formData: FormData) {
   }
 }
 
-export default function MembersClient({ chapterSlug }: { chapterSlug: string }) {
+export default function MembersClient({
+  chapterSlug,
+  viewerIsOwner,
+}: {
+  chapterSlug: string;
+  viewerIsOwner: boolean;
+}) {
   const [members, setMembers] = useState<Member[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -177,7 +183,7 @@ export default function MembersClient({ chapterSlug }: { chapterSlug: string }) 
       
       toast.success('Member role updated');
     } catch (error) {
-      toast.error('Failed to update role');
+      toast.error(error instanceof Error ? error.message : 'Failed to update role');
       console.error(error);
     }
   };
@@ -201,7 +207,7 @@ export default function MembersClient({ chapterSlug }: { chapterSlug: string }) 
       toast.success('Member removed');
       setMemberToRemove(null);
     } catch (error) {
-      toast.error('Failed to remove member');
+      toast.error(error instanceof Error ? error.message : 'Failed to remove member');
       console.error(error);
     }
   };
@@ -213,6 +219,7 @@ export default function MembersClient({ chapterSlug }: { chapterSlug: string }) 
     try {
       const formData = new FormData();
       formData.append('memberId', memberToToggle.id);
+      formData.append('chapterSlug', chapterSlug);
       formData.append('action', memberToToggle.isActive ? 'deactivate' : 'reactivate');
 
       await toggleMemberStatus(formData);
@@ -233,7 +240,7 @@ export default function MembersClient({ chapterSlug }: { chapterSlug: string }) 
       toast.success(`Member ${memberToToggle.isActive ? 'deactivated' : 'reactivated'}`);
       setMemberToToggle(null);
     } catch (error) {
-      toast.error(`Failed to ${memberToToggle.isActive ? 'deactivate' : 'reactivate'} member`);
+      toast.error(error instanceof Error ? error.message : 'Failed to update member status');
       console.error(error);
     }
   };
@@ -385,11 +392,11 @@ export default function MembersClient({ chapterSlug }: { chapterSlug: string }) 
                         </TableCell>
                         <TableCell>
                           <Select
-                            defaultValue={member.role}
+                            value={member.role}
                             onValueChange={(value: string) => 
                               handleRoleUpdate(member.id, value as MembershipRole)
                             }
-                            disabled={!member.isActive}
+                            disabled={!member.isActive || (member.role === MembershipRole.OWNER && !viewerIsOwner)}
                           >
                             <SelectTrigger className="w-32">
                               <SelectValue placeholder="Select role" />
@@ -397,7 +404,9 @@ export default function MembersClient({ chapterSlug }: { chapterSlug: string }) 
                             <SelectContent>
                               <SelectItem value={MembershipRole.MEMBER}>Member</SelectItem>
                               <SelectItem value={MembershipRole.ADMIN}>Admin</SelectItem>
-                              <SelectItem value={MembershipRole.OWNER}>Owner</SelectItem>
+                              {(viewerIsOwner || member.role === MembershipRole.OWNER) && (
+                                <SelectItem value={MembershipRole.OWNER}>Owner</SelectItem>
+                              )}
                             </SelectContent>
                           </Select>
                         </TableCell>

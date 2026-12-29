@@ -29,7 +29,7 @@ export async function POST(
       where: { email: session.user.email },
       include: {
         memberships: {
-          where: { chapter: { slug: chapterSlug } },
+          where: { chapter: { slug: chapterSlug }, isActive: true },
           include: { chapter: true },
         },
         profiles: {

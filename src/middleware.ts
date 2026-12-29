@@ -10,7 +10,12 @@ export default withAuth(
     const isAuthenticated = !!token;
     
     // Get the pathname from the URL
-    const { pathname } = request.nextUrl;
+    let pathname: string;
+    try {
+      pathname = decodeURIComponent(request.nextUrl.pathname);
+    } catch {
+      return NextResponse.json({ message: "Bad request" }, { status: 400 });
+    }
     
     // Check if this request is coming from a session refresh or OAuth callback
     const referer = request.headers.get('referer');
@@ -79,7 +84,7 @@ export default withAuth(
 
     // Chapter data is only for approved members. Someone waiting for approval
     // can check their own request and nothing else.
-    const chapterApi = pathname.match(/^\/api\/chapters\/([a-zA-Z0-9-]+)\/([a-zA-Z0-9-]+)/);
+    const chapterApi = pathname.match(/^\/api\/chapters\/([^/]+)\/([^/]+)/);
     if (chapterApi && !["membership", "donations"].includes(chapterApi[2])) {
       const isApproved = token?.memberships?.some(
         (m: { chapterSlug: string; role: string }) =>
@@ -91,7 +96,7 @@ export default withAuth(
     }
 
     // Extract chapterSlug from URL for any chapter-specific routes
-    const chapterRouteRegex = /^\/([a-zA-Z0-9-]+)\/(admin|portal|profile|pending)/;
+    const chapterRouteRegex = /^\/([^/]+)\/(admin|portal|profile|pending)/;
     
     let chapterSlugFromUrl: string | null = null;
     

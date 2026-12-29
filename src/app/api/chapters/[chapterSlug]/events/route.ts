@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/db";
 import { MembershipRole, Prisma, EventStatus } from "@/generated/prisma";
 import { requireChapterAccess, authOptions } from "@/lib/auth";
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 // GET handler - get all events for a chapter
 export async function GET(
@@ -28,13 +29,16 @@ export async function GET(
     // Get chapter ID from slug
     let chapter;
     try {
-      chapter = await prisma.chapter.findUnique({
-        where: { slug: chapterSlug },
+      chapter = await prisma.chapter.findFirst({
+        where: {
+          slug: chapterSlug,
+          memberships: { some: { userId: session.user.id, ...ACTIVE_MEMBER } },
+        },
         select: { id: true }
       });
 
       if (!chapter) {
-        return NextResponse.json({ error: "Chapter not found" }, { status: 404 });
+        return NextResponse.json({ error: "Chapter not found or access denied" }, { status: 404 });
       }
     } catch (chapterError) {
       console.error("Chapter lookup error:", chapterError);

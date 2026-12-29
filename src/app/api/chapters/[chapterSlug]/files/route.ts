@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { MembershipRole, PlanType } from '@/generated/prisma';
 import { getStorageLimit, getMaxFileSize } from '@/lib/storage-limits';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -49,6 +50,7 @@ export async function GET(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapterId: chapter.id,
       },
     });
@@ -256,6 +258,7 @@ export async function POST(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapterId: chapter.id,
       },
     });
@@ -396,6 +399,7 @@ export async function DELETE(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapterId: chapter.id,
       },
     });

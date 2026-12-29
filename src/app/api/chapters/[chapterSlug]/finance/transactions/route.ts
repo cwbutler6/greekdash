@@ -7,7 +7,8 @@ import { financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
 import { transactionSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
-import { MembershipRole, TransactionType } from "@/generated/prisma";
+import { TransactionType } from "@/generated/prisma";
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // GET /api/chapters/[chapterSlug]/finance/transactions - Get all transactions for a chapter
 export async function GET(
@@ -31,6 +32,7 @@ export async function GET(
         memberships: {
           some: {
             userId: session.user.id,
+            ...ACTIVE_ADMIN,
           },
         },
       },
@@ -98,7 +100,7 @@ export async function POST(
         chapter: {
           slug: chapterSlug,
         },
-        role: { in: [MembershipRole.ADMIN, MembershipRole.OWNER] }, // Only admins and owners can create transactions
+        ...ACTIVE_ADMIN, // Only admins and owners can create transactions
       },
       include: {
         chapter: true,

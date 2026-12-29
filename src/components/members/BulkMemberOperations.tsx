@@ -150,7 +150,7 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Operation failed');
+        throw new Error(error.error || 'Operation failed');
       }
 
       const result = await response.json();
@@ -214,7 +214,6 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                         <SelectContent>
                           <SelectItem value={MembershipRole.MEMBER}>Member</SelectItem>
                           <SelectItem value={MembershipRole.ADMIN}>Admin</SelectItem>
-                          <SelectItem value={MembershipRole.OWNER}>Owner</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

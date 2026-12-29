@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requireChapterAdmin } from '@/lib/auth';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
 const assignPlansSchema = z.object({
   duesPlanId: z.string(),
@@ -33,13 +34,14 @@ export async function POST(
     
     if (assignmentType === 'all') {
       targetMembers = await prisma.membership.findMany({
-        where: { chapterId: membership.chapterId },
+        where: { chapterId: membership.chapterId, ...ACTIVE_MEMBER },
         include: { user: true },
       });
     } else if (assignmentType === 'role') {
       targetMembers = await prisma.membership.findMany({
         where: {
           chapterId: membership.chapterId,
+          isActive: true,
           role: { in: roles },
         },
         include: { user: true },
@@ -49,6 +51,7 @@ export async function POST(
         where: {
           chapterId: membership.chapterId,
           userId: { in: memberIds },
+          ...ACTIVE_MEMBER,
         },
         include: { user: true },
       });

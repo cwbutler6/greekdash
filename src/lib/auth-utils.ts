@@ -13,6 +13,7 @@ export async function hasChapterAccess(
       where: { email: userEmail },
       include: {
         memberships: {
+          where: { isActive: true },
           include: {
             chapter: true
           }
@@ -49,6 +50,7 @@ export async function hasAdminAccess(
       where: { email: userEmail },
       include: {
         memberships: {
+          where: { isActive: true },
           include: {
             chapter: true
           }
@@ -87,6 +89,7 @@ export async function getUserChapterMembership(
       where: { email: userEmail },
       include: {
         memberships: {
+          where: { isActive: true },
           include: {
             chapter: true
           }

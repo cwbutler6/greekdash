@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { prisma } from '@/lib/db';
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 const DOWNLOAD_EXPIRY = 120; // 2 minutes in seconds
 
 export async function GET(
@@ -30,6 +31,7 @@ export async function GET(
     const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
+        ...ACTIVE_MEMBER,
         chapterId: chapter.id,
       },
     });

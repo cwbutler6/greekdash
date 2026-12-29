@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // GET /api/chapters/[chapterSlug]/finance/summary - Get financial summary for a chapter
 export async function GET(
@@ -27,6 +28,7 @@ export async function GET(
         memberships: {
           some: {
             userId: session.user.id,
+            ...ACTIVE_ADMIN,
           },
         },
       },

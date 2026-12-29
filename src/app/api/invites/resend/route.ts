@@ -5,25 +5,12 @@ import { authOptions } from "@/lib/auth-options";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
 import { getInviteLink } from "@/lib/invites";
+import { isChapterAdmin } from "@/lib/chapter-access";
 
 // Schema for resending an invite
 const resendInviteSchema = z.object({
   inviteId: z.string().min(1, "Invite ID is required"),
 });
-
-// Function to check if user is admin of the chapter
-async function isChapterAdmin(userId: string, chapterId: string) {
-  const membership = await prisma.membership.findUnique({
-    where: {
-      userId_chapterId: {
-        userId,
-        chapterId,
-      },
-    },
-  });
-
-  return membership?.role === "ADMIN" || membership?.role === "OWNER";
-}
 
 // POST: Resend an invitation email
 export async function POST(request: Request) {

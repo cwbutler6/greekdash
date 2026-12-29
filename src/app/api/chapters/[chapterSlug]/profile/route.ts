@@ -61,6 +61,7 @@ export async function PUT(
           userId: session.user.id,
           chapterId: chapter.id,
         },
+        isActive: true,
       },
     });
     
