@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { signIn, useSession } from "next-auth/react";
+import { signIn, signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 
 // UI Components
@@ -36,6 +36,7 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [chapterName, setChapterName] = useState<string | null>(null);
+  const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
   const [isInviteValid, setIsInviteValid] = useState<boolean | null>(null);
   const [formStartTime, setFormStartTime] = useState<number>(0);
   const [isRateLimited, setIsRateLimited] = useState(false);
@@ -71,6 +72,7 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
       if (response.ok) {
         setChapterName(data.chapterName);
         setIsInviteValid(true);
+        setInvitedEmail(data.email);
         setValue('email', data.email || '');
         setValue('joinCode', 'invite'); // The invite stands in for a join code
       } else {
@@ -175,6 +177,17 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
     }
   };
 
+  // Come back to this same invite, so the invited person can carry on
+  const logOut = async () => {
+    setIsLoading(true);
+    try {
+      await signOut({ callbackUrl: window.location.href });
+    } catch {
+      setError("We couldn't log you out. Please try again.");
+      setIsLoading(false);
+    }
+  };
+
   // Loading state while validating invite
   if (isInviteValid === null) {
     return (
@@ -229,6 +242,10 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
   }
 
   if (inviteToken && session?.user) {
+    // The invite only works for the address it was sent to
+    const isWrongAccount =
+      !!invitedEmail && invitedEmail.toLowerCase() !== session.user.email?.toLowerCase();
+
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
         <Card className="w-full max-w-md">
@@ -236,6 +253,7 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
             <CardTitle className="text-center">Join {chapterName}</CardTitle>
             <CardDescription className="text-center">
               You&apos;re signed in as {session.user.email}.
+              {isWrongAccount && ` This invite is for ${invitedEmail}. Log out to join with that email.`}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -245,8 +263,18 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
-            <Button className="w-full" disabled={isLoading} onClick={acceptWhileSignedIn}>
-              {isLoading ? 'Joining...' : `Join ${chapterName}`}
+            {!isWrongAccount && (
+              <Button className="w-full" disabled={isLoading} onClick={acceptWhileSignedIn}>
+                {isLoading ? 'Please wait...' : `Join ${chapterName}`}
+              </Button>
+            )}
+            <Button
+              className="w-full"
+              variant={isWrongAccount ? 'default' : 'outline'}
+              disabled={isLoading}
+              onClick={logOut}
+            >
+              Log out
             </Button>
           </CardContent>
         </Card>
