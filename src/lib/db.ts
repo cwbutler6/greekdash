@@ -12,7 +12,7 @@ import { PrismaClient } from '@/generated/prisma';
 // Add prisma to the NodeJS global type
 declare global {
    
-  var prisma: PrismaClient | undefined;
+  var prisma: ReturnType<typeof getPrismaClient> | undefined;
 }
 
 // This is the official pattern recommended by Prisma for serverless environments
@@ -29,6 +29,11 @@ function getPrismaClient() {
       : ['error'],
     datasources: {
       db: { url: databaseUrl }
+    },
+    // Queries leave the password hash out, so no page or API response can send
+    // it by accident. Sign-in code asks for it with `omit: { password: false }`.
+    omit: {
+      user: { password: true }
     }
   });
   
@@ -36,10 +41,10 @@ function getPrismaClient() {
 }
 
 // PrismaClient singleton pattern for Next.js
-const prismaGlobal = global as unknown as { prisma: PrismaClient };
+const prismaGlobal = global as unknown as { prisma: ReturnType<typeof getPrismaClient> };
 
 // Assign the client based on environment
-const prisma: PrismaClient = prismaGlobal.prisma || getPrismaClient();
+const prisma = prismaGlobal.prisma || getPrismaClient();
 
 if (!prismaGlobal.prisma) {
   prismaGlobal.prisma = prisma;

@@ -7,8 +7,9 @@ test.describe('Smoke Tests', () => {
   })
 
   test('login page loads', async ({ page }) => {
-    await page.goto('/auth/signin')
-    await expect(page.locator('h1')).toContainText('Sign In')
+    await page.goto('/login')
+    await expect(page.getByLabel('Email')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
   })
 
   test('public chapter page loads', async ({ page }) => {
