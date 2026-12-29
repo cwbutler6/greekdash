@@ -78,7 +78,7 @@ export function EditCampaignDialog({ campaign, open, onOpenChange }: EditCampaig
     setIsLoading(true);
     try {
       const response = await fetch(
-        window.location.pathname.replace('/admin/finance/donations', `/api/donations/campaigns/${campaign.id}`),
+        `/api/chapters/${window.location.pathname.split('/')[1]}/donations/campaigns/${campaign.id}`,
         {
           method: 'PATCH',
           headers: {

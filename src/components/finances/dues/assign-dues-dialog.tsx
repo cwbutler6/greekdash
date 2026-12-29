@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
@@ -106,7 +106,7 @@ export function AssignDuesDialog({
 }: AssignDuesDialogProps) {
   const params = useParams();
   const chapterSlug = params.chapterSlug as string;
-  const queryClient = useQueryClient();
+  const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   
   // Control dialog state with props or internal state
@@ -163,14 +163,14 @@ export function AssignDuesDialog({
       
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to assign dues');
+        throw new Error(error.error || 'Failed to assign dues');
       }
       
       return response.json();
     },
     onSuccess: () => {
       toast.success('Dues assigned successfully to selected members');
-      queryClient.invalidateQueries({ queryKey: ['duesPayments'] });
+      router.refresh();
       setIsOpen(false);
       form.reset();
     },

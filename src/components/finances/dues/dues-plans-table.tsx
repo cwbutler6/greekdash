@@ -23,10 +23,11 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { formatCurrency } from '@/lib/utils';
 import { MoreHorizontal, Edit2, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
+import { useParams, useRouter } from 'next/navigation';
 
 // Importing components from local files
 import { EditDuesPlanDialog } from './edit-dues-plan-dialog';
@@ -56,25 +57,26 @@ export function DuesPlansTable({ plans }: DuesPlansTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   
-  const queryClient = useQueryClient();
+  const { chapterSlug } = useParams<{ chapterSlug: string }>();
+  const router = useRouter();
 
   // Delete dues plan mutation
   const deletePlanMutation = useMutation({
     mutationFn: async (planId: string) => {
-      const response = await fetch(`/api/chapters/finance/dues/plans/${planId}`, {
+      const response = await fetch(`/api/chapters/${chapterSlug}/finance/dues/plans/${planId}`, {
         method: 'DELETE',
       });
       
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to delete dues plan');
+        throw new Error(error.error || 'Failed to delete dues plan');
       }
       
       return response.json();
     },
     onSuccess: () => {
       toast.success('Dues plan deleted successfully');
-      queryClient.invalidateQueries({ queryKey: ['duesPlans'] });
+      router.refresh();
       setDeleteDialogOpen(false);
       setSelectedPlan(null);
     },
@@ -226,7 +228,7 @@ export function DuesPlansTable({ plans }: DuesPlansTableProps) {
               This action cannot be undone.
             </p>
             <p className="text-sm text-muted-foreground mt-2">
-              Note: This won&apos;t delete any existing dues payments associated with this plan.
+              Plans that already have dues assigned can&apos;t be deleted. Edit the plan and turn it off instead.
             </p>
           </div>
           <div className="flex justify-end gap-2">

@@ -34,11 +34,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { MoreHorizontal, CheckCircle, XCircle, CreditCard, Clock, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { Textarea } from '@/components/ui/textarea';
 
 // Define the types based on our schema
@@ -72,7 +72,7 @@ interface DuesPaymentTableProps {
 export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTableProps) {
   const params = useParams();
   const chapterSlug = params.chapterSlug as string;
-  const queryClient = useQueryClient();
+  const router = useRouter();
   const [selectedPayment, setSelectedPayment] = useState<DuesPayment | null>(null);
   const [markPaidDialogOpen, setMarkPaidDialogOpen] = useState(false);
   const [markWaivedDialogOpen, setMarkWaivedDialogOpen] = useState(false);
@@ -93,14 +93,14 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
       
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || `Failed to mark payment as ${status.toLowerCase()}`);
+        throw new Error(error.error || `Failed to mark payment as ${status.toLowerCase()}`);
       }
       
       return response.json();
     },
     onSuccess: (data, variables) => {
       toast.success(`Payment marked as ${variables.status.toLowerCase()}`);
-      queryClient.invalidateQueries({ queryKey: ['duesPayments'] });
+      router.refresh();
       setMarkPaidDialogOpen(false);
       setMarkWaivedDialogOpen(false);
       setSelectedPayment(null);
@@ -114,20 +114,20 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
   // Delete dues payment mutation
   const deletePaymentMutation = useMutation({
     mutationFn: async (paymentId: string) => {
-      const response = await fetch(`/api/chapters/${chapterSlug}/finance/dues/payments/${paymentId}`, {
+      const response = await fetch(`/api/chapters/${chapterSlug}/finance/dues/${paymentId}`, {
         method: 'DELETE',
       });
       
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to delete payment');
+        throw new Error(error.error || 'Failed to delete payment');
       }
       
       return response.json();
     },
     onSuccess: () => {
       toast.success('Payment deleted successfully');
-      queryClient.invalidateQueries({ queryKey: ['duesPayments'] });
+      router.refresh();
       setDeleteDialogOpen(false);
       setSelectedPayment(null);
     },
@@ -149,7 +149,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
       
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to send reminder');
+        throw new Error(error.error || 'Failed to send reminder');
       }
       
       return response.json();
@@ -174,14 +174,14 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
       
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to create payment link');
+        throw new Error(error.error || 'Failed to create payment link');
       }
       
       return response.json();
     },
     onSuccess: (data) => {
       toast.success('Payment link created');
-      queryClient.invalidateQueries({ queryKey: ['duesPayments'] });
+      router.refresh();
       
       // Copy link to clipboard
       navigator.clipboard.writeText(data.checkoutUrl)

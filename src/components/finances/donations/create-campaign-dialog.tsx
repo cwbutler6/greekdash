@@ -66,7 +66,7 @@ export function CreateCampaignDialog({ children }: CreateCampaignDialogProps) {
   const onSubmit = async (data: CreateCampaignForm) => {
     setIsLoading(true);
     try {
-      const response = await fetch(window.location.pathname.replace('/admin/finance/donations', '/api/donations/campaigns'), {
+      const response = await fetch(`/api/chapters/${window.location.pathname.split('/')[1]}/donations/campaigns`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

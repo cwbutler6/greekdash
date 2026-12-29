@@ -1,10 +1,10 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import {
@@ -74,7 +74,7 @@ export function EditDuesPlanDialog({
 }: EditDuesPlanDialogProps) {
   const params = useParams();
   const chapterSlug = params.chapterSlug as string;
-  const queryClient = useQueryClient();
+  const router = useRouter();
 
   // Setup form with current plan values
   const form = useForm<DuesPlanFormValues>({
@@ -102,14 +102,14 @@ export function EditDuesPlanDialog({
       
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to update dues plan');
+        throw new Error(error.error || 'Failed to update dues plan');
       }
       
       return response.json();
     },
     onSuccess: () => {
       toast.success('Dues plan updated successfully');
-      queryClient.invalidateQueries({ queryKey: ['duesPlans'] });
+      router.refresh();
       onOpenChange(false);
     },
     onError: (error: Error) => {
