@@ -10,7 +10,7 @@ import { signIn, useSession } from "next-auth/react";
 // Import next/image for proper image handling
 import Image from "next/image";
 // Import the logo as a static import
-import LogoImage from "../../greekdash-icon.svg";
+import LogoImage from "../../greekdash-icon.png";
 
 // Import server actions
 import { createChapterForGoogleUser, joinChapterForSocialUser } from "@/app/actions/auth";

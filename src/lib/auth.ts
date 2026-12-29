@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { redirect } from "next/navigation";
@@ -6,10 +7,11 @@ import { prisma } from "@/lib/db";
 // Re-export authOptions for use in API routes
 export { authOptions };
 
-// Get session on the server side
-export async function getSession() {
+// Get session on the server side. Reading a session looks up the user's
+// memberships, so layouts and pages in the same render share one lookup.
+export const getSession = cache(async () => {
   return await getServerSession(authOptions);
-}
+});
 
 // Get current user on the server side
 export async function getCurrentUser() {

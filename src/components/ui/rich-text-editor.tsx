@@ -94,7 +94,11 @@ export function RichTextEditor({
     },
     editable: !disabled,
     immediatelyRender: false,
-  }, [content, onChange, placeholder, maxLength, disabled]);
+  }, [placeholder, maxLength]); // Listing content or onChange here would rebuild the editor on every keystroke.
+
+  useEffect(() => {
+    editor?.setEditable(!disabled, false);
+  }, [editor, disabled]);
 
   // Update editor content when prop changes
   useEffect(() => {

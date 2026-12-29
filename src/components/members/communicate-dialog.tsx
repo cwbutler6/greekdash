@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiRequest } from '@/lib/api-client';
 import { Mail, MessageSquare, Send } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -78,22 +78,23 @@ export function CommunicateDialog({
   // Send message mutation
   const sendMessageMutation = useMutation({
     mutationFn: async (data: CommunicateFormValues) => {
-      const response = await axios.post('/api/members/communicate', {
-        chapterSlug,
-        recipientIds: [recipient.id],
-        subject: data.subject,
-        message: data.message,
-        communicationType,
+      return apiRequest('/api/members/communicate', {
+        body: {
+          chapterSlug,
+          recipientIds: [recipient.id],
+          subject: data.subject,
+          message: data.message,
+          communicationType,
+        },
       });
-      return response.data;
     },
     onSuccess: () => {
       toast.success(`Message sent successfully to ${recipient.user.name || 'recipient'}`);
       form.reset();
       onOpenChange(false);
     },
-    onError: (error: Error & { response?: { data?: { error?: string } } }) => {
-      toast.error(`Failed to send message: ${error.response?.data?.error || error.message || 'Unknown error'}`);
+    onError: (error: Error) => {
+      toast.error(`Failed to send message: ${error.message || 'Unknown error'}`);
     },
     onSettled: () => {
       setIsSubmitting(false);

@@ -44,11 +44,10 @@ export const metadata: Metadata = {
       { url: "/favicon.ico", sizes: "any" },
     ],
     apple: [
-      { url: "/apple-icon.png" }
+      { url: "/icons/android-chrome-512x512.png" }
     ],
     shortcut: "/favicon.ico",
   },
-  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({

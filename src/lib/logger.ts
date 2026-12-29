@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/nextjs';
+import { serverSentry } from './server-sentry';
 
 export interface LogContext {
   chapterSlug?: string;
@@ -29,6 +29,9 @@ class ChapterLogger implements Logger {
   }
 
   private logToSentry(level: LogLevel, message: string, error?: Error, context?: LogContext): void {
+    if (!serverSentry) return;
+    const Sentry = serverSentry;
+
     Sentry.withScope((scope) => {
       scope.setLevel(level === 'error' ? 'error' : level === 'warn' ? 'warning' : 'info');
       scope.setTag('logLevel', level);

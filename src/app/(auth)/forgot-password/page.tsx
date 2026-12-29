@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
 import Image from "next/image";
+import LogoImage from "../../greekdash-icon.png";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -75,7 +76,7 @@ export default function ForgotPasswordPage() {
           <CardTitle className="text-center text-2xl font-bold">
             <div className="relative w-[120px] h-[120px] mx-auto">
               <Image 
-                src="/greekdash-icon.svg" 
+                src={LogoImage}
                 alt="GreekDash Logo" 
                 fill
                 className="object-contain"

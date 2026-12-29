@@ -2,7 +2,7 @@
 
 import { useState, useRef, ChangeEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiRequest } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { Upload, X, Image as ImageIcon } from 'lucide-react';
 import Image from 'next/image';
@@ -49,11 +49,7 @@ export function LogoUpload({
     mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append('file', file);
-      const response = await axios.post(
-        `/api/chapters/${chapterSlug}/logo`,
-        formData
-      );
-      return response.data;
+      return apiRequest(`/api/chapters/${chapterSlug}/logo`, { body: formData });
     },
     onSuccess: (data) => {
       setPreviewUrl(null);
@@ -62,9 +58,9 @@ export function LogoUpload({
         onLogoUpdate(data.logoUrl);
       }
     },
-    onError: (error: Error & { response?: { data?: { error?: string } } }) => {
+    onError: (error: Error) => {
       toast.error(
-        `Failed to upload logo: ${error.response?.data?.error || error.message}`
+        `Failed to upload logo: ${error.message}`
       );
     },
     onSettled: () => {
@@ -75,10 +71,7 @@ export function LogoUpload({
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      const response = await axios.delete(
-        `/api/chapters/${chapterSlug}/logo`
-      );
-      return response.data;
+      return apiRequest(`/api/chapters/${chapterSlug}/logo`, { method: 'DELETE' });
     },
     onSuccess: () => {
       toast.success('Chapter logo removed');
@@ -86,9 +79,9 @@ export function LogoUpload({
         onLogoUpdate(null);
       }
     },
-    onError: (error: Error & { response?: { data?: { error?: string } } }) => {
+    onError: (error: Error) => {
       toast.error(
-        `Failed to remove logo: ${error.response?.data?.error || error.message}`
+        `Failed to remove logo: ${error.message}`
       );
     },
     onSettled: () => {

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, ChangeEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiRequest } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { Camera, Upload, X } from 'lucide-react';
 
@@ -84,11 +84,7 @@ export function ProfileImageUpload({
     mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append('file', file);
-      const response = await axios.post(
-        `/api/chapters/${chapterSlug}/profile/image`,
-        formData
-      );
-      return response.data;
+      return apiRequest(`/api/chapters/${chapterSlug}/profile/image`, { body: formData });
     },
     onSuccess: (data) => {
       setPreviewUrl(null);
@@ -97,9 +93,9 @@ export function ProfileImageUpload({
         onImageUpdate(data.profileImage);
       }
     },
-    onError: (error: Error & { response?: { data?: { error?: string } } }) => {
+    onError: (error: Error) => {
       toast.error(
-        `Failed to upload image: ${error.response?.data?.error || error.message}`
+        `Failed to upload image: ${error.message}`
       );
     },
     onSettled: () => {
@@ -110,10 +106,7 @@ export function ProfileImageUpload({
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      const response = await axios.delete(
-        `/api/chapters/${chapterSlug}/profile/image`
-      );
-      return response.data;
+      return apiRequest(`/api/chapters/${chapterSlug}/profile/image`, { method: 'DELETE' });
     },
     onSuccess: () => {
       toast.success('Profile image removed');
@@ -121,9 +114,9 @@ export function ProfileImageUpload({
         onImageUpdate(null);
       }
     },
-    onError: (error: Error & { response?: { data?: { error?: string } } }) => {
+    onError: (error: Error) => {
       toast.error(
-        `Failed to remove image: ${error.response?.data?.error || error.message}`
+        `Failed to remove image: ${error.message}`
       );
     },
     onSettled: () => {

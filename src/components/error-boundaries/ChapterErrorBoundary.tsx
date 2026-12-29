@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
-import * as Sentry from '@sentry/nextjs';
 import { Button } from '@/components/ui/button';
 import { Home, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
@@ -14,21 +13,6 @@ interface ChapterErrorBoundaryProps {
 }
 
 export function ChapterErrorBoundary({ children, chapterSlug, fallback }: ChapterErrorBoundaryProps) {
-  const handleError = (error: Error, errorInfo: React.ErrorInfo) => {
-    // Add chapter context to Sentry
-    Sentry.withScope((scope) => {
-      scope.setTag('errorBoundary', 'chapter');
-      scope.setContext('chapter', {
-        slug: chapterSlug,
-        component: 'ChapterErrorBoundary',
-      });
-      scope.setContext('errorInfo', {
-        componentStack: errorInfo.componentStack,
-      });
-      Sentry.captureException(error);
-    });
-  };
-
   const chapterFallback = (
     <div className="flex min-h-[500px] flex-col items-center justify-center space-y-6 p-8">
       <div className="flex items-center space-x-2 text-destructive">
@@ -62,7 +46,6 @@ export function ChapterErrorBoundary({ children, chapterSlug, fallback }: Chapte
   return (
     <ErrorBoundary
       context={`chapter-${chapterSlug || 'unknown'}`}
-      onError={handleError}
       fallback={fallback || chapterFallback}
     >
       {children}

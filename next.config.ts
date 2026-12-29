@@ -2,31 +2,27 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from '@sentry/nextjs';
 import { PrismaPlugin } from '@prisma/nextjs-monorepo-workaround-plugin';
 
+const storageUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:54321');
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   
   images: {
+    // Only our own file storage and Google profile photos. Do not add a
+    // wildcard: it lets anyone run any file through our image processing.
     remotePatterns: [
-      // Supabase production URLs
       {
-        protocol: 'https',
-        hostname: '*.supabase.co',
+        protocol: storageUrl.protocol === 'http:' ? 'http' : 'https',
+        hostname: storageUrl.hostname,
+        port: storageUrl.port,
         pathname: '/storage/v1/object/public/**',
       },
-      // Supabase local development
-      {
-        protocol: 'http',
-        hostname: 'localhost',
-        port: '54321',
-        pathname: '/storage/v1/object/public/**',
-      },
-      // Keep wildcard as fallback for other image sources if needed
       {
         protocol: 'https',
-        hostname: '**',
+        hostname: 'lh3.googleusercontent.com',
+        pathname: '/**',
       },
     ],
-    dangerouslyAllowSVG: true,
     contentDispositionType: 'attachment',
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },

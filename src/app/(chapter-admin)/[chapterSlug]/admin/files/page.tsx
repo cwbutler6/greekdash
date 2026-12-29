@@ -1,7 +1,6 @@
 import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
-import { getServerSession } from 'next-auth';
 import { PlanType, MembershipRole } from '@/generated/prisma';
-import { authOptions } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
 import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { getStorageLimit } from '@/lib/storage-limits';
@@ -23,7 +22,7 @@ export default async function AdminFilesPage({
   params: Promise<{ chapterSlug: string }>
 }) {
   const { chapterSlug } = await params;
-  const session = await getServerSession(authOptions);
+  const session = await getSession();
   
   if (!session?.user) {
     redirect(`/${chapterSlug}/login?callbackUrl=/${chapterSlug}/admin/files`);
