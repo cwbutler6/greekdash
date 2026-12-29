@@ -7,8 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
 import { CheckCircle2, AlertCircle, ArrowLeft } from "lucide-react";
-import Image from "next/image";
-import LogoImage from "../../greekdash-icon.png";
+import { Logo } from "@/components/ui/logo";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -133,15 +132,7 @@ function ResetPasswordForm() {
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
             <CardTitle className="text-center text-2xl font-bold">
-              <div className="relative w-[120px] h-[120px] mx-auto">
-                <Image 
-                  src={LogoImage}
-                  alt="GreekDash Logo" 
-                  fill
-                  className="object-contain"
-                  priority
-                />
-              </div>
+              <Logo className="justify-center text-3xl" />
             </CardTitle>
             <CardDescription className="text-center">Verifying reset link...</CardDescription>
           </CardHeader>
@@ -158,15 +149,7 @@ function ResetPasswordForm() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
           <CardTitle className="text-center text-2xl font-bold">
-            <div className="relative w-[120px] h-[120px] mx-auto">
-              <Image 
-                src={LogoImage}
-                alt="GreekDash Logo" 
-                fill
-                className="object-contain"
-                priority
-              />
-            </div>
+            <Logo className="justify-center text-3xl" />
           </CardTitle>
           <CardDescription className="text-center">
             {success ? "Password Reset Successful" : "Create New Password"}
@@ -262,15 +245,7 @@ function ResetPasswordLoading() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
           <CardTitle className="text-center text-2xl font-bold">
-            <div className="relative w-[120px] h-[120px] mx-auto">
-              <Image 
-                src={LogoImage}
-                alt="GreekDash Logo" 
-                fill
-                className="object-contain"
-                priority
-              />
-            </div>
+            <Logo className="justify-center text-3xl" />
           </CardTitle>
           <CardDescription className="text-center">Loading...</CardDescription>
         </CardHeader>

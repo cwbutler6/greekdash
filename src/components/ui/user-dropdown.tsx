@@ -42,14 +42,14 @@ export function UserDropdown({ user, chapterSlug }: UserDropdownProps) {
   
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-      <DropdownMenuTrigger className="flex items-center space-x-1 focus:outline-none">
-        <Avatar className="h-8 w-8 bg-emerald-700">
+      <DropdownMenuTrigger className="flex items-center space-x-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Avatar className="h-9 w-9">
           <AvatarImage src={user.image || undefined} alt={user.name || 'User'} />
-          <AvatarFallback className="bg-white text-emerald-600">
+          <AvatarFallback className="bg-secondary font-bold text-secondary-foreground">
             {initials}
           </AvatarFallback>
         </Avatar>
-        <ChevronDown className="h-4 w-4 text-white" />
+        <ChevronDown className="h-4 w-4" />
       </DropdownMenuTrigger>
       
       <DropdownMenuContent align="end" className="w-56">

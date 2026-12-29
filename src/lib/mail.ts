@@ -11,6 +11,9 @@ export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval'
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+// Emails load this from the live site, whichever copy of the app sends them
+const logo = '<img src="https://www.greekdash.com/images/email-logo.png" alt="GreekDash" width="253" height="80" style="display: block; border: 0;">';
+
 // Email templates
 export const emailTemplates = {
   // Password reset template
@@ -19,15 +22,16 @@ export const emailTemplates = {
     react: null, // We're using HTML for now, but could use React templates in the future
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4f46e5;">Reset Your GreekDash Password</h2>
+        ${logo}
+        <h2 style="color: #0b3038;">Reset Your GreekDash Password</h2>
         <p>Hello ${userName || 'there'},</p>
         <p>We received a request to reset your password for your GreekDash account. If you didn't make this request, you can safely ignore this email.</p>
         <p>To reset your password, click the button below (link expires in 1 hour):</p>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${resetLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Reset Password</a>
+          <a href="${resetLink}" style="background-color: #0b3038; color: white; padding: 12px 24px; text-decoration: none; border-radius: 0 0 0 12px; font-weight: bold;">Reset Password</a>
         </div>
         <p>Or copy and paste this link into your browser:</p>
-        <p style="word-break: break-all; color: #4f46e5;">${resetLink}</p>
+        <p style="word-break: break-all; color: #0b3038;">${resetLink}</p>
         <p>This password reset link will expire in 1 hour for security reasons.</p>
         <p>If you have any questions, please contact support.</p>
         <p>Thank you,<br>The GreekDash Team</p>
@@ -59,15 +63,16 @@ export const emailTemplates = {
     react: null,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4f46e5;">Chapter Invitation</h2>
+        ${logo}
+        <h2 style="color: #0b3038;">Chapter Invitation</h2>
         <p>Hello,</p>
         <p><strong>${escapeHtml(inviterName)}</strong> has invited you to join <strong>${escapeHtml(chapterName)}</strong> as a <strong>${roleName}</strong> on GreekDash.</p>
         <p>GreekDash is a platform for managing fraternity and sorority chapter operations.</p>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${inviteLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Accept Invitation</a>
+          <a href="${inviteLink}" style="background-color: #0b3038; color: white; padding: 12px 24px; text-decoration: none; border-radius: 0 0 0 12px; font-weight: bold;">Accept Invitation</a>
         </div>
         <p>Or copy and paste this link into your browser:</p>
-        <p style="word-break: break-all; color: #4f46e5;">${inviteLink}</p>
+        <p style="word-break: break-all; color: #0b3038;">${inviteLink}</p>
         <p>This invitation expires in 7 days.</p>
         <p>If you weren't expecting this invitation, you can ignore this email.</p>
         <p>Thank you,<br>The GreekDash Team</p>
@@ -99,7 +104,7 @@ export const emailTemplates = {
     react: null,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4f46e5;">Dues Reminder</h2>
+        <h2 style="color: #0b3038;">Dues Reminder</h2>
         <p>Hello ${escapeHtml(memberName)},</p>
         <p>This is a reminder from <strong>${escapeHtml(chapterName)}</strong> about your dues:</p>
         <p><strong>${escapeHtml(planName)}</strong><br>Amount: ${amount}<br>Due: ${dueDate}</p>
@@ -125,15 +130,16 @@ Already paid? Let your chapter know so they can update their records.
     react: null,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4f46e5;">Membership Approved</h2>
+        ${logo}
+        <h2 style="color: #0b3038;">Membership Approved</h2>
         <p>Hello ${escapeHtml(memberName)},</p>
         <p>Your membership request for <strong>${escapeHtml(chapterName)}</strong> has been approved!</p>
         <p>You now have access to the chapter's portal and resources.</p>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${loginLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Go to Chapter Portal</a>
+          <a href="${loginLink}" style="background-color: #0b3038; color: white; padding: 12px 24px; text-decoration: none; border-radius: 0 0 0 12px; font-weight: bold;">Go to Chapter Portal</a>
         </div>
         <p>Or copy and paste this link into your browser:</p>
-        <p style="word-break: break-all; color: #4f46e5;">${loginLink}</p>
+        <p style="word-break: break-all; color: #0b3038;">${loginLink}</p>
         <p>Thank you,<br>The GreekDash Team</p>
       </div>
     `,
@@ -161,9 +167,9 @@ Already paid? Let your chapter know so they can update their records.
     react: null,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4f46e5;">${chapterName} Announcement</h2>
+        <h2 style="color: #0b3038;">${chapterName} Announcement</h2>
         <p>Hello,</p>
-        <div style="border-left: 4px solid #4f46e5; padding-left: 15px; margin: 20px 0;">
+        <div style="border-left: 4px solid #f4732a; padding-left: 15px; margin: 20px 0;">
           ${message.replace(/\n/g, '<br>')}
         </div>
         <p>Sent by: ${senderName}</p>
@@ -189,7 +195,7 @@ Already paid? Let your chapter know so they can update their records.
     react: null,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4f46e5;">Donation Confirmation</h2>
+        <h2 style="color: #0b3038;">Donation Confirmation</h2>
         <p>Dear ${donorName},</p>
         <p>Thank you for your generous donation to <strong>${chapterName}</strong>!</p>
         
@@ -204,7 +210,7 @@ Already paid? Let your chapter know so they can update their records.
         
         ${receiptUrl ? `
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${receiptUrl}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">View Receipt</a>
+          <a href="${receiptUrl}" style="background-color: #0b3038; color: white; padding: 12px 24px; text-decoration: none; border-radius: 0 0 0 12px; font-weight: bold;">View Receipt</a>
         </div>
         ` : ''}
         

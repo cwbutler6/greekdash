@@ -117,8 +117,8 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
-      primaryColor: '#4F46E5',
-      secondaryColor: '#10B981', // Added missing secondaryColor
+      primaryColor: '#0b3038',
+      secondaryColor: '#f3f7f8', // Added missing secondaryColor
       publicInfo: '',
       logoUrl: null,
     }
@@ -138,8 +138,8 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
         // Set form values
         form.reset({
           name: data.chapter.name,
-          primaryColor: data.chapter.primaryColor || '#4F46E5',
-          secondaryColor: data.chapter.secondaryColor || '#10B981', // Added missing secondaryColor
+          primaryColor: data.chapter.primaryColor || '#0b3038',
+          secondaryColor: data.chapter.secondaryColor || '#f3f7f8', // Added missing secondaryColor
           publicInfo: data.chapter.publicInfo || '',
           logoUrl: data.chapter.logoUrl || null,
         });

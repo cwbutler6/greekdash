@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -11,28 +12,24 @@ interface MobileSidebarToggleProps {
 export function MobileSidebarToggle({ chapterSlug }: MobileSidebarToggleProps) {
   const [isOpen, setIsOpen] = useState(false);
   
-  const toggleSidebar = () => {
-    setIsOpen(!isOpen);
-    
-    // Toggle sidebar visibility by adding/removing a class to the sidebar element
+  const pathname = usePathname();
+
+  // Close the menu after a link in it is used
+  useEffect(() => setIsOpen(false), [pathname]);
+
+  // The sidebar is server rendered, so show and hide it by its id
+  useEffect(() => {
     const sidebar = document.getElementById(`mobile-sidebar-${chapterSlug}`);
-    if (sidebar) {
-      if (!isOpen) {
-        sidebar.classList.remove('hidden');
-        sidebar.classList.add('block');
-      } else {
-        sidebar.classList.add('hidden');
-        sidebar.classList.remove('block');
-      }
-    }
-  };
+    sidebar?.classList.toggle('hidden', !isOpen);
+  }, [isOpen, chapterSlug]);
   
   return (
     <Button 
       variant="ghost" 
       size="icon" 
-      onClick={toggleSidebar}
-      className="md:hidden text-white hover:bg-emerald-700"
+      onClick={() => setIsOpen(!isOpen)}
+      aria-expanded={isOpen}
+      className="md:hidden"
       aria-label="Toggle sidebar navigation"
     >
       {isOpen ? (

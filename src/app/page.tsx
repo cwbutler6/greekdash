@@ -1,314 +1,302 @@
 import Link from "next/link";
-import Image from "next/image";
+import { DuesStatusLabel, type DuesStatus } from "@/components/ui/dues-status";
+import { Logo } from "@/components/ui/logo";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { cn } from "@/lib/utils";
 
-// Feature icons components
-const FeatureIcons = {
-  ChapterCreation: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-    </svg>
-  ),
-  MemberInvites: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-    </svg>
-  ),
-  EventManagement: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-    </svg>
-  ),
-  PublicWebpage: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9 3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-    </svg>
-  ),
-  Communication: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-    </svg>
-  ),
-  MemberPortal: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-    </svg>
-  ),
-  FileSharing: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-    </svg>
-  ),
-  Security: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-    </svg>
-  ),
-  FinancialManagement: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-    </svg>
-  ),
-};
+// The page names this year and next year, so rebuild it daily
+export const revalidate = 86400;
+
+const gutter = "px-[clamp(20px,5.5vw,80px)]";
+const headline = "font-extrabold tracking-[-0.035em] [font-stretch:108%]";
+const sectionTitle = cn(headline, "text-[clamp(40px,5vw,72px)] leading-[0.98]");
+const button =
+  "inline-flex min-h-[54px] items-center justify-center rounded-bl-[12px] px-[26px] text-lg font-bold transition-opacity hover:opacity-85 focus-visible:outline-3 focus-visible:outline-offset-3";
+const petrolButton = cn(button, "bg-primary text-primary-foreground focus-visible:outline-primary");
+const brandButton = cn(button, "bg-brand text-brand-foreground focus-visible:outline-brand");
+const textLink =
+  "inline-flex min-h-[54px] items-center text-lg font-bold underline decoration-2 underline-offset-[5px] hover:decoration-4";
+const navLink = "inline-flex min-h-11 items-center text-[17px] font-semibold hover:underline underline-offset-4";
+
+const sampleDues: [string, DuesStatus][] = [
+  ["Angela W.", "PAID"],
+  ["Bernard T.", "PAID"],
+  ["Carla M.", "OVERDUE"],
+  ["Derrick J.", "PAID"],
+  ["Evelyn R.", "PENDING"],
+  ["Frank S.", "WAIVED"],
+];
+
+const officerTasks = [
+  ["Create your chapter", "Set it up with its own web address, branding and settings. Each chapter has its own members, files and records."],
+  ["Keep the member list", "Invite members, approve people who ask to join, and give each person a role."],
+  ["Look after the money", "Set budgets, log expenses, and assign dues so members can see what they owe."],
+  ["Plan events", "Create, schedule and promote them, and track who is coming."],
+  ["Email the chapter", "Send announcements from one place."],
+  ["Check the activity log", "It records actions such as invites, files and announcements."],
+  ["Have a public page", "Introduce the chapter, show its events and hear from people who are interested."],
+];
+
+const questions = [
+  ["What does it cost?", "Nothing right now, for chapters with up to 30 members. If we bring in paid plans, we will tell you first."],
+  ["Can members pay dues through GreekDash?", "Not yet. You can assign dues and members can see what they owe. Online payments are turned off while we work on them."],
+  ["Is GreekDash part of a national organization?", "No. GreekDash is independent and is not endorsed by any fraternity, sorority, council or school."],
+  ["How do I get my information deleted?", `Email ${CONTACT_EMAIL}. The Privacy Policy says what we keep and who can see it.`],
+];
+
+/**
+ * Two interlocking blocks, the same shape as the logo: `next` sits on top and
+ * laps over `current`.
+ */
+function Handover({
+  current,
+  next,
+  nextClassName,
+  tailClassName = "mb-[clamp(36px,7vw,104px)]",
+}: {
+  current: React.ReactNode;
+  next: React.ReactNode;
+  nextClassName: string;
+  /** How far the lower right piece stops above the bottom edge */
+  tailClassName?: string;
+}) {
+  return (
+    <div>
+      <div className="flex gap-2">
+        <div aria-hidden="true" className="relative mt-[clamp(28px,6vw,88px)] w-[17%] shrink-0 bg-primary">
+          <svg viewBox="0 0 48 48" className="absolute bottom-0 left-full size-12 fill-primary">
+            <path d="M0 0V48H48A48 48 0 0 1 0 0Z" />
+          </svg>
+        </div>
+        <div className={cn("relative mb-2 min-w-0 flex-1 rounded-bl-[40px]", nextClassName)}>{next}</div>
+      </div>
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1 bg-primary text-primary-foreground">{current}</div>
+        <div
+          aria-hidden="true"
+          className={cn("-mt-2 w-[17%] shrink-0", tailClassName, nextClassName)}
+        />
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
+  const thisYear = new Date().getFullYear();
+  const nextYear = thisYear + 1;
+  const yearNumber = cn(headline, "text-[clamp(64px,12vw,172px)] leading-[0.8] tracking-[-0.05em]");
+  const yearRow = "flex flex-wrap items-end justify-between gap-x-10 gap-y-[22px] py-[clamp(22px,2.6vw,38px)]";
+  const yearText = "basis-[330px] text-[clamp(18px,1.6vw,22px)] leading-[1.4]";
+
   return (
-    <div className="min-h-screen font-sans">
-      {/* Hero Section */}
-      <section className="relative bg-white px-6 py-16 md:py-24 lg:py-32">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col lg:flex-row items-center gap-12">
-            <div className="lg:w-1/2 space-y-6">
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-black tracking-tight">
-                One place to run your chapter
-              </h1>
-              <p className="text-xl text-gray-600">
-                Keep your members, events, files, budgets and announcements in one place. GreekDash is an early product, and we are looking for our first chapters to test it.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 pt-2">
-                <Link 
-                  href="/signup" 
-                  className="inline-flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-md"
-                >
-                  Create Your Chapter
-                </Link>
-                <Link 
-                  href="/login" 
-                  className="inline-flex items-center justify-center px-8 py-3 border border-emerald-600 text-base font-medium rounded-md text-emerald-600 bg-white hover:bg-emerald-50 transition-colors"
-                >
-                  Member Login
-                </Link>
-              </div>
-            </div>
-            <div className="lg:w-1/2">
-              <div className="aspect-video bg-emerald-600/10 rounded-xl border-2 border-emerald-200 overflow-hidden relative shadow-lg">
-                <Image 
-                  src="/images/hero/dashboard.png" 
-                  alt="GreekDash Platform Overview" 
-                  fill 
-                  className="object-cover" 
-                  priority
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        {/* Chapter admin features in icon grid */}
-        <div className="mx-auto max-w-7xl mt-16">
-          <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold text-gray-900">What Chapter Admins Can Do</h2>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { icon: "ChapterCreation", text: "Create Chapter" },
-              { icon: "MemberInvites", text: "Invite Members" },
-              { icon: "EventManagement", text: "Manage Events" },
-              { icon: "PublicWebpage", text: "Public Web Page" },
-              { icon: "FinancialManagement", text: "Track Budgets" },
-              { icon: "Communication", text: "Email Members" },
-              { icon: "MemberPortal", text: "Member Portal" },
-              { icon: "FileSharing", text: "Share Files" }
-            ].map((item, i) => (
-              <div key={i} className="flex flex-col items-center p-2 text-center">
-                <div className="h-10 w-10 flex items-center justify-center text-emerald-600 mb-2">
-                  {item.icon === "ChapterCreation" && <FeatureIcons.ChapterCreation />}
-                  {item.icon === "MemberInvites" && <FeatureIcons.MemberInvites />}
-                  {item.icon === "EventManagement" && <FeatureIcons.EventManagement />}
-                  {item.icon === "PublicWebpage" && <FeatureIcons.PublicWebpage />}
-                  {item.icon === "FinancialManagement" && <FeatureIcons.FinancialManagement />}
-                  {item.icon === "Communication" && <FeatureIcons.Communication />}
-                  {item.icon === "MemberPortal" && <FeatureIcons.MemberPortal />}
-                  {item.icon === "FileSharing" && <FeatureIcons.FileSharing />}
-                </div>
-                <span className="text-sm font-medium">{item.text}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        
-        {/* Decorative elements */}
-        <div className="absolute -bottom-1 left-0 right-0 h-8 bg-emerald-600/5"></div>
-        <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-600/10 rounded-bl-full"></div>
-      </section>
-
-      {/* Features Section */}
-      <section id="features" className="bg-emerald-600/5 px-6 py-16 md:py-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-black">
-              What It Does
-            </h2>
-            <p className="mt-4 text-xl text-gray-600 max-w-3xl mx-auto">
-              The parts that are built today.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[
-              {
-                title: "Create Your Chapter",
-                description: "Set up your chapter in minutes with a unique URL, custom branding, and configurable settings. Each chapter has its own members, files and records.",
-                icon: <FeatureIcons.ChapterCreation />
-              },
-              {
-                title: "Member Management",
-                description: "Invite members, approve people who ask to join, and keep a member list with profiles and roles.",
-                icon: <FeatureIcons.MemberInvites />
-              },
-              {
-                title: "Event Management",
-                description: "Create, schedule, and promote chapter events. Track who is coming.",
-                icon: <FeatureIcons.EventManagement />
-              },
-              {
-                title: "Public Chapter Website",
-                description: "Every chapter gets a public web page for introducing itself, showing its events and hearing from people who are interested.",
-                icon: <FeatureIcons.PublicWebpage />
-              },
-              {
-                title: "Budgets, Dues and Expenses",
-                description: "Set budgets, log expenses, and assign dues so members can see what they owe.",
-                icon: <FeatureIcons.FinancialManagement />
-              },
-              {
-                title: "Announcements",
-                description: "Email your chapter from one place.",
-                icon: <FeatureIcons.Communication />
-              },
-              {
-                title: "Member Portal Access",
-                description: "Members get their own login to see events, files, their dues and the member list.",
-                icon: <FeatureIcons.MemberPortal />
-              },
-              {
-                title: "Roles and Activity Log",
-                description: "Admins and members see different things, and an activity log records actions such as invites, files and announcements.",
-                icon: <FeatureIcons.Security />
-              }
-            ].map((feature, i) => (
-              <div key={i} className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow h-full flex flex-col">
-                <div className="w-12 h-12 mb-4 text-emerald-600">
-                  {feature.icon}
-                </div>
-                <h3 className="text-xl font-bold text-black mb-2">{feature.title}</h3>
-                <p className="text-gray-600 flex-grow">{feature.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing Section */}
-      <section id="pricing" className="bg-white px-6 py-16 md:py-24">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl md:text-4xl font-bold text-black">Free while we test</h2>
-          <p className="mt-4 text-xl text-gray-600">
-            Chapters with up to 30 members can use GreekDash for free. Paid plans and
-            online payments are turned off right now.
-          </p>
-          <Link
-            href="/signup"
-            className="mt-8 inline-flex items-center justify-center px-8 py-3 text-base font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"
-          >
-            Create Your Chapter
+    <div className="overflow-hidden bg-card text-lg text-foreground">
+      <div className="bg-brand text-brand-foreground">
+        <header className={cn(gutter, "flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-[18px]")}>
+          <Link href="/" className="inline-flex min-h-11 items-center">
+            <Logo tone="mono" className="text-[27px]" />
           </Link>
-        </div>
-      </section>
+          <nav aria-label="Main" className="flex flex-wrap gap-x-[clamp(18px,2vw,32px)]">
+            <a href="#features" className={navLink}>What it does</a>
+            <a href="#pricing" className={navLink}>Cost</a>
+            <a href="#faq" className={navLink}>Questions</a>
+            <Link href="/login" className={navLink}>Log in</Link>
+          </nav>
+        </header>
 
-      {/* FAQ Section */}
-      <section id="faq" className="bg-emerald-600/5 px-6 py-16 md:py-24">
-        <div className="mx-auto max-w-4xl">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-black">
-              Frequently Asked Questions
-            </h2>
-            <p className="mt-4 text-xl text-gray-600 max-w-3xl mx-auto">
-              Got questions? We&apos;ve got answers.
+        <section className={cn(gutter, "pt-[clamp(36px,4.6vw,66px)] pb-[clamp(40px,4.6vw,66px)]")}>
+          <h1 className={cn(headline, "text-[clamp(32px,10.4vw,154px)] leading-[0.9] tracking-[-0.045em]")}>
+            Officers change.
+            <br />
+            The books stay.
+          </h1>
+          <div className="mt-[clamp(28px,3.4vw,48px)] flex flex-wrap items-end justify-between gap-x-16 gap-y-7">
+            <p className="basis-[600px] text-[clamp(20px,1.9vw,26px)] font-medium leading-[1.38]">
+              Keep your members, dues records, budgets, events and files in one place, kept with the
+              chapter and not with one officer. GreekDash is an early product, and we are looking for
+              our first chapters to test it.
             </p>
+            <div className="flex flex-wrap gap-x-7 gap-y-3">
+              <Link href="/signup" className={petrolButton}>Create your chapter</Link>
+              <Link href="/login" className={textLink}>Log in</Link>
+            </div>
           </div>
+        </section>
 
-          <div className="space-y-8">
-            {[
-              {
-                question: "What does it cost?",
-                answer: "Nothing right now, for chapters with up to 30 members. If we bring in paid plans, we will tell you first."
-              },
-              {
-                question: "Can members pay dues through GreekDash?",
-                answer: "Not yet. You can assign dues and members can see what they owe. Online payments are turned off while we work on them."
-              },
-              {
-                question: "Is GreekDash part of a national organization?",
-                answer: "No. GreekDash is independent and is not endorsed by any fraternity, sorority, council or school."
-              },
-              {
-                question: "How do I get my information deleted?",
-                answer: `Email ${CONTACT_EMAIL}. The Privacy Policy says what we keep and who can see it.`
-              }
-            ].map((faq, i) => (
-              <div key={i} className="border-b border-gray-200 pb-6">
-                <h3 className="text-xl font-bold text-black mb-3">{faq.question}</h3>
-                <p className="text-gray-600">{faq.answer}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        <Handover
+          nextClassName="bg-card text-card-foreground"
+          next={
+            <div className={cn(yearRow, "pr-[clamp(20px,5.5vw,80px)] pl-[clamp(24px,3vw,48px)]")}>
+              <div className={yearNumber}>{nextYear}</div>
+              <p className={yearText}>
+                Give the next officer the admin role. The same members, files and records are there.
+              </p>
+            </div>
+          }
+          current={
+            <div className={cn(yearRow, "pr-[clamp(20px,3vw,48px)] pl-[clamp(20px,5.5vw,80px)]")}>
+              <div className={cn(yearNumber, "text-secondary")}>{thisYear}</div>
+              <p className={yearText}>
+                This year&apos;s officer records dues, logs expenses, sets budgets and shares files.
+              </p>
+            </div>
+          }
+        />
+      </div>
 
-      {/* Footer CTA */}
-      <section className="bg-emerald-600 px-6 py-12">
-        <div className="mx-auto max-w-5xl text-center">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
-            Want to help us test it?
-          </h2>
-          <p className="text-white/90 text-lg mb-6">
-            Set up your chapter, try it for a few weeks and tell us what is missing.
+      <section
+        className={cn(gutter, "flex flex-wrap items-center gap-x-[88px] gap-y-12 py-[clamp(64px,8vw,128px)]")}
+      >
+        <div className="min-w-0 flex-[1_1_320px]">
+          <h2 className={sectionTitle}>Know who has paid and who has not.</h2>
+          <p className="mt-[26px] max-w-[42ch] text-xl leading-normal">
+            Members pay you the way they do now: check, cash or transfer. You mark it paid. They log
+            in and see it.
           </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <Link 
-              href="/signup" 
-              className="inline-flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-emerald-600 bg-white hover:bg-gray-100 transition-colors shadow-md"
-            >
-              Create Your Chapter
-            </Link>
-            <Link 
-              href="/login" 
-              className="inline-flex items-center justify-center px-8 py-3 border border-white text-base font-medium rounded-md text-white hover:bg-emerald-700 transition-colors"
-            >
-              Member Login
-            </Link>
+          <p className="mt-4 max-w-[42ch] text-xl leading-normal text-muted-foreground">
+            GreekDash does not collect the money. Online payments are turned off right now.
+          </p>
+        </div>
+        <div className="min-w-0 flex-[1.15_1_320px]">
+          <table className="w-full border-collapse text-left">
+            <caption className="pb-4 text-left">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
+                <span className="text-2xl font-extrabold tracking-[-0.02em]">Chapter dues</span>
+                <span className="text-base text-muted-foreground">Sample data</span>
+              </span>
+            </caption>
+            <thead>
+              <tr className="border-t-3 border-primary text-base text-muted-foreground">
+                <th scope="col" className="py-[11px] pr-2 font-medium">Member</th>
+                <th scope="col" className="px-2 py-[11px] font-medium">Status</th>
+                <th scope="col" className="py-[11px] pl-2 text-right font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sampleDues.map(([name, status]) => (
+                <tr key={name} className="border-t">
+                  <th scope="row" className="py-[15px] pr-2 font-semibold">{name}</th>
+                  <td className="px-2 py-[15px]">
+                    <DuesStatusLabel status={status} className="text-base" />
+                  </td>
+                  <td className="py-[15px] pl-2 text-right font-semibold">$150.00</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="features" className="flex flex-wrap items-stretch bg-background">
+        <div className="min-w-0 flex-[1.9_1_340px] py-[clamp(56px,7vw,112px)] pr-[clamp(20px,5vw,72px)] pl-[clamp(20px,5.5vw,80px)]">
+          <h2 className={cn(sectionTitle, "mb-[clamp(32px,4vw,56px)]")}>What officers can do today</h2>
+          {officerTasks.map(([title, description]) => (
+            <div key={title} className="flex flex-wrap gap-x-8 gap-y-1.5 border-t-2 border-primary py-5">
+              <h3 className="flex-[1_1_230px] text-[22px] font-bold leading-tight">{title}</h3>
+              <p className="flex-[1.35_1_270px] leading-normal text-muted-foreground">{description}</p>
+            </div>
+          ))}
+        </div>
+        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-[clamp(40px,5vw,72px)] bg-secondary px-[clamp(20px,3.4vw,52px)] pt-[clamp(56px,7vw,112px)] pb-[clamp(48px,5vw,72px)]">
+          <div>
+            <h2 className="mb-[30px] max-w-[22ch] text-[22px] font-bold leading-[1.35] [font-stretch:100%] tracking-[-0.015em]">
+              Every member gets a login to see
+            </h2>
+            <ul className="grid gap-[clamp(10px,1.6vw,24px)]">
+              {["Events", "Files", "Their dues", "The member list"].map((item) => (
+                <li key={item} className={cn(headline, "text-[clamp(36px,3.7vw,52px)] leading-[1.08]")}>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="bg-card pt-7 pr-[clamp(20px,3vw,40px)] pb-10 pl-[clamp(24px,2.6vw,36px)]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
+              <h3 className="text-[22px] font-bold">What a member sees</h3>
+              <span className="text-base text-muted-foreground">Sample data</span>
+            </div>
+            <p className="mt-[26px] font-semibold">{nextYear} dues</p>
+            <div className={cn(headline, "-ml-[0.04em] text-[clamp(76px,7.4vw,106px)] leading-[0.95] tracking-[-0.05em]")}>
+              $150
+            </div>
+            <p className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1">
+              <DuesStatusLabel status="PENDING" />
+              <span>Due February 28</span>
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-black text-white px-6 py-12 md:py-16">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-12">
-            <div className="text-2xl font-bold mb-4">GreekDash</div>
-            <p className="text-gray-400">
-              One place to run your chapter. Made by Make It a Thing.
-            </p>
-          </div>
-
-          <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
-            <div className="text-gray-400 mb-4 md:mb-0">
-              © {new Date().getFullYear()} GreekDash. All rights reserved.
-            </div>
-            <div className="flex space-x-6">
-              <Link href="/privacy" className="text-gray-400 hover:text-white transition-colors">
-                Privacy Policy
-              </Link>
-              <Link href="/terms" className="text-gray-400 hover:text-white transition-colors">
-                Terms of Service
-              </Link>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="text-gray-400 hover:text-white transition-colors">
-                Contact
-              </a>
-            </div>
-          </div>
+      <section
+        id="pricing"
+        className={cn(
+          gutter,
+          "flex flex-wrap items-end justify-between gap-x-16 gap-y-8 bg-primary py-[clamp(56px,7vw,112px)] text-primary-foreground"
+        )}
+      >
+        <h2 className={cn(headline, "max-w-[7ch] flex-[1_1_320px] text-[clamp(52px,9.4vw,138px)] leading-[0.9] tracking-[-0.045em]")}>
+          Free while we test
+        </h2>
+        <div className="basis-[420px]">
+          <p className="mb-7 text-[21px] leading-[1.45] text-secondary">
+            Chapters with up to 30 members can use GreekDash for free. Paid plans and online payments
+            are turned off right now.
+          </p>
+          <Link href="/signup" className={brandButton}>Create your chapter</Link>
         </div>
+      </section>
+
+      <section
+        id="faq"
+        className={cn(gutter, "flex flex-wrap gap-x-[88px] gap-y-9 pt-[clamp(64px,8vw,128px)] pb-[clamp(40px,6vw,96px)]")}
+      >
+        <h2 className={cn(sectionTitle, "flex-[1_1_300px]")}>Questions officers ask</h2>
+        <div className="min-w-0 flex-[1.7_1_320px]">
+          {questions.map(([question, answer]) => (
+            <div key={question} className="pb-[34px]">
+              <h3 className="mb-2 text-[23px] font-bold leading-tight">{question}</h3>
+              <p className="max-w-[62ch] leading-[1.55] text-muted-foreground [overflow-wrap:anywhere]">{answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer>
+        <Handover
+          nextClassName="bg-brand text-brand-foreground"
+          tailClassName="mb-0"
+          next={
+            <div className="py-[clamp(40px,6vw,88px)] pr-[clamp(20px,5.5vw,80px)] pl-[clamp(24px,3vw,48px)]">
+              <h2 className={cn(headline, "max-w-[12ch] text-[clamp(40px,5.8vw,84px)] leading-[0.98]")}>
+                Want to help us test it?
+              </h2>
+              <p className="mt-[22px] mb-7 max-w-[34ch] text-[clamp(18px,1.6vw,22px)] leading-[1.45]">
+                Set up your chapter, try it for a few weeks and tell us what is missing.
+              </p>
+              <div className="flex flex-wrap gap-x-7 gap-y-3">
+                <Link href="/signup" className={petrolButton}>Create your chapter</Link>
+                <Link href="/login" className={textLink}>Log in</Link>
+              </div>
+            </div>
+          }
+          current={
+            <div className="pt-[clamp(36px,5vw,72px)] pr-[clamp(20px,3vw,48px)] pb-[clamp(28px,3vw,44px)] pl-[clamp(20px,5.5vw,80px)]">
+              <Logo tone="dark" className="text-[26px]" />
+              <p className="mt-3.5 mb-[clamp(36px,5vw,72px)] text-[17px] leading-normal text-secondary">
+                One place to run your chapter. Made by Make It a Thing.
+                <br />
+                Independent, and not endorsed by any fraternity, sorority, council or school.
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-x-7 gap-y-1 text-base text-secondary">
+                <span className="py-2 leading-[1.4]">© {thisYear} GreekDash. All rights reserved.</span>
+                <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
+                  <Link href="/privacy" className={navLink}>Privacy</Link>
+                  <Link href="/terms" className={navLink}>Terms</Link>
+                  <a href={`mailto:${CONTACT_EMAIL}`} className={navLink}>Contact</a>
+                </nav>
+              </div>
+            </div>
+          }
+        />
       </footer>
     </div>
   );

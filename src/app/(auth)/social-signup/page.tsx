@@ -3,9 +3,8 @@
 import { useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import Image from "next/image";
+import { Logo } from "@/components/ui/logo";
 import Link from "next/link";
-import LogoImage from "../../greekdash-icon.png";
 import { SocialSignupOptions } from "@/components/auth/social-signup-options";
 
 function SocialSignupContent() {
@@ -49,7 +48,7 @@ function SocialSignupContent() {
       <div className="flex min-h-screen flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-md space-y-8 text-center">
           <div className="flex flex-col items-center justify-center">
-            <Image src={LogoImage} alt="GreekDash Logo" width={100} height={100} />
+            <Logo className="text-3xl" />
             <h2 className="mt-6 text-3xl font-bold tracking-tight text-gray-900">
               Loading...
             </h2>
@@ -64,7 +63,7 @@ function SocialSignupContent() {
       <div className="w-full max-w-md space-y-8">
         <div className="flex flex-col items-center justify-center">
           <Link href="/">
-            <Image src={LogoImage} alt="GreekDash Logo" width={80} height={80} />
+            <Logo className="text-3xl" />
           </Link>
           <h2 className="mt-6 text-3xl font-bold tracking-tight text-gray-900">
             Complete Your {provider.charAt(0).toUpperCase() + provider.slice(1)} Signup
@@ -86,7 +85,7 @@ export default function SocialSignupPage() {
       <div className="flex min-h-screen flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-md space-y-8 text-center">
           <div className="flex flex-col items-center justify-center">
-            <Image src={LogoImage} alt="GreekDash Logo" width={100} height={100} />
+            <Logo className="text-3xl" />
             <h2 className="mt-6 text-3xl font-bold tracking-tight text-gray-900">
               Loading...
             </h2>

@@ -6,8 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
-import Image from "next/image";
-import LogoImage from "../../greekdash-icon.png";
+import { Logo } from "@/components/ui/logo";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -74,15 +73,7 @@ export default function ForgotPasswordPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
           <CardTitle className="text-center text-2xl font-bold">
-            <div className="relative w-[120px] h-[120px] mx-auto">
-              <Image 
-                src={LogoImage}
-                alt="GreekDash Logo" 
-                fill
-                className="object-contain"
-                priority
-              />
-            </div>
+            <Logo className="justify-center text-3xl" />
           </CardTitle>
           <CardDescription className="text-center">
             {success ? "Check your email" : "Reset your password"}

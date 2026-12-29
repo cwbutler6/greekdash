@@ -6,8 +6,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-archivo), Arial, sans-serif;
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -43,85 +44,96 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-:root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.147 0.004 49.25);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.25);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.25);
-  /* Emerald 600 - Main brand color */
-  --primary: oklch(0.506 0.155 161.4);
-  --primary-foreground: oklch(0.985 0.001 106.423);
-  /* Emerald 50 - Light background */
-  --secondary: oklch(0.971 0.023 159.936);
-  --secondary-foreground: oklch(0.506 0.155 161.4);
-  --muted: oklch(0.97 0.001 106.424);
-  --muted-foreground: oklch(0.553 0.013 58.071);
-  /* Emerald 100 - Soft accent */
-  --accent: oklch(0.945 0.042 157.576);
-  --accent-foreground: oklch(0.506 0.155 161.4);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.923 0.003 48.717);
-  --input: oklch(0.923 0.003 48.717);
-  /* Emerald 500 - Ring focus color */
-  --ring: oklch(0.546 0.149 156.14);
-  --chart-1: oklch(0.506 0.155 161.4); /* Emerald 600 */
-  --chart-2: oklch(0.607 0.128 196.139); /* Blue 600 */
-  --chart-3: oklch(0.398 0.07 227.392); /* Blue 800 */
-  --chart-4: oklch(0.828 0.189 84.429); /* Yellow 400 */
-  --chart-5: oklch(0.769 0.188 70.08); /* Orange 500 */
-  /* Update sidebar colors to match the admin section emerald theme */
-  --sidebar: oklch(0.985 0.001 106.423);
-  --sidebar-foreground: oklch(0.147 0.004 49.25);
-  /* Emerald 600 */
-  --sidebar-primary: oklch(0.506 0.155 161.4);
-  --sidebar-primary-foreground: oklch(0.985 0.001 106.423);
-  /* Emerald 50 */
-  --sidebar-accent: oklch(0.971 0.023 159.936);
-  --sidebar-accent-foreground: oklch(0.506 0.155 161.4);
-  --sidebar-border: oklch(0.923 0.003 48.717);
-  /* Emerald 500 */
-  --sidebar-ring: oklch(0.546 0.149 156.14);
+/* Tailwind's two grays, tinted to match the brand, so gray-* and slate-* classes
+   anywhere in the app stay on palette. */
+@theme {
+  --color-gray-50: #f3f7f8;
+  --color-gray-100: #e6eef0;
+  --color-gray-200: #d5e1e4;
+  --color-gray-300: #c3d2d6;
+  --color-gray-400: #7f979e;
+  --color-gray-500: #5a7279;
+  --color-gray-600: #486066;
+  --color-gray-700: #24444c;
+  --color-gray-800: #153a43;
+  --color-gray-900: #0b3038;
+  --color-gray-950: #071f25;
+  --color-slate-50: #f3f7f8;
+  --color-slate-100: #e6eef0;
+  --color-slate-200: #d5e1e4;
+  --color-slate-300: #c3d2d6;
+  --color-slate-400: #7f979e;
+  --color-slate-500: #5a7279;
+  --color-slate-600: #486066;
+  --color-slate-700: #24444c;
+  --color-slate-800: #153a43;
+  --color-slate-900: #0b3038;
+  --color-slate-950: #071f25;
 }
 
+/* GreekDash colors. Orange is the brand color, never a money status. Only petrol text goes on orange. */
+:root {
+  --radius: 0.25rem;
+  --background: #f3f7f8;
+  --foreground: #0b3038;
+  --card: #ffffff;
+  --card-foreground: #0b3038;
+  --popover: #ffffff;
+  --popover-foreground: #0b3038;
+  --primary: #0b3038;
+  --primary-foreground: #ffffff;
+  --secondary: #c9e0e5;
+  --secondary-foreground: #0b3038;
+  --muted: #e6eef0;
+  --muted-foreground: #486066;
+  --accent: #c9e0e5;
+  --accent-foreground: #0b3038;
+  --destructive: #a9431a;
+  --border: #c3d2d6;
+  --input: #7f979e;
+  --ring: #0b3038;
+  --brand: #f4732a;
+  --brand-foreground: #0b3038;
+  --chart-1: #0b3038;
+  --chart-2: #f4732a;
+  --chart-3: #5f858f;
+  --chart-4: #a9431a;
+  --chart-5: #a3c6ce;
+  --sidebar: #0b3038;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #f4732a;
+  --sidebar-primary-foreground: #0b3038;
+  --sidebar-accent: #17444e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #17444e;
+  --sidebar-ring: #f4732a;
+}
 .dark {
-  --background: oklch(0.147 0.004 49.25);
-  --foreground: oklch(0.985 0.001 106.423);
-  --card: oklch(0.216 0.006 56.043);
-  --card-foreground: oklch(0.985 0.001 106.423);
-  --popover: oklch(0.216 0.006 56.043);
-  --popover-foreground: oklch(0.985 0.001 106.423);
-  /* Emerald 300 - Brighter in dark mode */
-  --primary: oklch(0.685 0.152 156.978);
-  --primary-foreground: oklch(0.216 0.006 56.043);
-  /* Emerald 900 - Darker secondary in dark mode */
-  --secondary: oklch(0.323 0.097 159.71);
-  --secondary-foreground: oklch(0.985 0.001 106.423);
-  --muted: oklch(0.268 0.007 34.298);
-  --muted-foreground: oklch(0.709 0.01 56.259);
-  /* Emerald 800 - Darker accent in dark mode */
-  --accent: oklch(0.39 0.137 160.634);
-  --accent-foreground: oklch(0.985 0.001 106.423);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  /* Emerald 400 - More visible ring in dark mode */
-  --ring: oklch(0.626 0.156 157.053);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.216 0.006 56.043);
-  --sidebar-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-accent: oklch(0.268 0.007 34.298);
-  --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.553 0.013 58.071);
+  --background: #071f25;
+  --foreground: #f3f7f8;
+  --card: #0b3038;
+  --card-foreground: #f3f7f8;
+  --popover: #0b3038;
+  --popover-foreground: #f3f7f8;
+  --primary: #c9e0e5;
+  --primary-foreground: #0b3038;
+  --secondary: #17444e;
+  --secondary-foreground: #f3f7f8;
+  --muted: #17444e;
+  --muted-foreground: #a9c0c6;
+  --accent: #17444e;
+  --accent-foreground: #f3f7f8;
+  --destructive: #ff9a70;
+  --border: #2a5661;
+  --input: #5f858f;
+  --ring: #c9e0e5;
+  --brand: #f4732a;
+  --brand-foreground: #0b3038;
+  --chart-1: #c9e0e5;
+  --chart-2: #f4732a;
+  --chart-3: #5f858f;
+  --chart-4: #a9431a;
+  --chart-5: #a3c6ce;
 }
 
 @layer base {
@@ -130,5 +142,17 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1,
+  h2 {
+    font-stretch: 108%;
+    letter-spacing: -0.03em;
+  }
+  h3,
+  [data-slot="card-title"] {
+    letter-spacing: -0.015em;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
   }
 }

@@ -7,10 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
-// Import next/image for proper image handling
-import Image from "next/image";
-// Import the logo as a static import
-import LogoImage from "../../greekdash-icon.png";
+import { Logo } from "@/components/ui/logo";
 
 // Import server actions
 import { createChapterForGoogleUser, joinChapterForSocialUser } from "@/app/actions/auth";
@@ -464,18 +461,11 @@ function SignupContent() {
         <CardHeader className="space-y-1">
           <CardTitle className="text-center text-2xl font-bold">
             <div className="flex justify-center">
-              {/* Using statically imported image */}
-              <Image 
-                src={LogoImage} 
-                alt="GreekDash Logo"
-                width={150}
-                height={150}
-                priority
-              />
+              <Logo className="text-3xl" />
             </div>
           </CardTitle>
           <CardDescription className="text-center">
-            Join the premier platform for fraternity and sorority chapter management
+            Create your chapter, or join one that is already here
           </CardDescription>
         </CardHeader>
         
@@ -532,7 +522,7 @@ function SignupContent() {
                       <span className="w-full border-t" />
                     </div>
                     <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-background px-2 text-muted-foreground">Or continue with email</span>
+                      <span className="bg-card px-2 text-muted-foreground">Or continue with email</span>
                     </div>
                   </div>
                 </div>
@@ -734,7 +724,7 @@ function SignupContent() {
                       <span className="w-full border-t" />
                     </div>
                     <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-background px-2 text-muted-foreground">Or continue with email</span>
+                      <span className="bg-card px-2 text-muted-foreground">Or continue with email</span>
                     </div>
                   </div>
                 </div>

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar, CreditCard, FileText, Settings, Users, Images, DollarSign } from 'lucide-react';
 import { MobileSidebarToggle } from '@/components/ui/mobile-sidebar-toggle';
 import { UserDropdown } from '@/components/ui/user-dropdown';
+import { Logo } from '@/components/ui/logo';
 import { SidebarLink } from '@/components/ui/sidebar-link';
 
 export const metadata = {
@@ -53,34 +54,12 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
   const pendingMembersCount = chapter.memberships.length;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {/* Top Navigation Header - Simplified */}
-      <header className="sticky top-0 z-30 bg-emerald-600 text-white shadow-md">
-        <div className="flex h-16 items-center justify-between px-4 md:px-6">
-          <div className="flex items-center space-x-2">
-            <MobileSidebarToggle chapterSlug={chapterSlug} />
-            <Link href={`/${chapterSlug}/admin`} className="text-xl font-bold">GreekDash</Link>
-          </div>
-          <div className="flex items-center space-x-4">
-            <Link 
-              href={`/${chapterSlug}`} 
-              className="text-sm px-3 py-1 bg-emerald-700 hover:bg-emerald-800 rounded-md transition-colors">
-              Public Website
-            </Link>
-            <Link 
-              href={`/${chapterSlug}/portal`} 
-              className="text-sm px-3 py-1 bg-emerald-700 hover:bg-emerald-800 rounded-md transition-colors">
-              Member Portal
-            </Link>
-            <UserDropdown user={user} chapterSlug={chapterSlug} />
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content with Sidebar */}
-      <div className="flex flex-1">
-        {/* Sidebar Navigation - Hidden by default on mobile, visible on desktop */}
-        <aside id={`mobile-sidebar-${chapterSlug}`} className="hidden md:block w-64 bg-slate-50 border-r border-slate-200 p-4 space-y-3 absolute md:relative z-20 top-16 md:top-0 h-[calc(100vh-4rem)] md:h-auto overflow-y-auto">
+    <div className="flex min-h-screen">
+      {/* Sidebar Navigation - Hidden by default on mobile, visible on desktop */}
+      <aside id={`mobile-sidebar-${chapterSlug}`} className="hidden md:block w-64 shrink-0 bg-sidebar text-sidebar-foreground p-3 pb-8 space-y-1 fixed md:sticky z-30 left-0 top-16 md:top-0 h-[calc(100dvh-4rem)] md:h-dvh overflow-y-auto">
+          <Link href={`/${chapterSlug}/admin`} className="hidden md:flex px-3 pt-3 pb-5">
+            <Logo tone="dark" />
+          </Link>
           <SidebarLink
             href={`/${chapterSlug}/admin`}
             exactMatch
@@ -91,7 +70,7 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
           
           {/* Members Section */}
           <div className="pt-2 pb-1">
-            <p className="text-xs font-semibold text-slate-500 uppercase px-3 mb-2">Members</p>
+            <p className="text-sm text-secondary/75 px-3">Members</p>
           </div>
           
           <SidebarLink 
@@ -120,7 +99,7 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
           
           {/* Chapter Management Section */}
           <div className="pt-2 pb-1">
-            <p className="text-xs font-semibold text-slate-500 uppercase px-3 mb-2">Management</p>
+            <p className="text-sm text-secondary/75 px-3">Management</p>
           </div>
           
           <SidebarLink 
@@ -132,6 +111,7 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
           
           <SidebarLink 
             href={`/${chapterSlug}/admin/finance`}
+            except={`/${chapterSlug}/admin/finance/dues`}
           >
             <DollarSign size={18} className="flex-shrink-0" />
             <span>Finance Dashboard</span>
@@ -173,7 +153,7 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
           
           {/* Admin Settings Section */}
           <div className="pt-2 pb-1">
-            <p className="text-xs font-semibold text-slate-500 uppercase px-3 mb-2">Settings</p>
+            <p className="text-sm text-secondary/75 px-3">Settings</p>
           </div>
           
           <SidebarLink 
@@ -189,10 +169,37 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
             <CreditCard size={18} className="flex-shrink-0" />
             <span>Billing</span>
           </SidebarLink>
-        </aside>
+          {/* The header has no room for these on a phone */}
+          <div className="md:hidden pt-4 space-y-1">
+            <SidebarLink href={`/${chapterSlug}`} exactMatch>Public Website</SidebarLink>
+            <SidebarLink href={`/${chapterSlug}/portal`} exactMatch>Member Portal</SidebarLink>
+          </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 border-b bg-card">
+          <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6">
+            <div className="flex min-w-0 items-center gap-2">
+              <MobileSidebarToggle chapterSlug={chapterSlug} />
+              <Link href={`/${chapterSlug}/admin`} className="flex md:hidden">
+                <Logo className="text-xl" />
+              </Link>
+              <span className="hidden truncate font-bold md:block">{chapter.name}</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-6 text-sm font-semibold">
+              <Link href={`/${chapterSlug}`} className="hidden md:block underline-offset-4 hover:underline">
+                Public Website
+              </Link>
+              <Link href={`/${chapterSlug}/portal`} className="hidden md:block underline-offset-4 hover:underline">
+                Member Portal
+              </Link>
+              <UserDropdown user={user} chapterSlug={chapterSlug} />
+            </div>
+          </div>
+        </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-6 bg-slate-50">
+        <main className="flex-1 p-4 md:p-6">
           <div className="space-y-6 max-w-5xl mx-auto">
             {children}
           </div>

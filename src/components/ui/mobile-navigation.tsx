@@ -97,7 +97,7 @@ export function MobileNavigation({
         variant="ghost" 
         size="icon" 
         onClick={toggleMenu}
-        className="md:hidden text-white hover:bg-white/10"
+        className="md:hidden text-current hover:bg-white/10 hover:text-current"
         aria-label="Toggle navigation menu"
       >
         {isOpen ? (
@@ -135,7 +135,7 @@ export function MobileNavigation({
             variant="ghost" 
             size="icon" 
             onClick={toggleMenu}
-            className="text-white hover:bg-white/10"
+            className="text-white hover:bg-white/10 hover:text-white"
           >
             <X className="h-6 w-6" />
           </Button>

@@ -5,6 +5,7 @@ import { MembershipRole } from '@/generated/prisma';
 import UserMenu from '@/components/user-menu';
 import { prisma } from '@/lib/db';
 import { MobileNavigation } from '@/components/ui/mobile-navigation';
+import { Logo } from '@/components/ui/logo';
 import { getChapterColors } from '@/lib/utils/colors';
 
 type ChapterLayoutProps = {
@@ -47,7 +48,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
     <div className="flex min-h-screen flex-col">
       {/* Top Navigation Header */}
       <header 
-        className="sticky top-0 z-10 shadow-md"
+        className="sticky top-0 z-10"
         style={{
           backgroundColor: colors.primary,
           color: colors.primaryText
@@ -55,14 +56,14 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
       >
         <div className="flex h-16 items-center justify-between px-4 md:px-6">
           <div className="flex items-center space-x-8">
-            <h1 className="text-xl font-bold">GreekDash</h1>
+            <Logo tone="mono" className="text-xl" />
             {/* Desktop Navigation */}
             <nav className="hidden md:flex space-x-6">
               <Link href={`/${chapterSlug}/portal`} className="font-medium">Dashboard</Link>
-              <Link href={`/${chapterSlug}/portal/events`} className="text-white/70 hover:text-white transition-colors">Events</Link>
-              <Link href={`/${chapterSlug}/portal/members`} className="text-white/70 hover:text-white transition-colors">Members</Link>
-              <Link href={`/${chapterSlug}/portal/finance/dues`} className="text-white/70 hover:text-white transition-colors">Dues</Link>
-              <Link href={`/${chapterSlug}/portal/files`} className="text-white/70 hover:text-white transition-colors">Files</Link>
+              <Link href={`/${chapterSlug}/portal/events`} className="opacity-80 hover:opacity-100 transition-opacity">Events</Link>
+              <Link href={`/${chapterSlug}/portal/members`} className="opacity-80 hover:opacity-100 transition-opacity">Members</Link>
+              <Link href={`/${chapterSlug}/portal/finance/dues`} className="opacity-80 hover:opacity-100 transition-opacity">Dues</Link>
+              <Link href={`/${chapterSlug}/portal/files`} className="opacity-80 hover:opacity-100 transition-opacity">Files</Link>
             </nav>
           </div>
           <div className="flex items-center space-x-4">
@@ -76,7 +77,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
             />
             <Link 
               href={`/${chapterSlug}`} 
-              className="hidden md:block text-sm px-3 py-1 rounded-md transition-colors"
+              className="hidden md:block text-sm font-semibold px-3 py-1.5 rounded-bl-[8px]"
               style={{
                 backgroundColor: colors.secondary,
                 color: colors.secondaryText
@@ -86,7 +87,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
             {isAdmin && (
               <Link 
                 href={`/${chapterSlug}/admin`} 
-                className="hidden md:block text-sm px-3 py-1 rounded-md transition-colors"
+                className="hidden md:block text-sm font-semibold px-3 py-1.5 rounded-bl-[8px]"
                 style={{
                   backgroundColor: colors.secondary,
                   color: colors.secondaryText
@@ -105,7 +106,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-6" style={{ backgroundColor: colors.secondary }}>
+      <main className="flex-1 p-4 md:p-6" style={{ backgroundColor: colors.secondary }}>
         <div className="max-w-7xl mx-auto">
           {children}
         </div>

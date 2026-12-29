@@ -168,7 +168,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold">Upcoming Events</h2>
             <Link href={`/${chapterSlug}/portal/events`}>
-              <Button variant="ghost" className="text-blue-600 p-0 h-auto font-medium">
+              <Button variant="ghost" className="text-primary p-0 h-auto font-medium">
                 View all <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             </Link>
@@ -232,7 +232,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
             <div className="mt-2">
               <Link 
                 href={`/${chapterSlug}/admin`}
-                className="inline-flex items-center rounded-md border border-transparent bg-gray-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+                className="inline-flex items-center rounded-md border border-transparent bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
               >
                 Go to Admin Dashboard
               </Link>

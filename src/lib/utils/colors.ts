@@ -43,8 +43,8 @@ export function getChapterColors(
   primaryColor?: string | null,
   secondaryColor?: string | null
 ): ChapterColors {
-  const primary = primaryColor || '#1d4ed8';
-  const secondary = secondaryColor || '#ffffff';
+  const primary = primaryColor || '#0b3038';
+  const secondary = secondaryColor || '#f3f7f8';
   
   return {
     primary,

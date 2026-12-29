@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
+import { DuesStatusLabel } from '@/components/ui/dues-status';
 import { Button } from '@/components/ui/button';
 import { 
   Dialog,
@@ -193,17 +193,6 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
     },
   });
 
-  const getStatusBadgeVariant = (status: DuesPayment['status']) => {
-    const variants = {
-      'PAID': 'secondary',
-      'PENDING': 'default',
-      'OVERDUE': 'destructive',
-      'WAIVED': 'outline'
-    } as const;
-    
-    return variants[status] || 'default';
-  };
-
   const handleMarkPaid = (payment: DuesPayment) => {
     setSelectedPayment(payment);
     setMarkPaidDialogOpen(true);
@@ -307,15 +296,16 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
                 <TableCell>
                   <div>
                     {formatDate(payment.dueDate)}
-                    {payment.status === 'PENDING' && isOverdue(payment.dueDate) === 'Yes' && (
-                      <Badge variant="destructive" className="ml-2">Overdue</Badge>
-                    )}
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={getStatusBadgeVariant(payment.status)}>
-                    {payment.status}
-                  </Badge>
+                  <DuesStatusLabel
+                    status={
+                      payment.status === 'PENDING' && isOverdue(payment.dueDate) === 'Yes'
+                        ? 'OVERDUE'
+                        : payment.status
+                    }
+                  />
                 </TableCell>
                 <TableCell>
                   {payment.paidAt ? formatDate(payment.paidAt) : '-'}

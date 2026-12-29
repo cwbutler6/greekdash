@@ -103,7 +103,7 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
       <div className="py-8 text-center">
         <p className="text-red-500">Membership information not found</p>
         <p className="mt-2">
-          <Link href={`/${chapterSlug}/portal`} className="text-blue-600 hover:underline">
+          <Link href={`/${chapterSlug}/portal`} className="text-primary hover:underline">
             Return to portal
           </Link>
         </p>
@@ -126,7 +126,7 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
         <div 
           className="px-6 py-4 border-b border-gray-200"
-          style={{ backgroundColor: chapter.primaryColor || '#1d4ed8', color: 'white' }}
+          style={{ backgroundColor: chapter.primaryColor || '#0b3038', color: 'white' }}
         >
           <h1 className="text-xl font-semibold">Your Profile — {chapter.name}</h1>
           <p className="text-sm opacity-90 mt-1">
@@ -154,7 +154,7 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
               profile: userMembership.profile
             }}
             chapterSlug={chapterSlug}
-            primaryColor={chapter.primaryColor || '#1d4ed8'}
+            primaryColor={chapter.primaryColor || '#0b3038'}
           />
         </div>
       </div>
