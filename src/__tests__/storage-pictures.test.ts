@@ -221,3 +221,11 @@ describe("saving a logo or gallery photo", () => {
     }
   });
 });
+
+it("leaves profile photos to their own route, which checks the chapter", async () => {
+  // To the middleware, /api/profile-images/... looks like the profile page of a chapter named "api"
+  const matcher = (await import("@/middleware")).config.matcher.at(-1)!;
+  const matches = (path: string) => new RegExp(`^${matcher}$`).test(path);
+  expect(matches("/api/profile-images/c1/me.png")).toBe(false);
+  expect(matches("/api/members/search")).toBe(true);
+});

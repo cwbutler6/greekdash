@@ -3,8 +3,10 @@ import { deleteObject } from './index';
 
 /** Deletes the stored file behind a logo or gallery photo, so it stops using up storage. */
 export async function deleteChapterImageFile(chapterId: string, savedUrl: string | null) {
-  if (!savedUrl?.includes(`${chapterId}/`)) return;
-  const [path] = savedUrl.slice(savedUrl.lastIndexOf(`${chapterId}/`)).split('?');
+  // Exactly <this chapter>/<file name>, so a made-up address can't reach another chapter's files
+  const [folder, file] = savedUrl?.split('?')[0].split('/').slice(-2) ?? [];
+  if (folder !== chapterId || !/^[\w-]+(\.\w+)?$/.test(file)) return;
+  const path = `${folder}/${file}`;
 
   try {
     await deleteObject(path);

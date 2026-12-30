@@ -57,7 +57,7 @@ export async function POST(
     const galleryImage = await prisma.galleryImage.create({
       data: {
         url: chapterImageUrl(saved.path),
-        caption: body?.caption || null,
+        caption: typeof body?.caption === 'string' && body.caption ? body.caption : null,
         chapterId: chapter.id,
       },
     });

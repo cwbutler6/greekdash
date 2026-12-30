@@ -6,14 +6,14 @@ vi.mock("@/lib/db", () => ({ prisma: { file: { deleteMany } } }));
 
 import { deleteChapterImageFile } from "@/lib/storage/chapter-image-files";
 
-const url = "/api/files/chapter-1/gallery/a.png";
+const url = "/api/chapter-images/chapter-1/a.png";
 
 beforeEach(() => vi.resetAllMocks());
 
 describe("deleting a logo or gallery photo", () => {
   it("removes the stored file and its record", async () => {
     await deleteChapterImageFile("chapter-1", url);
-    expect(deleteObject).toHaveBeenCalledWith("chapter-1/gallery/a.png");
+    expect(deleteObject).toHaveBeenCalledWith("chapter-1/a.png");
     expect(deleteMany).toHaveBeenCalledTimes(1);
   });
 
@@ -25,6 +25,8 @@ describe("deleting a logo or gallery photo", () => {
   it("leaves pictures from elsewhere alone", async () => {
     await deleteChapterImageFile("chapter-1", "https://example.com/a.png");
     await deleteChapterImageFile("chapter-1", null);
+    await deleteChapterImageFile("chapter-1", "x/chapter-1/../chapter-2/a.png");
+    await deleteChapterImageFile("chapter-1", "x/chapter-1/..");
     expect(deleteObject).not.toHaveBeenCalled();
   });
 

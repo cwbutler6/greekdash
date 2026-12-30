@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { signedDownloadUrl } from '@/lib/storage';
+import { headObject, signedDownloadUrl } from '@/lib/storage';
 import { prisma } from '@/lib/db';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 const DOWNLOAD_EXPIRY = 120; // 2 minutes in seconds
@@ -55,6 +55,10 @@ export async function GET(
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
     
+    if (!(await headObject(file.path))) {
+      return NextResponse.json({ error: 'This file is missing from storage' }, { status: 404 });
+    }
+
     return NextResponse.json({ url: await signedDownloadUrl(file.path, DOWNLOAD_EXPIRY, file.name) });
   } catch (error) {
     console.error('Download error:', error);

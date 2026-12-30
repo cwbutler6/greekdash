@@ -21,6 +21,10 @@ export interface StoredFile {
 const PICTURE_FOLDERS = ["/logos", "/gallery"];
 const AT_ONCE = 8;
 
+/** The shape of every key our site ever gave out: <chapter>/<name> or profiles/<chapter>/<name> */
+const OUR_KEY = /^(profiles\/)?[\w-]+\/[^/]{1,200}$/;
+const isOurKey = (key: string) => OUR_KEY.test(key) && !/^\.+$/.test(key.slice(key.lastIndexOf("/") + 1));
+
 /** The object key inside a saved address, without its "?t=..." ending. */
 function keyIn(address: string | null, prefix: RegExp): string | null {
   const key = address?.split(/[?#]/)[0].match(prefix)?.[1];
@@ -31,8 +35,7 @@ function keyIn(address: string | null, prefix: RegExp): string | null {
   } catch {
     // Not encoded: use it as it is
   }
-  // ".." would point outside the bucket
-  return decoded.split("/").some((part) => ["", ".", ".."].includes(part)) ? null : decoded;
+  return isOurKey(decoded) ? decoded : null;
 }
 
 const chapterImageKey = (address: string | null) => keyIn(address, /\/(?:chapter-files|api\/chapter-images)\/(.+)$/);
@@ -60,6 +63,7 @@ export async function listFiles(db: Database): Promise<StoredFile[]> {
 
   const found = new Map<string, StoredFile>();
   for (const { name, path, displayPath, mimeType } of files) {
+    if (!isOurKey(path)) continue;
     found.set(path, {
       bucket: "chapter-files",
       key: path,
@@ -79,7 +83,7 @@ export async function listFiles(db: Database): Promise<StoredFile[]> {
 /** The file in Supabase, or null when Supabase has no such file. */
 export type ReadOld = (file: StoredFile) => Promise<{ body: ArrayBuffer; contentType: string | null } | null>;
 
-/** Reads from Supabase, or returns null when its variables are missing. */
+/** Reads from Supabase, or returns null when its variables were taken away. */
 export function supabaseReader(env: Record<string, string | undefined>, request: typeof fetch = fetch): ReadOld | null {
   const { NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: secret } = env;
   if (!url || !secret) return null;
@@ -126,7 +130,7 @@ function reason(error: unknown): string {
   return error.message.split(":")[0].slice(0, 100) + (typeof code === "string" ? ` (${code})` : "");
 }
 
-export async function copyFiles(files: StoredFile[], readOld: ReadOld | null, storage: NewStorage) {
+export async function copyFiles(files: StoredFile[], readOld: ReadOld, storage: NewStorage) {
   const result = {
     copied: 0,
     alreadyThere: 0,
@@ -139,7 +143,6 @@ export async function copyFiles(files: StoredFile[], readOld: ReadOld | null, st
       result.alreadyThere++;
       return;
     }
-    if (!readOld) throw new Error("Not copied, because the Supabase variables are missing");
     const old = await readOld(file);
     if (!old) {
       result.missing.push(file.key);
@@ -180,7 +183,11 @@ export async function run(
   request?: typeof fetch
 ): Promise<number> {
   const readOld = supabaseReader(env, request);
-  if (!readOld) console.log("NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing, so nothing can be copied.");
+  // How we end this step for good: take the variables out of Vercel once everything is over
+  if (!readOld) {
+    console.log("NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set, so no files were copied.");
+    return 0;
+  }
 
   const files = await listFiles(db);
   const { copied, alreadyThere, missing, failed } = await copyFiles(files, readOld, storage);

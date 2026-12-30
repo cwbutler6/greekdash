@@ -35,10 +35,10 @@ const pendingKey = ({ chapterId, userId, kind }: Uploader, uploadId: string) =>
 
 const STORAGE_FULL = "Your chapter has used all its storage. Delete files you no longer need, then try again.";
 
-async function checkRoom(chapterId: string, size: number) {
+async function checkRoom(db: Pick<typeof prisma, "chapter" | "file">, chapterId: string, size: number) {
   const [chapter, used] = await Promise.all([
-    prisma.chapter.findUnique({ where: { id: chapterId }, select: { subscription: { select: { plan: true } } } }),
-    prisma.file.aggregate({ where: { chapterId }, _sum: { size: true } }),
+    db.chapter.findUnique({ where: { id: chapterId }, select: { subscription: { select: { plan: true } } } }),
+    db.file.aggregate({ where: { chapterId }, _sum: { size: true } }),
   ]);
   const limit = getStorageLimit(chapter?.subscription?.plan ?? PlanType.FREE);
   if ((used._sum.size ?? 0) + size > limit) throw new UploadError(STORAGE_FULL, 402);
@@ -48,13 +48,13 @@ export async function startUpload(uploader: Uploader, file: { size: number; cont
   const contentType = file.contentType || "application/octet-stream";
   const problem = uploadProblem(uploader.kind, file.size, contentType);
   if (problem) throw new UploadError(problem);
-  if (uploader.kind !== "profile") await checkRoom(uploader.chapterId, file.size);
+  if (uploader.kind !== "profile") await checkRoom(prisma, uploader.chapterId, file.size);
 
   const uploadId = randomUUID();
   return {
     uploadId,
     contentType,
-    uploadUrl: await signedUploadUrl(pendingKey(uploader, uploadId), contentType, UPLOAD_SECONDS),
+    uploadUrl: await signedUploadUrl(pendingKey(uploader, uploadId), { contentType, size: file.size }, UPLOAD_SECONDS),
   };
 }
 
@@ -71,8 +71,7 @@ export async function finishUpload(uploader: Uploader, uploadId: unknown, fileNa
   try {
     const problem = uploadProblem(kind, arrived.size, arrived.contentType);
     if (problem) throw new UploadError(problem);
-    if (kind !== "profile") await checkRoom(chapterId, arrived.size);
-    await copyObject(pending, key, {
+    await copyObject(pending, key, arrived.etag, {
       contentType: arrived.contentType,
       downloadName: kind === "file" ? fileName : undefined,
     });
@@ -92,16 +91,21 @@ export async function saveChapterFile(
 
   const saved = await finishUpload(uploader, upload.uploadId, name);
   try {
-    return await prisma.file.create({
-      data: {
-        name,
-        path: saved.key,
-        displayPath: upload.folder,
-        mimeType: saved.contentType,
-        size: saved.size,
-        chapterId: uploader.chapterId,
-        uploaderId: uploader.userId,
-      },
+    return await prisma.$transaction(async (db) => {
+      // One at a time per chapter, so uploads finishing together can't all take the last space
+      await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${uploader.chapterId}))`;
+      await checkRoom(db, uploader.chapterId, saved.size);
+      return db.file.create({
+        data: {
+          name,
+          path: saved.key,
+          displayPath: upload.folder,
+          mimeType: saved.contentType,
+          size: saved.size,
+          chapterId: uploader.chapterId,
+          uploaderId: uploader.userId,
+        },
+      });
     });
   } catch (error) {
     await deleteObject(saved.key).catch(() => {});

@@ -24,7 +24,12 @@ function settings() {
   };
 }
 
-const encodeKey = (key: string) => key.split("/").map(encodeURIComponent).join("/");
+function encodeKey(key: string) {
+  const parts = key.split("/");
+  // An address with ".." in it would end up in another chapter's folder
+  if (parts.some((part) => ["", ".", ".."].includes(part))) throw new Error("Not a storage key");
+  return parts.map(encodeURIComponent).join("/");
+}
 
 /** Makes the browser save the file under its own name instead of opening it. */
 function attachment(fileName: string): string {
@@ -70,7 +75,7 @@ async function sizeOf(key: string): Promise<number> {
   return Number(size);
 }
 
-export async function headObject(key: string): Promise<{ size: number; contentType: string } | null> {
+export async function headObject(key: string): Promise<{ size: number; contentType: string; etag: string } | null> {
   const response = await send(key, { method: "HEAD" });
   if (response.status === 404) return null;
   if (!response.ok) throw await failed("look up a file", response);
@@ -78,6 +83,7 @@ export async function headObject(key: string): Promise<{ size: number; contentTy
   return {
     size: length === null ? await sizeOf(key) : Number(length),
     contentType: response.headers.get("content-type") ?? "",
+    etag: response.headers.get("etag") ?? "",
   };
 }
 
@@ -86,12 +92,14 @@ export async function putObject(key: string, body: ArrayBuffer | Uint8Array<Arra
   if (!response.ok) throw await failed("save a file", response);
 }
 
-export async function copyObject(from: string, to: string, details: FileDetails) {
+/** Copies only the version with this etag, so a file swapped after we checked it is refused. */
+export async function copyObject(from: string, to: string, etag: string, details: FileDetails) {
   const response = await send(to, {
     method: "PUT",
     headers: {
       ...detailHeaders(details),
       "x-amz-copy-source": `/${settings().bucket}/${encodeKey(from)}`,
+      "x-amz-copy-source-if-match": etag,
       "x-amz-metadata-directive": "REPLACE",
     },
   });
@@ -129,6 +137,8 @@ export const signedDownloadUrl = (key: string, seconds: number, fileName: string
     query: `&response-content-disposition=${encodeURIComponent(attachment(fileName))}`,
   });
 
-/** The browser must send this same content type with the file. */
-export const signedUploadUrl = (key: string, contentType: string, seconds: number) =>
-  signedUrl(key, seconds, "PUT", { headers: { "Content-Type": contentType } });
+/** Takes one file of exactly this type and size. */
+export const signedUploadUrl = (key: string, file: { contentType: string; size: number }, seconds: number) =>
+  signedUrl(key, seconds, "PUT", {
+    headers: { "Content-Type": file.contentType, "Content-Length": String(file.size) },
+  });

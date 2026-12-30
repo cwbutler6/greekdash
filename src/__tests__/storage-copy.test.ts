@@ -160,12 +160,20 @@ describe("copying", () => {
     expect(saved.size).toBe(0);
   });
 
-  it("without the Supabase variables, passes only when R2 has everything", async () => {
-    const { saved, storage } = newStorage();
-    const db = database({ files: [file("c1/a.pdf")] });
-    expect(await run(db, storage, {})).toBe(1);
-    saved.set("c1/a.pdf", { size: 5, contentType: "" });
-    expect(await run(db, storage, {})).toBe(0);
-    expect(printed[0]).toContain("is missing");
+  it("does nothing once the Supabase variables are gone", async () => {
+    const { storage } = newStorage();
+    expect(await run(database({ files: [file("c1/a.pdf")] }), storage, {})).toBe(0);
+    expect(storage.headObject).not.toHaveBeenCalled();
+    expect(printed[0]).toContain("is not set");
+  });
+
+  it("skips made-up keys, so nobody can block a release with one", async () => {
+    const { storage } = newStorage();
+    const db = database({
+      files: [file("c1/../c2/a.pdf")],
+      photos: [`/chapter-files/${"x".repeat(1100)}`, "/chapter-files/c1/..", `/chapter-files/c1/${"x".repeat(1100)}`],
+    });
+    expect(await run(db, storage, env, supabase())).toBe(0);
+    expect(storage.headObject).not.toHaveBeenCalled();
   });
 });
