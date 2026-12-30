@@ -42,6 +42,7 @@ export function SocialJoinForm() {
       const result = await joinChapterForSocialUser(formData);
       if ('error' in result) {
         setError(result.error);
+        setIsLoading(false);
         return;
       }
       await update();
@@ -49,7 +50,6 @@ export function SocialJoinForm() {
     } catch (err) {
       console.error('Error joining chapter:', err);
       setError(err instanceof Error ? err.message : 'An unexpected error occurred');
-    } finally {
       setIsLoading(false);
     }
   };

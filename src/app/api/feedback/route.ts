@@ -3,6 +3,7 @@ import { z } from "zod"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { contactFormLimiter, getClientIP } from "@/lib/rate-limit"
 
 // Define validation schema
 const feedbackSchema = z.object({
@@ -34,6 +35,13 @@ export async function POST(request: Request) {
     // Get user from session if available
     const session = await getServerSession(authOptions)
     const authenticatedUserId = session?.user?.id
+
+    if (!authenticatedUserId && !contactFormLimiter.check(`feedback_${getClientIP(request)}`).allowed) {
+      return NextResponse.json(
+        { error: "Too many messages. Please try again later." },
+        { status: 429 }
+      )
+    }
     
     // The browser sends the first part of the address, which is not always a chapter
     const chapter = chapterSlug

@@ -1,5 +1,6 @@
 import { chapterImageSrc } from '@/lib/chapter-images';
 import { cleanPublicHtml } from '@/lib/public-html';
+import { getContrastTextColor } from '@/lib/utils/colors';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import Image from 'next/image';
@@ -149,6 +150,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
   }
 
   const primaryColor = chapter.primaryColor || '#0b3038';
+  const onPrimary = { backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) };
 
   return (
     <div className="min-h-screen bg-white">
@@ -180,8 +182,8 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
               <AdminLinkButton chapterSlug={chapterSlug} primaryColor={primaryColor} />
               <Link
                 href={`/${chapter.slug}/portal`}
-                className="px-4 py-2 rounded-bl-[10px] text-white font-medium whitespace-nowrap"
-                style={{ backgroundColor: primaryColor }}
+                className="px-4 py-2 rounded-bl-[10px] font-medium whitespace-nowrap"
+                style={onPrimary}
               >
                 Member Portal
               </Link>
@@ -194,8 +196,8 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
       <main>
         {/* Hero Section - Optimized for LCP */}
         <section 
-          className="relative py-20 text-white text-center"
-          style={{ backgroundColor: primaryColor }}
+          className="relative py-20 text-center"
+          style={onPrimary}
         >
           <div className="max-w-4xl mx-auto px-4">
             {chapter.logoUrl && (
@@ -209,7 +211,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
                 />
               </div>
             )}
-            <h1 className="text-5xl font-bold mb-4">{chapter.name}</h1>
+            <h1 className="text-4xl md:text-5xl font-bold mb-4 break-words">{chapter.name}</h1>
             {chapter.schoolName && (
               <p className="text-xl mb-6 opacity-90">{chapter.schoolName}</p>
             )}
@@ -226,7 +228,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
               <div className="max-w-4xl mx-auto">
                 <h2 className="text-3xl font-bold text-center mb-8">About Our Chapter</h2>
                 <div 
-                  className="prose prose-lg max-w-none text-gray-600 leading-relaxed [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
+                  className="space-y-4 text-lg text-gray-600 leading-relaxed break-words [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-bold [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
                   dangerouslySetInnerHTML={{ __html: cleanPublicHtml(chapter.publicInfo) }}
                 />
               </div>

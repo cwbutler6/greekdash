@@ -47,7 +47,7 @@ describe("who can reach what", () => {
   });
 
   it("still asks signed-out people to sign in for chapter data", async () => {
-    expect(await visit("/abc/portal")).toBe("/login");
+    expect(await visit("/abc/portal")).toBe("/login?callbackUrl=%2Fabc%2Fportal");
     expect(await visit("/api/chapters/abc/files")).toBe("/login");
   });
 
