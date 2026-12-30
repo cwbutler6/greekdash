@@ -59,13 +59,11 @@ export async function GET(request: NextRequest) {
           path: '/'
         });
         
-        console.log('Session refreshed successfully, redirecting to:', callbackUrl);
         return response;
       }
     }
     
     // Fallback: redirect without token refresh
-    console.log('Token refresh failed, redirecting anyway to:', callbackUrl);
     return NextResponse.redirect(new URL(callbackUrl, request.url));
     
   } catch (error) {

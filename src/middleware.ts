@@ -49,7 +49,6 @@ export default withAuth(
     // Special handling for OAuth flows and session refreshes
     // The referer is set by the caller, so it must never open up chapter data
     if ((isOAuthFlow || isFromSessionRefresh) && !pathname.startsWith("/api/chapters/")) {
-      console.log('Allowing OAuth flow or session refresh to proceed');
       return NextResponse.next();
     }
       
@@ -62,19 +61,16 @@ export default withAuth(
           ? `/${membership.chapterSlug}/admin`
           : `/${membership.chapterSlug}/portal`;
         
-        console.log('Redirecting authenticated user with memberships to:', redirectPath);
         return NextResponse.redirect(new URL(redirectPath, request.url));
       } else {
         // User is authenticated but has no memberships - allow access to auth pages
         // This prevents redirect loops with AuthGuard
-        console.log('Allowing authenticated user without memberships to access auth pages');
         return NextResponse.next();
       }
     }
     
     if (!isAuthenticated && !isPublicRoute) {
       // Redirect to login if trying to access protected route without authentication
-      console.log('Redirecting unauthenticated user to login');
       return NextResponse.redirect(new URL("/login", request.url));
     }
 
@@ -126,11 +122,9 @@ export default withAuth(
           const availableChapter = token.memberships[0].chapterSlug;
           // Maintain the same section (admin/portal) they were trying to access
           const section = chapterRouteMatch ? chapterRouteMatch[2] : 'admin';
-          console.log('Redirecting to available chapter:', `/${availableChapter}/${section}`);
           return NextResponse.redirect(new URL(`/${availableChapter}/${section}`, request.url));
         } else {
           // If user has no memberships, redirect to signup
-          console.log('No memberships found, redirecting to signup');
           return NextResponse.redirect(new URL("/signup", request.url));
         }
       }
@@ -140,11 +134,9 @@ export default withAuth(
     if (chapterSlugFromUrl && isAuthenticated && (!token.memberships || token.memberships.length === 0)) {
       // If this might be part of an OAuth flow or recent session update, allow it to proceed
       // The AuthGuard will handle the final redirect logic
-      console.log('Allowing chapter access for user without memberships (may be in OAuth flow)');
       return NextResponse.next();
     }
 
-    console.log('Middleware allowing request to proceed');
     return NextResponse.next();
   },
   {

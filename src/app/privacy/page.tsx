@@ -37,7 +37,7 @@ export default function PrivacyPage() {
       <h2>Companies that help us run GreekDash</h2>
       <p>
         These companies handle some information for us: Vercel (hosting and visit
-        counts), Supabase (database and files), Resend (email), Twilio (texts),
+        counts), Supabase (database and files), Resend (email),
         Sentry (error reports), Google (sign-in) and Stripe
         (payments, when they are turned on).
       </p>
