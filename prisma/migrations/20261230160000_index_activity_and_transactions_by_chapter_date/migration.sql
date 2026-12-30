@@ -3,13 +3,13 @@
 -- through every other chapter's.
 
 -- CreateIndex
-CREATE INDEX "AuditLog_chapterId_createdAt_idx" ON "AuditLog"("chapterId", "createdAt");
+CREATE INDEX IF NOT EXISTS "AuditLog_chapterId_createdAt_idx" ON "AuditLog"("chapterId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "Transaction_chapterId_createdAt_idx" ON "Transaction"("chapterId", "createdAt");
+CREATE INDEX IF NOT EXISTS "Transaction_chapterId_createdAt_idx" ON "Transaction"("chapterId", "createdAt");
 
 -- DropIndex (the new indexes also cover lookups by chapter alone)
-DROP INDEX "AuditLog_chapterId_idx";
+DROP INDEX IF EXISTS "AuditLog_chapterId_idx";
 
 -- DropIndex
-DROP INDEX "Transaction_chapterId_idx";
+DROP INDEX IF EXISTS "Transaction_chapterId_idx";
