@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     const chapterSlug = formData.get('chapterSlug') as string;
     const action = formData.get('action') as 'deactivate' | 'reactivate';
 
-    if (!memberId || !chapterSlug || !action) {
+    if (!memberId || !chapterSlug || !['deactivate', 'reactivate'].includes(action)) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }

@@ -226,7 +226,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
               <div className="max-w-4xl mx-auto">
                 <h2 className="text-3xl font-bold text-center mb-8">About Our Chapter</h2>
                 <div 
-                  className="prose prose-lg max-w-none text-gray-600 leading-relaxed"
+                  className="prose prose-lg max-w-none text-gray-600 leading-relaxed [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
                   dangerouslySetInnerHTML={{ __html: cleanPublicHtml(chapter.publicInfo) }}
                 />
               </div>

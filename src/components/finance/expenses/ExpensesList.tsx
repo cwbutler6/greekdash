@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, Pencil, Trash2, Eye, Filter, CheckCircle, XCircle } from 'lucide-react';
 import { formatCurrency } from "@/lib/utils/format";
+import { expenseStatusLabels } from "@/lib/expense-status";
+import { useSingleRun } from "@/hooks/use-single-run";
 import { Badge } from '@/components/ui/badge';
 import {
   Table,
@@ -84,6 +86,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
   const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<ExpenseStatus | 'ALL'>('ALL');
   const queryClient = useQueryClient();
+  const runOnce = useSingleRun();
   const logger = createComponentLogger('ExpensesList');
 
   // Fetch expenses data
@@ -246,7 +249,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
                   <Filter className="h-4 w-4 mr-2" />
-                  {statusFilter === 'ALL' ? 'All Statuses' : statusFilter}
+                  {statusFilter === 'ALL' ? 'All Statuses' : expenseStatusLabels[statusFilter]}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -285,7 +288,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
               <p className="text-muted-foreground mb-4">
                 {statusFilter === 'ALL' 
                   ? 'Start by submitting your first expense request.' 
-                  : `No expenses with ${statusFilter} status found.`}
+                  : `No expenses are marked ${expenseStatusLabels[statusFilter].toLowerCase()}.`}
               </p>
               <Link href={`/${chapterSlug}/admin/finance/expenses/new`}>
                 <Button>Submit Expense</Button>
@@ -321,7 +324,7 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
                       <TableCell data-label="Budget">{expense.budget?.name || 'N/A'}</TableCell>
                       <TableCell data-label="Status">
                         <Badge variant="outline" className={statusColors[expense.status]}>
-                          {expense.status}
+                          {expenseStatusLabels[expense.status]}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -400,8 +403,8 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete}>
-              Delete
+            <Button variant="destructive" onClick={() => runOnce(handleDelete)} disabled={deleteExpenseMutation.isPending}>
+              {deleteExpenseMutation.isPending ? 'Deleting...' : 'Delete'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -420,8 +423,8 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
             <Button variant="outline" onClick={() => setApproveDialogOpen(false)}>
               Cancel
             </Button>
-            <Button variant="default" className="bg-green-600 hover:bg-green-700" onClick={handleApprove}>
-              Approve
+            <Button variant="default" className="bg-green-600 hover:bg-green-700" onClick={() => runOnce(handleApprove)} disabled={approveExpenseMutation.isPending}>
+              {approveExpenseMutation.isPending ? 'Saving...' : 'Approve'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -440,8 +443,8 @@ export function ExpensesList({ chapterSlug }: ExpensesListProps) {
             <Button variant="outline" onClick={() => setDenyDialogOpen(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDeny}>
-              Deny
+            <Button variant="destructive" onClick={() => runOnce(handleDeny)} disabled={rejectExpenseMutation.isPending}>
+              {rejectExpenseMutation.isPending ? 'Saving...' : 'Deny'}
             </Button>
           </DialogFooter>
         </DialogContent>

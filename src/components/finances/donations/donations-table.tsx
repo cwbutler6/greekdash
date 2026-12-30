@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency } from '@/lib/utils';
-import { format } from 'date-fns';
+import { LocalTime } from '@/components/ui/local-time';
 
 interface DonationWithRelations extends Donation {
   user: Omit<User, 'password'> | null;
@@ -99,7 +99,7 @@ export function DonationsTable({ donations }: DonationsTableProps) {
                   <span className="text-muted-foreground">No message</span>
                 )}
               </TableCell>
-              <TableCell data-label="Date">{format(donation.createdAt, 'MMM d, yyyy')}</TableCell>
+              <TableCell data-label="Date"><LocalTime date={donation.createdAt} show="date" /></TableCell>
               <TableCell data-label="Payment ID">
                 {donation.stripePaymentIntentId ? (
                   <code className="text-xs bg-muted px-1 py-0.5 rounded">

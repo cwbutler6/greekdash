@@ -125,7 +125,7 @@ export function CreateDuesPlanDialog({
   });
 
   // Type-safe form submission handler
-  const onSubmit = form.handleSubmit((values) => {
+  const onSubmit = form.handleSubmit(async (values) => {
     // Since the form is validated with Zod schema, the values will match our type
     const formData: DuesPlanFormValues = {
       name: values.name as string,
@@ -135,7 +135,8 @@ export function CreateDuesPlanDialog({
       applyToNewMembers: Boolean(values.applyToNewMembers),
       description: values.description as string | undefined,
     };
-    createDuesPlanMutation.mutate(formData);
+    // onError shows what went wrong. Awaiting keeps the button off until it's saved.
+    await createDuesPlanMutation.mutateAsync(formData).catch(() => {});
   });
 
   return (
@@ -268,9 +269,9 @@ export function CreateDuesPlanDialog({
             <DialogFooter>
               <Button
                 type="submit"
-                disabled={createDuesPlanMutation.isPending}
+                disabled={form.formState.isSubmitting}
               >
-                {createDuesPlanMutation.isPending
+                {form.formState.isSubmitting
                   ? 'Creating...'
                   : 'Create Plan'}
               </Button>

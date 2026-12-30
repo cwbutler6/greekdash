@@ -50,7 +50,6 @@ interface CreateCampaignDialogProps {
 
 export function CreateCampaignDialog({ children }: CreateCampaignDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
   const form = useForm<CreateCampaignForm>({
@@ -63,8 +62,9 @@ export function CreateCampaignDialog({ children }: CreateCampaignDialogProps) {
     },
   });
 
+  const isLoading = form.formState.isSubmitting;
+
   const onSubmit = async (data: CreateCampaignForm) => {
-    setIsLoading(true);
     try {
       const response = await fetch(`/api/chapters/${window.location.pathname.split('/')[1]}/donations/campaigns`, {
         method: 'POST',
@@ -76,7 +76,7 @@ export function CreateCampaignDialog({ children }: CreateCampaignDialogProps) {
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to create campaign');
+        throw new Error(error.error || 'Failed to create campaign');
       }
 
       toast.success('Donation campaign created successfully');
@@ -86,8 +86,6 @@ export function CreateCampaignDialog({ children }: CreateCampaignDialogProps) {
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to create campaign');
-    } finally {
-      setIsLoading(false);
     }
   };
 

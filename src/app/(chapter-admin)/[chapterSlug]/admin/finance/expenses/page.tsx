@@ -16,18 +16,14 @@ export default async function ExpensesPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <PageHeader
-          title="Expenses"
-          description="Track and manage chapter expenses and reimbursements."
-        />
-        <Link href={`/${chapterSlug}/admin/finance/expenses/new`}>
-          <Button>
+      <PageHeader title="Expenses" description="Track and manage chapter expenses and reimbursements.">
+        <Button asChild>
+          <Link href={`/${chapterSlug}/admin/finance/expenses/new`}>
             <PlusIcon className="mr-2 h-4 w-4" />
             Submit Expense
-          </Button>
-        </Link>
-      </div>
+          </Link>
+        </Button>
+      </PageHeader>
       
       <Suspense fallback={<CardSkeleton className="h-[600px]" />}>
         <ExpensesList chapterSlug={chapterSlug} />

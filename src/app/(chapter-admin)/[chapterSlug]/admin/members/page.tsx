@@ -6,10 +6,13 @@ import BulkMemberOperationsClient from './bulk-operations-client';
 
 interface MembersPageProps {
   params: Promise<{ chapterSlug: string }>;
+  searchParams: Promise<{ highlight?: string | string[] }>;
 }
 
-export default async function MembersPage({ params }: MembersPageProps) {
+export default async function MembersPage({ params, searchParams }: MembersPageProps) {
   const { chapterSlug } = await params;
+  // The invites page links here with the email of the person to show
+  const { highlight } = await searchParams;
   const { membership } = await requireChapterAdmin(chapterSlug);
 
   return (
@@ -29,7 +32,12 @@ export default async function MembersPage({ params }: MembersPageProps) {
         
         <TabsContent value="members">
           <Suspense fallback={<div>Loading members...</div>}>
-            <MembersClient chapterSlug={chapterSlug} viewerIsOwner={membership.role === 'OWNER'} />
+            <MembersClient
+              chapterSlug={chapterSlug}
+              viewerIsOwner={membership.role === 'OWNER'}
+              viewerMembershipId={membership.id}
+              initialSearch={typeof highlight === 'string' ? highlight : ''}
+            />
           </Suspense>
         </TabsContent>
         

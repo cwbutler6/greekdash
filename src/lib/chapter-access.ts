@@ -44,6 +44,9 @@ export function roleChangeProblem(change: {
   if (actorRole !== "OWNER" && (newRole === "OWNER" || currentRole === "OWNER")) {
     return "Only an owner can make or change an owner";
   }
+  if (currentRole === "PENDING_MEMBER") {
+    return "Approve this person on the Pending Members page first";
+  }
   if (currentRole === "OWNER" && newRole !== "OWNER" && otherActiveOwners < 1) {
     return "A chapter needs an owner. Make someone else an owner first.";
   }

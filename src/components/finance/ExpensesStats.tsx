@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { formatCurrency } from "@/lib/utils/format";
+import { expenseStatusLabels } from "@/lib/expense-status";
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 
@@ -94,7 +95,7 @@ export function ExpensesStats({ chapterSlug, expanded = false }: ExpensesStatsPr
                   Total Expenses
                 </div>
                 <div className="text-2xl font-bold">{formatCurrency(data?.totalExpenses || 0)}</div>
-                <div className="text-sm text-muted-foreground">{data?.totalExpensesCount || 0} expenses</div>
+                <div className="text-sm text-muted-foreground">{data?.totalExpensesCount || 0} {data?.totalExpensesCount === 1 ? 'expense' : 'expenses'}</div>
               </div>
               <div className="bg-muted/50 p-4 rounded-lg">
                 <div className="text-sm font-medium text-muted-foreground">
@@ -126,7 +127,7 @@ export function ExpensesStats({ chapterSlug, expanded = false }: ExpensesStatsPr
             
             {expanded && (
               <div className="mt-6 space-y-4">
-                <div className="flex justify-between items-center border-b pb-2">
+                <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
                   <div className="font-medium">Recent Expenses</div>
                   <Link href={`/${chapterSlug}/admin/finance/expenses/new`}>
                     <Button variant="outline" size="sm">
@@ -138,7 +139,7 @@ export function ExpensesStats({ chapterSlug, expanded = false }: ExpensesStatsPr
                 {data?.recentExpenses?.length > 0 ? (
                   <div className="space-y-3">
                     {data?.recentExpenses.map((expense: ExpenseItem) => (
-                      <div key={expense.id} className="flex justify-between items-center p-3 bg-muted/50 rounded-md">
+                      <div key={expense.id} className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 p-3 bg-muted/50 rounded-md">
                         <div>
                           <div className="font-medium">{expense.title}</div>
                           <div className="text-sm text-muted-foreground">
@@ -150,7 +151,7 @@ export function ExpensesStats({ chapterSlug, expanded = false }: ExpensesStatsPr
                             {formatCurrency(expense.amount)}
                           </div>
                           <Badge variant="outline" className={statusColors[expense.status]}>
-                            {expense.status}
+                            {expenseStatusLabels[expense.status]}
                           </Badge>
                         </div>
                       </div>

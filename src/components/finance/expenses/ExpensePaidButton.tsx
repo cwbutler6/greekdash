@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import type { ExpenseStatus } from '@/generated/prisma';
 import { formatCurrency } from '@/lib/utils/format';
+import { useSingleRun } from '@/hooks/use-single-run';
 
 interface ExpensePaidButtonProps {
   chapterSlug: string;
@@ -27,6 +28,7 @@ export function ExpensePaidButton({ chapterSlug, expense }: ExpensePaidButtonPro
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const queryClient = useQueryClient();
+  const runOnce = useSingleRun();
   const isPaid = expense.status === 'PAID';
 
   const mutation = useMutation({
@@ -69,7 +71,7 @@ export function ExpensePaidButton({ chapterSlug, expense }: ExpensePaidButtonPro
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+            <Button onClick={() => runOnce(() => mutation.mutateAsync())} disabled={mutation.isPending}>
               {mutation.isPending ? 'Saving...' : label}
             </Button>
           </AlertDialogFooter>

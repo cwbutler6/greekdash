@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { MembershipRole } from '@/generated/prisma';
 import { 
   Card, 
@@ -131,13 +132,19 @@ async function toggleMemberStatus(formData: FormData) {
 export default function MembersClient({
   chapterSlug,
   viewerIsOwner,
+  viewerMembershipId,
+  initialSearch = '',
 }: {
   chapterSlug: string;
   viewerIsOwner: boolean;
+  viewerMembershipId: string;
+  initialSearch?: string;
 }) {
+  const router = useRouter();
   const [members, setMembers] = useState<Member[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
   const [memberToRemove, setMemberToRemove] = useState<Member | null>(null);
   const [memberToToggle, setMemberToToggle] = useState<Member | null>(null);
   const [showInactive, setShowInactive] = useState(false);
@@ -166,6 +173,7 @@ export default function MembersClient({
 
   // Handle role update
   const handleRoleUpdate = async (memberId: string, newRole: MembershipRole) => {
+    setSavingRoleId(memberId);
     try {
       const formData = new FormData();
       formData.append('memberId', memberId);
@@ -182,9 +190,13 @@ export default function MembersClient({
       );
       
       toast.success('Member role updated');
+      // Changing your own role changes what you may do on this page
+      if (memberId === viewerMembershipId) router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to update role');
       console.error(error);
+    } finally {
+      setSavingRoleId(null);
     }
   };
 
@@ -245,9 +257,13 @@ export default function MembersClient({
     }
   };
 
+  // Owners and yourself can't be deactivated or removed
+  const isProtected = (member: Member) =>
+    member.role === MembershipRole.OWNER || member.id === viewerMembershipId;
+
   // Filter members by search query
   const filteredMembers = members.filter(member => {
-    const searchLower = searchQuery.toLowerCase();
+    const searchLower = searchQuery.trim().toLowerCase();
     return (
       (member.user.name?.toLowerCase().includes(searchLower) || false) ||
       (member.user.email?.toLowerCase().includes(searchLower) || false)
@@ -317,6 +333,7 @@ export default function MembersClient({
                 <Input
                   type="text"
                   placeholder="Search members..."
+                  aria-label="Search members by name or email"
                   className="pl-8"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -396,9 +413,9 @@ export default function MembersClient({
                             onValueChange={(value: string) => 
                               handleRoleUpdate(member.id, value as MembershipRole)
                             }
-                            disabled={!member.isActive || (member.role === MembershipRole.OWNER && !viewerIsOwner)}
+                            disabled={savingRoleId === member.id || !member.isActive || (member.role === MembershipRole.OWNER && !viewerIsOwner)}
                           >
-                            <SelectTrigger className="w-32">
+                            <SelectTrigger className="w-32" aria-label={`Role for ${member.user.name || member.user.email}`}>
                               <SelectValue placeholder="Select role" />
                             </SelectTrigger>
                             <SelectContent>
@@ -421,6 +438,7 @@ export default function MembersClient({
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem
                                 onClick={() => setMemberToToggle(member)}
+                                disabled={member.isActive && isProtected(member)}
                                 className="cursor-pointer"
                               >
                                 {member.isActive ? (
@@ -437,6 +455,7 @@ export default function MembersClient({
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => setMemberToRemove(member)}
+                                disabled={isProtected(member)}
                                 className="cursor-pointer text-red-600"
                               >
                                 Remove

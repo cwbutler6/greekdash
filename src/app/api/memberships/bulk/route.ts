@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAdmin } from "@/lib/auth";
 import { logAuditEntry } from "@/lib/audit";
+import { APPROVED_ROLES } from "@/lib/chapter-access";
 import { MembershipRole } from "@/generated/prisma";
 
 export async function POST(request: Request) {
@@ -57,6 +58,7 @@ export async function POST(request: Request) {
             id: { in: memberIds },
             chapterId: membership.chapterId,
             isActive: true, // Only update active members
+            role: { in: APPROVED_ROLES },
           },
           data: {
             role: data.role,

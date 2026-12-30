@@ -49,7 +49,7 @@ export function AuditLogDetails({ log }: AuditLogDetailsProps) {
       </Button>
       
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Audit Log Details</DialogTitle>
             <DialogDescription>
@@ -58,7 +58,7 @@ export function AuditLogDetails({ log }: AuditLogDetailsProps) {
           </DialogHeader>
           
           <div className="grid gap-4 mt-4">
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div className="flex flex-col">
                 <span className="text-sm font-medium text-muted-foreground">Action</span>
                 <Badge variant="outline" className="mt-1 justify-start">
@@ -106,7 +106,7 @@ export function AuditLogDetails({ log }: AuditLogDetailsProps) {
                   Additional Details
                 </span>
                 <div className="p-3 bg-muted rounded-md mt-1 overflow-auto max-h-52">
-                  <pre className="text-xs font-mono whitespace-pre-wrap">
+                  <pre className="text-xs font-mono whitespace-pre-wrap [overflow-wrap:anywhere]">
                     {JSON.stringify(log.metadata, null, 2)}
                   </pre>
                 </div>

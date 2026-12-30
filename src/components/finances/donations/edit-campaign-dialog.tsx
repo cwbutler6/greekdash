@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { DonationCampaign, DonationCampaignStatus } from '@/generated/prisma';
+import { campaignStatusLabels } from '@/lib/campaign-status';
 
 const editCampaignSchema = z.object({
   title: z.string().min(1, 'Campaign title is required').max(100, 'Title too long'),
@@ -50,7 +51,6 @@ interface EditCampaignDialogProps {
 }
 
 export function EditCampaignDialog({ campaign, open, onOpenChange }: EditCampaignDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
   const form = useForm<EditCampaignForm>({
@@ -74,8 +74,9 @@ export function EditCampaignDialog({ campaign, open, onOpenChange }: EditCampaig
     }
   }, [campaign, open, form]);
 
+  const isLoading = form.formState.isSubmitting;
+
   const onSubmit = async (data: EditCampaignForm) => {
-    setIsLoading(true);
     try {
       const response = await fetch(
         `/api/chapters/${window.location.pathname.split('/')[1]}/donations/campaigns/${campaign.id}`,
@@ -91,7 +92,7 @@ export function EditCampaignDialog({ campaign, open, onOpenChange }: EditCampaig
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to update campaign');
+        throw new Error(error.error || 'Failed to update campaign');
       }
 
       toast.success('Campaign updated successfully');
@@ -100,8 +101,6 @@ export function EditCampaignDialog({ campaign, open, onOpenChange }: EditCampaig
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to update campaign');
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -188,9 +187,11 @@ export function EditCampaignDialog({ campaign, open, onOpenChange }: EditCampaig
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value={DonationCampaignStatus.ACTIVE}>Active</SelectItem>
-                      <SelectItem value={DonationCampaignStatus.PAUSED}>Paused</SelectItem>
-                      <SelectItem value={DonationCampaignStatus.COMPLETED}>Completed</SelectItem>
+                      {Object.entries(campaignStatusLabels).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

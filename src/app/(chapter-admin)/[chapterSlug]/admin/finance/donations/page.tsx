@@ -73,12 +73,14 @@ export default async function DonationsAdminPage({
         title="Donation Management"
         description="Manage donation campaigns and track donations for your chapter."
       >
-        <CreateCampaignDialog>
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Create Campaign
-          </Button>
-        </CreateCampaignDialog>
+        {ONLINE_PAYMENTS_ENABLED && (
+          <CreateCampaignDialog>
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
+              Create Campaign
+            </Button>
+          </CreateCampaignDialog>
+        )}
       </PageHeader>
 
       <PaymentsOffNotice>
