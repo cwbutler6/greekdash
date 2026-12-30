@@ -267,7 +267,7 @@ export default function BillingClient({ chapterSlug }: { chapterSlug: string }) 
             </div>
           ) : (
             <div className="text-center py-8 text-gray-500">
-              <p>No payment history available on the free plan.</p>
+              <p>There are no payments for this chapter.</p>
             </div>
           )}
         </CardContent>

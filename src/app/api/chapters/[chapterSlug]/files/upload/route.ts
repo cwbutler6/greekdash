@@ -5,6 +5,7 @@ import { uploadFile } from '@/lib/supabase/server/uploadFile';
 import { prisma } from '@/lib/db';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 import { normalizeFolder } from '@/lib/folder-path';
+import { isStorageFull, STORAGE_FULL_ERROR } from '@/lib/supabase/server/chapter-image-files';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -96,9 +97,9 @@ export async function POST(
     console.error('Upload error:', error);
     
     // Handle specific error for storage limit exceeded
-    if (error instanceof Error && error.message.includes('Storage limit exceeded')) {
+    if (isStorageFull(error)) {
       return NextResponse.json(
-        { error: error.message },
+        { error: STORAGE_FULL_ERROR },
         { status: 402 } // 402 Payment Required is appropriate for quota limits
       );
     }

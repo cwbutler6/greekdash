@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireChapterAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { uploadFile } from '@/lib/supabase/server/uploadFile';
-import { chapterImageUrl } from '@/lib/chapter-images';
+import { deleteChapterImageFile, isStorageFull, STORAGE_FULL_ERROR } from '@/lib/supabase/server/chapter-image-files';
+import { chapterImageUrl, LOGO_TYPES, IMAGE_TYPES_ERROR } from '@/lib/chapter-images';
 
 interface RouteParams {
   params: Promise<{ chapterSlug: string }>;
@@ -25,11 +26,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     // Validate file type
-    if (!file.type.startsWith('image/')) {
-      return NextResponse.json(
-        { error: 'File must be an image' },
-        { status: 400 }
-      );
+    if (!LOGO_TYPES.includes(file.type)) {
+      return NextResponse.json({ error: IMAGE_TYPES_ERROR }, { status: 400 });
     }
 
     // Validate file size (5MB max)
@@ -55,17 +53,25 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       folderPath: '/logos',
     });
 
+    const previous = await prisma.chapter.findUnique({
+      where: { id: chapter.id },
+      select: { logoUrl: true },
+    });
     const updatedChapter = await prisma.chapter.update({
       where: { id: chapter.id },
       data: { logoUrl: chapterImageUrl(uploadResult.path) },
       select: { logoUrl: true },
     });
+    await deleteChapterImageFile(chapter.id, previous?.logoUrl ?? null);
 
     return NextResponse.json({
       logoUrl: updatedChapter.logoUrl,
       message: 'Logo uploaded successfully',
     });
   } catch (error) {
+    if (isStorageFull(error)) {
+      return NextResponse.json({ error: STORAGE_FULL_ERROR }, { status: 402 });
+    }
     console.error('Logo upload error:', error);
     return NextResponse.json(
       { error: 'Failed to upload logo' },
@@ -80,11 +86,17 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const { chapterSlug } = await params;
     const { chapter } = await requireChapterAdmin(chapterSlug);
 
+    const previous = await prisma.chapter.findUnique({
+      where: { id: chapter.id },
+      select: { logoUrl: true },
+    });
+
     // Update chapter to remove logo URL
     await prisma.chapter.update({
       where: { id: chapter.id },
       data: { logoUrl: null },
     });
+    await deleteChapterImageFile(chapter.id, previous?.logoUrl ?? null);
 
     return NextResponse.json({
       message: 'Logo removed successfully',

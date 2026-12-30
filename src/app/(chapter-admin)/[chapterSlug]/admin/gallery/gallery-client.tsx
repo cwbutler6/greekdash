@@ -1,6 +1,6 @@
 'use client';
 
-import { chapterImageSrc } from '@/lib/chapter-images';
+import { chapterImageSrc, IMAGE_TYPES, IMAGE_TYPES_ERROR, MAX_PHOTO_SIZE } from '@/lib/chapter-images';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -32,12 +32,13 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
   const [selectedImage, setSelectedImage] = useState<GalleryImage | null>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadCaption, setUploadCaption] = useState('');
+  const [savingCaption, setSavingCaption] = useState(false);
   const [editCaption, setEditCaption] = useState('');
 
   // Fetch gallery images
   const fetchImages = async () => {
     try {
-      const response = await fetch(`/api/chapters/${chapterSlug}/gallery`);
+      const response = await fetch(`/api/chapters/${chapterSlug}/gallery?pageSize=1000`);
       if (response.ok) {
         const data = await response.json();
         setImages(data.images);
@@ -56,10 +57,25 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
     fetchImages();
   }, [chapterSlug]);
 
+  // The file box is empty when the dialog opens again, so forget the file too
+  const closeUploadDialog = () => {
+    setUploadDialogOpen(false);
+    setUploadFile(null);
+    setUploadCaption('');
+  };
+
   // Handle file upload
   const handleUpload = async () => {
     if (!uploadFile) {
       toast.error('Please select a file');
+      return;
+    }
+    if (!IMAGE_TYPES.includes(uploadFile.type)) {
+      toast.error(IMAGE_TYPES_ERROR);
+      return;
+    }
+    if (uploadFile.size > MAX_PHOTO_SIZE) {
+      toast.error('Pictures can be up to 10MB');
       return;
     }
 
@@ -77,9 +93,7 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
       if (response.ok) {
         const newImage = await response.json();
         setImages(prev => [newImage, ...prev]);
-        setUploadDialogOpen(false);
-        setUploadFile(null);
-        setUploadCaption('');
+        closeUploadDialog();
         toast.success('Image uploaded successfully');
       } else {
         const error = await response.json();
@@ -97,6 +111,7 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
   const handleEditCaption = async () => {
     if (!selectedImage) return;
 
+    setSavingCaption(true);
     try {
       const response = await fetch(`/api/chapters/${chapterSlug}/gallery/${selectedImage.id}`, {
         method: 'PUT',
@@ -120,6 +135,8 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
     } catch (error) {
       console.error('Error updating caption:', error);
       toast.error('Failed to update caption');
+    } finally {
+      setSavingCaption(false);
     }
   };
 
@@ -173,9 +190,14 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
       {/* Upload Button */}
       <div className="flex justify-between items-center">
         <div>
-          <Badge variant="secondary">{images.length} images</Badge>
+          <Badge variant="secondary">{images.length} {images.length === 1 ? 'image' : 'images'}</Badge>
         </div>
-        <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
+        <Dialog open={uploadDialogOpen}
+          onOpenChange={(open) => {
+            if (open) setUploadDialogOpen(true);
+            else if (!uploading) closeUploadDialog();
+          }}
+        >
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
@@ -192,7 +214,7 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
                 <Input
                   id="file"
                   type="file"
-                  accept="image/*"
+                  accept={IMAGE_TYPES.join(',')}
                   onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                 />
               </div>
@@ -208,7 +230,8 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
               <div className="flex justify-end space-x-2">
                 <Button
                   variant="outline"
-                  onClick={() => setUploadDialogOpen(false)}
+                  onClick={closeUploadDialog}
+                  disabled={uploading}
                 >
                   Cancel
                 </Button>
@@ -249,11 +272,12 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {images.map((image) => (
-            <Card key={image.id} className="overflow-hidden">
+            <Card key={image.id} className="overflow-hidden pt-0">
               <div className="aspect-square relative">
                 <img
                   src={chapterImageSrc(image.url)}
                   alt={image.caption || 'Gallery image'}
+                  loading="lazy"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute top-2 right-2 flex space-x-1">
@@ -261,6 +285,7 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
                     size="sm"
                     variant="secondary"
                     onClick={() => openEditDialog(image)}
+                    aria-label="Edit caption"
                   >
                     <Edit className="h-3 w-3" />
                   </Button>
@@ -268,13 +293,14 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
                     size="sm"
                     variant="destructive"
                     onClick={() => handleDelete(image.id)}
+                    aria-label="Delete image"
                   >
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
               </div>
               <CardContent className="p-4">
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground break-words">
                   {image.caption || 'No caption'}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -309,7 +335,7 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
               >
                 Cancel
               </Button>
-              <Button onClick={handleEditCaption}>
+              <Button onClick={handleEditCaption} disabled={savingCaption}>
                 <Edit className="h-4 w-4 mr-2" />
                 Update Caption
               </Button>

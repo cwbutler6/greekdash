@@ -81,6 +81,15 @@ export async function DELETE(
       where: { id: fileId },
     });
     
+    // A logo or gallery photo is one of these files too. Don't leave a broken picture behind.
+    await prisma.galleryImage.deleteMany({
+      where: { chapterId: chapter.id, url: { contains: file.path } },
+    });
+    await prisma.chapter.updateMany({
+      where: { id: chapter.id, logoUrl: { contains: file.path } },
+      data: { logoUrl: null },
+    });
+
     // Create audit log entry
     await prisma.auditLog.create({
       data: {

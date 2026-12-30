@@ -29,12 +29,22 @@ import { Paintbrush, RefreshCw, Copy } from 'lucide-react';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { LogoUpload } from '@/components/ui/logo-upload';
 import { ColorPicker } from '@/components/ui/color-picker';
+import { chapterNameSchema } from '@/lib/validations/chapter';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 // Define the form schema
 const formSchema = z.object({
-  name: z.string().min(2, {
-    message: "Chapter name must be at least 2 characters.",
-  }),
+  name: chapterNameSchema,
   primaryColor: z.string().regex(/^#([0-9A-F]{6})$/i, {
     message: "Please enter a valid hex color code (e.g. #123ABC)",
   }),
@@ -92,7 +102,7 @@ async function updateChapterSettings(formData: FormData) {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.message || 'Failed to update settings');
+      throw new Error(error.error || 'Failed to update settings');
     }
 
     return await response.json();
@@ -114,7 +124,7 @@ async function regenerateJoinCode(formData: FormData) {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.message || 'Failed to regenerate join code');
+      throw new Error(error.error || 'Failed to regenerate join code');
     }
 
     return await response.json();
@@ -129,6 +139,7 @@ async function regenerateJoinCode(formData: FormData) {
 export default function SettingsClient({ chapterSlug }: { chapterSlug: string }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
+  const [isRegenerating, setIsRegenerating] = useState(false);
   const [chapter, setChapter] = useState<ChapterSettings | null>(null);
   
   // Initialize the form with empty values
@@ -206,7 +217,7 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
       toast.success('Chapter settings updated');
       router.refresh();
     } catch (error) {
-      toast.error('Failed to update settings');
+      toast.error(error instanceof Error ? error.message : 'Failed to update settings');
       console.error(error);
     } finally {
       setIsLoading(false);
@@ -218,7 +229,7 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
     if (!chapter) return;
     
     try {
-      setIsLoading(true);
+      setIsRegenerating(true);
       
       const formData = new FormData();
       formData.append('chapterSlug', chapterSlug);
@@ -233,7 +244,7 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
       toast.error('Failed to regenerate join code');
       console.error(error);
     } finally {
-      setIsLoading(false);
+      setIsRegenerating(false);
     }
   };
 
@@ -347,7 +358,7 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
                 control={form.control}
                 name="publicInfo"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="grid-cols-1">
                     <FormLabel>Public Information</FormLabel>
                     <FormControl>
                       <RichTextEditor
@@ -394,29 +405,32 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="p-4 bg-slate-50 rounded-md font-mono text-center text-xl">
+          <div className="p-4 bg-slate-50 rounded-md font-mono text-center text-xl break-all">
             {chapter?.joinCode || 'Loading...'}
           </div>
         </CardContent>
         <CardFooter className="flex flex-wrap justify-end gap-2">
           <CopyJoinLink chapterSlug={chapterSlug} joinCode={chapter?.joinCode} />
-          <Button
-            variant="outline"
-            onClick={handleRegenerateJoinCode}
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <>
-                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                Regenerating...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Regenerate Join Code
-              </>
-            )}
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" disabled={isRegenerating || !chapter}>
+                <RefreshCw className={`mr-2 h-4 w-4 ${isRegenerating ? 'animate-spin' : ''}`} />
+                {isRegenerating ? 'Regenerating...' : 'Regenerate Join Code'}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Make a new join code?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  The current code stops working right away. Anyone you already gave it to will need the new one.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleRegenerateJoinCode}>Make new code</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </CardFooter>
       </Card>
     </div>

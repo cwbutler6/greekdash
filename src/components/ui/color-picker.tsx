@@ -42,10 +42,8 @@ const ColorPicker = React.forwardRef<HTMLButtonElement, ColorPickerProps>(
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const newValue = e.target.value;
-      if (/^#[0-9A-F]{6}$/i.test(newValue) || newValue === '') {
-        setInternalValue(newValue);
-        onChange(newValue);
-      }
+      setInternalValue(newValue);
+      if (/^#[0-9A-F]{6}$/i.test(newValue)) onChange(newValue);
     };
 
     const handleInputBlur = () => {
@@ -61,6 +59,7 @@ const ColorPicker = React.forwardRef<HTMLButtonElement, ColorPickerProps>(
         <PopoverTrigger asChild>
           <Button
             ref={ref}
+            type="button"
             variant="outline"
             className={cn(
               'w-full justify-start text-left font-normal',
@@ -89,6 +88,7 @@ const ColorPicker = React.forwardRef<HTMLButtonElement, ColorPickerProps>(
               onChange={handleInputChange}
               onBlur={handleInputBlur}
               placeholder="#000000"
+              aria-label="Color code"
               className="font-mono text-sm"
               maxLength={7}
             />
