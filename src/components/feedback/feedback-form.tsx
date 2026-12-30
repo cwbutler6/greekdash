@@ -28,12 +28,16 @@ import {
 } from "@/components/ui/select"
 
 const feedbackFormSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters" }),
+  name: z.string().trim().min(2, { message: "Name must be at least 2 characters" }),
   email: z.string().email({ message: "Please enter a valid email address" }),
   type: z.enum(["feedback", "bug", "feature", "support"], {
     required_error: "Please select a feedback type",
   }),
-  message: z.string().min(10, { message: "Message must be at least 10 characters" }),
+  message: z
+    .string()
+    .trim()
+    .min(10, { message: "Message must be at least 10 characters" })
+    .max(5000, { message: "Message cannot exceed 5000 characters" }),
 })
 
 type FeedbackFormValues = z.infer<typeof feedbackFormSchema>

@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { MembershipRole } from '@/generated/prisma';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
+import { deleteChapterImageFile } from "@/lib/supabase/server/chapter-image-files";
 
 /**
  * PUT handler for updating gallery images
@@ -140,6 +141,7 @@ export async function DELETE(
     await prisma.galleryImage.delete({
       where: { id: imageId },
     });
+    await deleteChapterImageFile(chapter.id, existingImage.url);
     
     return NextResponse.json({ message: 'Gallery image deleted successfully' });
   } catch (error) {

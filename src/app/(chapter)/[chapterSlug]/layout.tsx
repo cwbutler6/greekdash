@@ -61,18 +61,18 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
             {/* Desktop Navigation */}
             <PortalNav links={navigationLinks} />
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-4">
             {/* Mobile Navigation Toggle */}
             <MobileNavigation 
               chapterSlug={chapterSlug}
               navigationLinks={navigationLinks}
               isAdmin={isAdmin}
               primaryColor={colors.primary}
-              secondaryColor={colors.secondary}
+              backgroundColor={colors.background}
             />
             <Link 
               href={`/${chapterSlug}`} 
-              className="hidden md:block text-sm font-semibold px-3 py-1.5 rounded-bl-[8px]"
+              className="hidden shrink-0 whitespace-nowrap lg:block text-sm font-semibold px-3 py-1.5 rounded-bl-[8px]"
               style={{
                 backgroundColor: colors.secondary,
                 color: colors.secondaryText
@@ -82,7 +82,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
             {isAdmin && (
               <Link 
                 href={`/${chapterSlug}/admin`} 
-                className="hidden md:block text-sm font-semibold px-3 py-1.5 rounded-bl-[8px]"
+                className="hidden shrink-0 whitespace-nowrap lg:block text-sm font-semibold px-3 py-1.5 rounded-bl-[8px]"
                 style={{
                   backgroundColor: colors.secondary,
                   color: colors.secondaryText
@@ -90,7 +90,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
                 Admin Dashboard
               </Link>
             )}
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <UserMenu 
                 chapterSlug={chapterSlug}
                 primaryColor={colors.primary}
@@ -102,7 +102,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 pb-24 md:p-6" style={{ backgroundColor: colors.secondary }}>
+      <main className="flex-1 p-4 pb-24 md:p-6 md:pb-24" style={{ backgroundColor: colors.background }}>
         <div className="max-w-7xl mx-auto">
           {children}
         </div>

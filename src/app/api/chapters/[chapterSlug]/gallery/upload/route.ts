@@ -5,7 +5,8 @@ import { prisma } from '@/lib/db';
 import { MembershipRole } from '@/generated/prisma';
 import { uploadFile } from '@/lib/supabase/server/uploadFile';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
-import { chapterImageUrl } from "@/lib/chapter-images";
+import { isStorageFull, STORAGE_FULL_ERROR } from '@/lib/supabase/server/chapter-image-files';
+import { chapterImageUrl, IMAGE_TYPES, IMAGE_TYPES_ERROR, MAX_PHOTO_SIZE } from "@/lib/chapter-images";
 
 /**
  * POST handler for uploading gallery images
@@ -59,11 +60,11 @@ export async function POST(
     }
     
     // Validate file type (images only)
-    if (!file.type.startsWith('image/')) {
-      return NextResponse.json(
-        { error: 'Only image files are allowed' },
-        { status: 400 }
-      );
+    if (!IMAGE_TYPES.includes(file.type)) {
+      return NextResponse.json({ error: IMAGE_TYPES_ERROR }, { status: 400 });
+    }
+    if (file.size > MAX_PHOTO_SIZE) {
+      return NextResponse.json({ error: 'Pictures can be up to 10MB' }, { status: 400 });
     }
     
     // Upload file using existing upload utility
@@ -74,7 +75,7 @@ export async function POST(
       fileSize: file.size,
       chapterId: chapter.id,
       uploaderId: session.user.id,
-      folderPath: '/gallery/',
+      folderPath: '/gallery',
     });
     
     if (!uploadResult.id) {
@@ -95,9 +96,12 @@ export async function POST(
     
     return NextResponse.json(galleryImage, { status: 201 });
   } catch (error) {
+    if (isStorageFull(error)) {
+      return NextResponse.json({ error: STORAGE_FULL_ERROR }, { status: 402 });
+    }
     console.error('Error uploading gallery image:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to upload image' },
       { status: 500 }
     );
   }

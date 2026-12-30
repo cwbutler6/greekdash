@@ -8,7 +8,7 @@ import { isActiveLink } from '@/lib/active-link';
 export function PortalNav({ links }: { links: { href: string; label: string }[] }) {
   const pathname = usePathname();
   return (
-    <nav className="hidden md:flex space-x-6">
+    <nav className="hidden lg:flex space-x-6">
       {links.map(({ href, label }) => {
         const active = isActiveLink(pathname, href, links[0].href);
         return (

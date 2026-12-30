@@ -98,7 +98,7 @@ export function RecentTransactions({ chapterSlug, limit = 5 }: RecentTransaction
         ) : (
           <div className="space-y-4">
             {transactions?.map((transaction: Transaction) => (
-              <div key={transaction.id} className="flex items-center justify-between">
+              <div key={transaction.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex items-center gap-3">
                   <div className="rounded-full p-2 bg-muted">
                     {transactionTypeIcons[transaction.type as TransactionType]}
@@ -115,7 +115,7 @@ export function RecentTransactions({ chapterSlug, limit = 5 }: RecentTransaction
                     {formatCurrency(transaction.amount)}
                   </div>
                   <Badge variant="outline" className={transactionTypeColors[transaction.type as TransactionType]}>
-                    {transaction.type.replace('_', ' ')}
+                    <span className="capitalize">{transaction.type.replaceAll('_', ' ').toLowerCase()}</span>
                   </Badge>
                 </div>
               </div>

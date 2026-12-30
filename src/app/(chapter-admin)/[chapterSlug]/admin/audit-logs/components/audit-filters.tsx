@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -33,19 +33,28 @@ const filterSchema = z.object({
 
 type FilterValues = z.infer<typeof filterSchema>;
 
+function parseDate(value: string | null) {
+  const date = value ? new Date(value) : undefined;
+  return date && !isNaN(date.getTime()) ? date : undefined;
+}
+
 export function AuditFilters({ chapterSlug }: AuditFiltersProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isOpen, setIsOpen] = useState(false);
   
   const form = useForm<FilterValues>({
     resolver: zodResolver(filterSchema),
-    defaultValues: {
-      action: 'all',
-      fromDate: undefined,
-      toDate: undefined,
+    // Shows the filters already in the address, also after a reload
+    values: {
+      action: searchParams.get('action') || 'all',
+      fromDate: parseDate(searchParams.get('from')),
+      toDate: parseDate(searchParams.get('to')),
     },
   });
   
+  const hasFilters = ['action', 'from', 'to'].some((key) => searchParams.has(key));
+
   function onSubmit(values: FilterValues) {
     const queryParams = new URLSearchParams();
     
@@ -74,9 +83,9 @@ export function AuditFilters({ chapterSlug }: AuditFiltersProps) {
     <div className="flex items-center justify-between">
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
-          <Button variant="outline">Filter Logs</Button>
+          <Button variant="outline">{hasFilters ? 'Filter Logs (on)' : 'Filter Logs'}</Button>
         </PopoverTrigger>
-        <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] p-4">
+        <PopoverContent align="start" className="w-96 max-w-[calc(100vw-2rem)] p-4">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField

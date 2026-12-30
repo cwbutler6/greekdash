@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
       console.warn(`Form submitted too quickly from IP: ${clientIP}`);
       
       return NextResponse.json(
-        { error: 'Please take your time filling out the form.' },
+        { error: 'That was very quick, so we need to check you are not a robot. Wait a few seconds, then send it again.' },
         { status: 400 }
       );
     }
@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
     
     if (existingMessage) {
       return NextResponse.json(
-        { error: 'You have already submitted a message recently. Please wait before submitting again.' },
+        { error: 'You already sent this chapter a message in the last hour. Please wait before sending another.' },
         { status: 429 }
       );
     }

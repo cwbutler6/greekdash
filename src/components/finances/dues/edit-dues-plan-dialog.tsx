@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -89,6 +90,20 @@ export function EditDuesPlanDialog({
     },
   });
 
+  // The dialog stays mounted, so load the chosen plan each time it opens
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        name: plan.name,
+        description: plan.description || '',
+        amount: plan.amount,
+        frequency: plan.frequency,
+        isActive: plan.isActive,
+        applyToNewMembers: plan.applyToNewMembers,
+      });
+    }
+  }, [plan, open, form]);
+
   // Update dues plan mutation
   const updateDuesPlanMutation = useMutation({
     mutationFn: async (values: DuesPlanFormValues) => {
@@ -117,8 +132,8 @@ export function EditDuesPlanDialog({
     },
   });
 
-  function onSubmit(data: DuesPlanFormValues) {
-    updateDuesPlanMutation.mutate(data);
+  async function onSubmit(data: DuesPlanFormValues) {
+    await updateDuesPlanMutation.mutateAsync(data).catch(() => {});
   }
 
   return (
@@ -186,7 +201,7 @@ export function EditDuesPlanDialog({
                     <FormLabel>Frequency</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -249,9 +264,9 @@ export function EditDuesPlanDialog({
             <DialogFooter>
               <Button
                 type="submit"
-                disabled={updateDuesPlanMutation.isPending}
+                disabled={form.formState.isSubmitting}
               >
-                {updateDuesPlanMutation.isPending
+                {form.formState.isSubmitting
                   ? 'Saving...'
                   : 'Save Changes'}
               </Button>

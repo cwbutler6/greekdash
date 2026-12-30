@@ -29,6 +29,7 @@ vi.mock("@/lib/db", () => ({ prisma: db }));
 vi.mock("@/lib/services/finance-service", () => ({ financeService: service }));
 
 import middleware from "@/middleware";
+import { logAuditEntry } from "@/lib/audit";
 import { roleChangeProblem } from "@/lib/chapter-access";
 import { GET as getDues } from "@/app/api/chapters/[chapterSlug]/finance/dues/route";
 import { GET as getExpenses } from "@/app/api/chapters/[chapterSlug]/finance/expenses/route";
@@ -148,6 +149,16 @@ describe("changing roles", () => {
     expect(db.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       db.membership.findFirst.mock.invocationCallOrder[0],
     );
+  });
+
+  it("logs the role the member had when this change ran", async () => {
+    requireAccess.mockResolvedValue({ membership: { id: "m", role: "OWNER" } });
+    db.membership.findUnique.mockResolvedValue({ id: "n", role: "MEMBER", chapterId: "c", chapter: { slug: "abc" } });
+    db.membership.findFirst.mockResolvedValue({ role: "OWNER" });
+    db.membership.findFirstOrThrow.mockResolvedValue({ role: "ADMIN" });
+    db.membership.count.mockResolvedValue(1);
+    expect((await sendRole("n", "OWNER")).status).toBe(200);
+    expect(vi.mocked(logAuditEntry).mock.calls[0][0].metadata).toMatchObject({ from: "ADMIN", to: "OWNER" });
   });
 
   it("won't deactivate an owner, but can bring one back", async () => {

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { formatBytes } from '@/lib/utils/formatters';
 import { useQueryClient } from '@tanstack/react-query';
 
 interface FileUploadButtonProps {
@@ -56,6 +57,10 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
     e.stopPropagation();
     setDragActive(false);
     
+    if (e.dataTransfer.files.length > 1) {
+      toast.error('Please add one file at a time');
+      return;
+    }
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
       if (validateFile(file)) {
@@ -117,7 +122,9 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
           queryClient.invalidateQueries({ queryKey: ['admin-files', chapterSlug] });
           router.refresh(); // Updates the storage used
         } else {
-          try {
+          if (xhr.status === 413) {
+            setError('This file is too big to upload. Try a smaller one.');
+          } else try {
             const errorResponse = JSON.parse(xhr.responseText);
             setError(errorResponse.error || 'Upload failed');
           } catch {
@@ -152,12 +159,20 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
       <div
         className={`border-2 border-dashed rounded-md p-4 text-center transition-colors cursor-pointer
           ${dragActive ? 'border-primary bg-primary/5' : 'border-gray-300 hover:border-primary/50 dark:border-gray-700'}
-          ${className}`}
+          ${className ?? ''}`}
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
         onDragOver={handleDrag}
         onDrop={handleDrop}
         onClick={handleSelectFile}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleSelectFile();
+          }
+        }}
       >
         <input
           ref={fileInputRef}
@@ -176,10 +191,10 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
         </div>
       </div>
 
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+      <Dialog open={showDialog} onOpenChange={(open) => !open && !isUploading && cancelUpload()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Upload File{folder !== '/' && ` to ${folder.slice(1)}`}</DialogTitle>
+            <DialogTitle className="px-6 break-words sm:pl-0">Upload File{folder !== '/' && ` to ${folder.slice(1)}`}</DialogTitle>
           </DialogHeader>
           
           {error && (
@@ -201,6 +216,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
                     variant="ghost"
                     size="sm"
                     onClick={cancelUpload}
+                    aria-label="Remove file"
                     className="h-8 w-8 p-0"
                   >
                     <X className="h-4 w-4" />
@@ -209,7 +225,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
               </div>
               
               <div className="text-xs text-muted-foreground mb-2">
-                {(selectedFile.size / 1024).toFixed(1)} KB
+                {formatBytes(selectedFile.size)}
               </div>
               
               {isUploading && (

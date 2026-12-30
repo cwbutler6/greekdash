@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
+import { PROFILE_IMAGE_TYPES } from '@/lib/validations/profile';
 import { uploadProfileImage, removeProfileImage } from '@/lib/supabase/server/uploadProfileImage';
 
 export const config = {
@@ -43,11 +44,6 @@ export async function POST(
     }
 
     const membership = user.memberships[0];
-    const profile = user.profiles[0];
-
-    if (!profile) {
-      return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
-    }
 
     // Parse the form data
     const formData = await request.formData();
@@ -56,6 +52,20 @@ export async function POST(
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
+
+    if (!PROFILE_IMAGE_TYPES.includes(file.type)) {
+      return NextResponse.json({ error: 'Please choose a JPG, PNG, WebP or GIF picture' }, { status: 400 });
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return NextResponse.json({ error: 'Image must be less than 5MB' }, { status: 400 });
+    }
+
+    // A member has no profile until they save one
+    const profile =
+      user.profiles[0] ??
+      (await prisma.profile.create({
+        data: { membershipId: membership.id, userId: user.id, chapterId: membership.chapterId },
+      }));
 
     // Convert file to buffer
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -69,13 +79,11 @@ export async function POST(
       fileBuffer: buffer,
     });
     
-    // If upload failed but we still want to continue
     if (!updatedProfile) {
-      return NextResponse.json({ 
-        success: true,
-        warning: 'Profile image could not be uploaded, but profile was updated. The system will try again later.',
-        profileImage: profile.profileImage // Return existing image URL if available
-      });
+      return NextResponse.json(
+        { error: 'The picture could not be saved. Please try again in a few minutes.' },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({ 
@@ -110,7 +118,7 @@ export async function DELETE(
       where: { email: session.user.email },
       include: {
         profiles: {
-          where: { chapter: { slug: chapterSlug } },
+          where: { chapter: { slug: chapterSlug }, membership: { isActive: true } },
         },
       },
     });

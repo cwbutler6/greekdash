@@ -102,6 +102,13 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
   const activeMembers = members.filter(m => m.isActive);
   const inactiveMembers = members.filter(m => !m.isActive);
 
+  const roleNames: Record<MembershipRole, string> = {
+    OWNER: 'Owner',
+    ADMIN: 'Admin',
+    MEMBER: 'Member',
+    PENDING_MEMBER: 'Pending',
+  };
+
   // Helper functions
   const getInitials = (name: string) => {
     return name
@@ -205,7 +212,7 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>New Role</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select role" />
@@ -225,9 +232,10 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                     type="button" 
                     variant="outline" 
                     onClick={() => toggleSelectAll('role', activeMembers)}
+                    disabled={activeMembers.length === 0}
                     className="w-full"
                   >
-                    {roleForm.watch('memberIds').length === activeMembers.length ? 'Deselect All' : 'Select All'}
+                    {activeMembers.length > 0 && roleForm.watch('memberIds').length === activeMembers.length ? 'Deselect All' : 'Select All'}
                   </Button>
                 </div>
               </div>
@@ -250,6 +258,7 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                                 <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 hover:bg-accent rounded-md">
                                   <FormControl>
                                     <Checkbox
+                                      id={`role-${member.id}`}
                                       checked={field.value?.includes(member.id)}
                                       onCheckedChange={(checked) => {
                                         return checked
@@ -260,17 +269,17 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                                       }}
                                     />
                                   </FormControl>
-                                  <div className="flex items-center space-x-2 flex-1">
+                                  <label htmlFor={`role-${member.id}`} className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-2">
                                     <Avatar className="h-8 w-8">
                                       <AvatarImage src={member.user.image || ''} alt={member.user.name || 'User'} />
                                       <AvatarFallback>{getInitials(member.user.name || 'U')}</AvatarFallback>
                                     </Avatar>
-                                    <div className="flex-1">
+                                    <div className="min-w-32 flex-1 [overflow-wrap:anywhere]">
                                       <div className="font-medium">{member.user.name}</div>
                                       <div className="text-sm text-muted-foreground">{member.user.email}</div>
                                     </div>
-                                    <Badge variant="outline">{member.role}</Badge>
-                                  </div>
+                                    <Badge variant="outline">{roleNames[member.role]}</Badge>
+                                  </label>
                                 </FormItem>
                               )}
                             />
@@ -323,7 +332,14 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Action</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          // The other action lists other people
+                          statusForm.setValue('memberIds', []);
+                        }}
+                        value={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select action" />
@@ -356,11 +372,12 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                       const targetMembers = statusForm.watch('action') === 'deactivate' ? activeMembers : inactiveMembers;
                       toggleSelectAll('status', targetMembers);
                     }}
+                    disabled={(statusForm.watch('action') === 'deactivate' ? activeMembers : inactiveMembers).length === 0}
                     className="w-full"
                   >
                     {(() => {
                       const targetMembers = statusForm.watch('action') === 'deactivate' ? activeMembers : inactiveMembers;
-                      return statusForm.watch('memberIds').length === targetMembers.length ? 'Deselect All' : 'Select All';
+                      return targetMembers.length > 0 && statusForm.watch('memberIds').length === targetMembers.length ? 'Deselect All' : 'Select All';
                     })()}
                   </Button>
                 </div>
@@ -388,6 +405,7 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                                   <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-2 hover:bg-accent rounded-md">
                                     <FormControl>
                                       <Checkbox
+                                        id={`status-${member.id}`}
                                         checked={field.value?.includes(member.id)}
                                         onCheckedChange={(checked) => {
                                           return checked
@@ -398,12 +416,12 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                                         }}
                                       />
                                     </FormControl>
-                                    <div className="flex items-center space-x-2 flex-1">
+                                    <label htmlFor={`status-${member.id}`} className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-2">
                                       <Avatar className="h-8 w-8">
                                         <AvatarImage src={member.user.image || ''} alt={member.user.name || 'User'} />
                                         <AvatarFallback>{getInitials(member.user.name || 'U')}</AvatarFallback>
                                       </Avatar>
-                                      <div className="flex-1">
+                                      <div className="min-w-32 flex-1 [overflow-wrap:anywhere]">
                                         <div className="font-medium">{member.user.name}</div>
                                         <div className="text-sm text-muted-foreground">{member.user.email}</div>
                                       </div>
@@ -411,9 +429,9 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                                         <Badge variant={member.isActive ? "default" : "secondary"}>
                                           {member.isActive ? 'Active' : 'Inactive'}
                                         </Badge>
-                                        <Badge variant="outline">{member.role}</Badge>
+                                        <Badge variant="outline">{roleNames[member.role]}</Badge>
                                       </div>
-                                    </div>
+                                    </label>
                                   </FormItem>
                                 )}
                               />
@@ -452,8 +470,7 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm Bulk Role Update</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to update the role of {pendingOperation?.data?.memberIds?.length || 0} member(s) to {pendingOperation?.type === 'role' ? (pendingOperation.data as BulkRoleFormValues).role : ''}?
-              This action cannot be undone.
+              Are you sure you want to update the role of {pendingOperation?.data?.memberIds?.length || 0} member(s) to {pendingOperation?.type === 'role' ? roleNames[(pendingOperation.data as BulkRoleFormValues).role] : ''}?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

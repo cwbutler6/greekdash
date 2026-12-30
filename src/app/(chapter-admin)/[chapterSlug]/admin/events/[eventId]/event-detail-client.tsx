@@ -54,6 +54,7 @@ import {
 } from 'lucide-react';
 import { EventStatus } from '@/generated/prisma';
 import { apiRequest } from '@/lib/api-client';
+import { toCsv } from '@/lib/utils/csv';
 import { currentEventStatus, eventStatusColors, eventStatusLabels } from '@/lib/event-status';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -131,6 +132,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
   const [rsvps, setRsvps] = useState<EventRSVP[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isSavingStatus, setIsSavingStatus] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [activeTab, setActiveTab] = useState('details');
 
@@ -149,7 +151,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
         setEvent(data.event);
 
         // Fetch RSVPs for this event
-        const rsvpResponse = await fetch(`/api/chapters/${chapterSlug}/events/${eventId}/rsvp`);
+        const rsvpResponse = await fetch(`/api/chapters/${chapterSlug}/events/${eventId}/rsvp?limit=1000`);
         
         if (!rsvpResponse.ok) {
           throw new Error('Failed to fetch event RSVPs');
@@ -175,6 +177,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
 
   // Canceling keeps the event and its RSVPs, so members can see that it is off
   const setCanceled = async (canceled: boolean) => {
+    setIsSavingStatus(true);
     try {
       const { event: updated } = await apiRequest(`/api/chapters/${chapterSlug}/events/${eventId}`, {
         method: 'PATCH',
@@ -184,6 +187,8 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
       toast.success(canceled ? 'Event canceled. Members are not emailed about it.' : 'Event is back on');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update the event');
+    } finally {
+      setIsSavingStatus(false);
     }
   };
 
@@ -216,21 +221,15 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
       setIsExporting(true);
       
       // Convert RSVPs to CSV
-      const headers = ['Name', 'Email', 'Status', 'Response Date'];
-      const csvRows = [
-        headers.join(','),
-        ...rsvps.map((rsvp) => {
-          const row = [
-            rsvp.user.name?.replace(/,/g, ' ') || 'Unknown',
-            rsvp.user.email.replace(/,/g, ' '),
-            rsvpStatusLabelMap[rsvp.status],
-            format(new Date(rsvp.createdAt), 'yyyy-MM-dd HH:mm:ss')
-          ];
-          return row.join(',');
-        })
-      ];
-      
-      const csvContent = csvRows.join('\n');
+      const csvContent = toCsv([
+        ['Name', 'Email', 'Status', 'Response Date'],
+        ...rsvps.map((rsvp) => [
+          rsvp.user.name || 'Unknown',
+          rsvp.user.email,
+          rsvpStatusLabelMap[rsvp.status],
+          format(new Date(rsvp.updatedAt), 'yyyy-MM-dd HH:mm:ss'),
+        ]),
+      ]);
       
       // Create a Blob from the CSV data
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
@@ -323,24 +322,24 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{event.title}</h1>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight break-words">{event.title}</h1>
           <p className="text-muted-foreground">
             Created {format(new Date(event.createdAt), 'MMM d, yyyy')} by {event.createdBy.name || 'Unknown'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex shrink-0 flex-wrap gap-3">
           <Button onClick={handleEditEvent} variant="outline" size="sm">
             <Edit className="mr-2 h-4 w-4" /> Edit
           </Button>
           {status !== 'COMPLETED' && (
-            <Button onClick={() => setCanceled(status !== 'CANCELED')} variant="outline" size="sm">
+            <Button onClick={() => setCanceled(status !== 'CANCELED')} disabled={isSavingStatus} variant="outline" size="sm">
               <XCircle className="mr-2 h-4 w-4" /> {status === 'CANCELED' ? 'Undo cancel' : 'Cancel event'}
             </Button>
           )}
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm">
+              <Button variant="destructive" size="sm" disabled={isDeleting}>
                 <Trash2 className="mr-2 h-4 w-4" /> Delete
               </Button>
             </AlertDialogTrigger>
@@ -356,7 +355,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction 
                   onClick={handleDeleteEvent}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  className="bg-destructive text-white hover:bg-destructive/90"
                   disabled={isDeleting}
                 >
                   {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -396,7 +395,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
         
         <TabsContent value="details" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="md:col-span-2">
+            <div className="min-w-0 md:col-span-2">
               <Card>
                 <CardHeader>
                   <CardTitle>Event Details</CardTitle>
@@ -404,13 +403,13 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
                 <CardContent className="space-y-4">
                   <div className="space-y-1">
                     <h3 className="text-sm font-medium text-muted-foreground">Description</h3>
-                    <p className="whitespace-pre-line">{event.description}</p>
+                    <p className="whitespace-pre-line break-words">{event.description || 'No description'}</p>
                   </div>
                 </CardContent>
               </Card>
             </div>
             
-            <div>
+            <div className="min-w-0">
               <Card>
                 <CardHeader>
                   <CardTitle>Date & Location</CardTitle>
@@ -432,8 +431,8 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
                   </div>
                   
                   <div className="flex items-start space-x-2">
-                    <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
-                    <div>
+                    <MapPin className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
+                    <div className="min-w-0 break-words">
                       <p>{event.location}</p>
                     </div>
                   </div>
@@ -518,7 +517,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
                           </Badge>
                         </TableCell>
                         <TableCell data-label="Response Date">
-                          {format(new Date(rsvp.createdAt), 'MMM d, yyyy • h:mm a')}
+                          {format(new Date(rsvp.updatedAt), 'MMM d, yyyy • h:mm a')}
                         </TableCell>
                       </TableRow>
                     );

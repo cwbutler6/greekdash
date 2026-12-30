@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -32,6 +32,8 @@ const socialChapterSchema = z.object({
     .transform(val => val.toLowerCase()),
 });
 
+const isValidSlug = (slug: string) => socialChapterSchema.shape.chapterSlug.safeParse(slug).success;
+
 type SocialChapterFormValues = z.infer<typeof socialChapterSchema>;
 
 export function SocialChapterForm() {
@@ -40,6 +42,7 @@ export function SocialChapterForm() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
+  const latestSlug = useRef('');
 
   // Form for creating a new chapter (for social login users)
   const { 
@@ -61,10 +64,13 @@ export function SocialChapterForm() {
 
   // Function to check slug availability
   const checkSlugAvailability = async (slug: string): Promise<void> => {
+    setSlugAvailable(null);
+    latestSlug.current = slug;
+    if (!isValidSlug(slug)) return; // The form says what is wrong with it
     try {
       const response = await fetch(`/api/chapters/check-slug?slug=${encodeURIComponent(slug)}`);
       const data = await response.json() as SlugAvailabilityResponse;
-      setSlugAvailable(data.available);
+      if (latestSlug.current === slug) setSlugAvailable(data.available);
     } catch (error: unknown) {
       logger.error('Failed to check slug availability', error instanceof Error ? error : undefined);
       setSlugAvailable(null);
@@ -135,8 +141,7 @@ export function SocialChapterForm() {
                   if (!dirtyFields.chapterSlug) {
                     const slug = suggestChapterSlug(event.target.value);
                     setValue('chapterSlug', slug);
-                    setSlugAvailable(null);
-                    if (slug.length >= 3) checkSlugAvailability(slug);
+                    checkSlugAvailability(slug);
                   }
                 },
               })}
@@ -158,9 +163,7 @@ export function SocialChapterForm() {
                 {...register('chapterSlug')}
                 onChange={(e) => {
                   register('chapterSlug').onChange(e);
-                  if (e.target.value.length >= 3) {
-                    checkSlugAvailability(e.target.value);
-                  }
+                  checkSlugAvailability(e.target.value);
                 }}
               />
             </div>
@@ -169,7 +172,7 @@ export function SocialChapterForm() {
             )}
             
             {/* Slug availability indicator */}
-            {chapterSlug && chapterSlug.length >= 3 && (
+            {isValidSlug(chapterSlug) && (
               <div className="flex items-center space-x-2">
                 {slugAvailable === true && (
                   <>

@@ -45,7 +45,7 @@ export async function GET(request: Request) {
     
     if (!resetToken) {
       return NextResponse.json(
-        { message: "Invalid or expired token" },
+        { message: "This link has expired or was already used." },
         { status: 400 }
       );
     }

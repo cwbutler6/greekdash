@@ -9,6 +9,17 @@ import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, AlertTriangle, CheckCircle, XCircle, UserPlus } from "lucide-react";
 
@@ -59,9 +70,6 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
 
   // Fetch pending membership requests
   const fetchPendingRequests = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    
     try {
       const response = await fetch(`/api/chapters/${chapterSlug}/admin/pending`);
       
@@ -111,7 +119,8 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
       }
       
       setSuccess("Membership request approved successfully");
-      fetchPendingRequests();
+      await fetchPendingRequests();
+      router.refresh(); // Updates the count in the menu
     } catch (err: unknown) {
       console.error("Error approving membership:", err);
       setError(
@@ -142,7 +151,8 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
       }
       
       setSuccess("Membership request rejected successfully");
-      fetchPendingRequests();
+      await fetchPendingRequests();
+      router.refresh();
     } catch (err: unknown) {
       console.error("Error rejecting membership:", err);
       setError(
@@ -158,6 +168,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
   // Handle manual refresh
   const handleRefresh = () => {
     setRefreshing(true);
+    setError(null);
     fetchPendingRequests();
   };
 
@@ -234,20 +245,38 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
                           )}
                           Approve
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => rejectMember(member.id)}
-                          disabled={selectedMemberId === member.id}
-                          title="Reject member"
-                        >
-                          {selectedMemberId === member.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <XCircle className="h-4 w-4 mr-1" />
-                          )}
-                          Reject
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={selectedMemberId === member.id}
+                              title="Reject member"
+                            >
+                              {selectedMemberId === member.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <XCircle className="h-4 w-4 mr-1" />
+                              )}
+                              Reject
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Reject this request?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                {member.user.name || member.user.email} won&apos;t be able to use the chapter&apos;s
+                                pages. They can ask to join again.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => rejectMember(member.id)}>
+                                Reject
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </TableCell>
                   </TableRow>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
@@ -82,13 +82,19 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
     }
   });
   
+  // Another folder, or the last file on the last page deleted
+  useEffect(() => setCurrentPage(1), [currentFolder]);
+  const totalPages = data?.pagination?.totalPages;
+  useEffect(() => {
+    if (totalPages !== undefined && currentPage > Math.max(totalPages, 1)) setCurrentPage(Math.max(totalPages, 1));
+  }, [totalPages, currentPage]);
+
   // Build breadcrumb segments from current path
   const pathSegments = currentFolder.split('/').filter(Boolean);
   
   // Handle folder navigation
   const navigateToFolder = (folderPath: string) => {
     setCurrentFolder(folderPath);
-    setCurrentPage(1); // Reset to first page when changing folders
   };
   
   // Navigate to parent folder
@@ -268,7 +274,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
         <div className="mb-4 rounded-md bg-muted/15 px-4 py-3 text-sm text-muted-foreground">
           <div className="flex items-center space-x-2">
             <p>
-              {currentFolder === '/' ? 'No files have been uploaded to this chapter yet.' : 'This folder is empty.'}
+              {filterUploader ? 'No files from this person here.' : currentFolder === '/' ? 'No files have been uploaded to this chapter yet.' : 'This folder is empty.'}
             </p>
           </div>
         </div>
@@ -281,7 +287,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
             <Breadcrumb className="overflow-hidden">
               <BreadcrumbList>
                 <BreadcrumbItem>
-                  <BreadcrumbLink onClick={() => navigateToFolder('/')} className="cursor-pointer">
+                  <BreadcrumbLink onClick={() => navigateToFolder('/')} className="inline-flex cursor-pointer items-center">
                     <Home size={16} className="mr-1" />
                     Home
                   </BreadcrumbLink>
@@ -292,8 +298,9 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
                   const segmentPath = `/${pathSegments.slice(0, index + 1).join('/')}`;
                   
                   return (
-                    <BreadcrumbItem key={index}>
+                    <Fragment key={segmentPath}>
                       <BreadcrumbSeparator><ChevronRight size={16} /></BreadcrumbSeparator>
+                      <BreadcrumbItem>
                       <BreadcrumbLink 
                         onClick={() => navigateToFolder(segmentPath)}
                         className="cursor-pointer truncate max-w-[120px] md:max-w-xs"
@@ -301,6 +308,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
                         {segment}
                       </BreadcrumbLink>
                     </BreadcrumbItem>
+                    </Fragment>
                   );
                 })}
               </BreadcrumbList>
@@ -330,7 +338,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
                   setCurrentPage(1);
                 }}
               >
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger className="w-[200px]" aria-label="Filter by uploader">
                   <SelectValue placeholder="Filter by uploader" />
                 </SelectTrigger>
                 <SelectContent>
@@ -345,9 +353,12 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
               
               <Select 
                 value={sortBy} 
-                onValueChange={(value) => setSortBy(value)}
+                onValueChange={(value) => {
+                  setSortBy(value);
+                  setCurrentPage(1);
+                }}
               >
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger className="w-[200px]" aria-label="Sort by">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
@@ -364,7 +375,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
             </div>
           </div>
 
-          <div className="rounded-md border">
+          {files.length + folders.length > 0 && <div className="rounded-md border">
             <Table stackOnPhone>
               <TableHeader>
                 <TableRow>
@@ -428,7 +439,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDownload(file.id)}
-                          title="Download"
+                          title="Download" aria-label={`Download ${file.name}`}
                         >
                           <Download className="h-4 w-4" />
                         </Button>
@@ -436,7 +447,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
                           variant="ghost"
                           size="sm"
                           onClick={() => openEditDialog(file)}
-                          title="Edit"
+                          title="Rename" aria-label={`Rename ${file.name}`}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
@@ -444,7 +455,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
                           variant="ghost"
                           size="sm"
                           onClick={() => openDeleteDialog(file)}
-                          title="Delete"
+                          title="Delete" aria-label={`Delete ${file.name}`}
                         >
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
@@ -454,7 +465,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </div>}
 
           {pagination.totalPages > 1 && (
             <div className="flex items-center justify-center space-x-2 mt-4">
@@ -494,6 +505,9 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder="Folder name"
+                aria-label="Folder name"
+                maxLength={100}
+                onKeyDown={(e) => e.key === 'Enter' && !isCreatingFolder && createNewFolder()}
                 className="mt-2"
               />
               
@@ -521,7 +535,7 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
               <DialogHeader>
                 <DialogTitle>Delete File</DialogTitle>
                 <DialogDescription>
-                  Are you sure you want to delete &quot;{fileToDelete?.name}&quot;? This action cannot be undone.
+                  Are you sure you want to delete <span className="break-all">&quot;{fileToDelete?.name}&quot;</span>? This action cannot be undone.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -550,9 +564,9 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
           <Dialog open={!!fileToEdit} onOpenChange={closeEditDialog}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Edit File</DialogTitle>
+                <DialogTitle>Rename File</DialogTitle>
                 <DialogDescription>
-                  Update the file details below.
+                  Enter a new name for this file.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
@@ -564,6 +578,8 @@ export function AdminFileList({ chapterSlug }: AdminFileListProps) {
                     id="editName"
                     value={editedName}
                     onChange={(e) => setEditedName(e.target.value)}
+                    maxLength={255}
+                    onKeyDown={(e) => e.key === 'Enter' && !isEditing && confirmEdit()}
                     className="col-span-3"
                   />
                 </div>

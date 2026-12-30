@@ -17,7 +17,7 @@ export default async function Page({ params }: PageProps) {
       <div className="mx-auto max-w-xl py-12 text-center">
         <h1 className="mb-2 text-3xl font-bold">Paid plans are closed right now</h1>
         <p className="text-gray-600">
-          Your chapter can keep using GreekDash on the free plan. Online payments
+          Your chapter can keep using GreekDash on the plan it has now. Online payments
           are turned off while we work on them.
         </p>
       </div>

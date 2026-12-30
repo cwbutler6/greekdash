@@ -64,7 +64,7 @@ export function RichTextEditor({
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({ link: false }), // Link is set up below
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
@@ -94,6 +94,7 @@ export function RichTextEditor({
     },
     editable: !disabled,
     immediatelyRender: false,
+    shouldRerenderOnTransaction: true, // Keeps the toolbar in step with the cursor
   }, [placeholder, maxLength]); // Listing content or onChange here would rebuild the editor on every keystroke.
 
   useEffect(() => {
@@ -115,12 +116,14 @@ export function RichTextEditor({
 
     if (url === null) return;
 
-    if (url === '') {
+    if (url.trim() === '') {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();
       return;
     }
 
-    editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+    // Without https:// the browser would look for the page on this site
+    const href = /^([a-z][a-z\d+.-]*:|\/|#)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
+    editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
   }, [editor]);
 
   const addEmoji = useCallback((emoji: string) => {
@@ -153,8 +156,11 @@ export function RichTextEditor({
       className
     )}>
       {/* Toolbar */}
-      <div className="flex items-center gap-1 p-2 border-b bg-gray-50">
+      <div className="flex flex-wrap items-center gap-1 p-2 border-b bg-gray-50">
         <Button
+          aria-label="Bold"
+          title="Bold"
+          aria-pressed={editor.isActive('bold')}
           type="button"
           variant="ghost"
           size="sm"
@@ -169,6 +175,9 @@ export function RichTextEditor({
         </Button>
         
         <Button
+          aria-label="Italic"
+          title="Italic"
+          aria-pressed={editor.isActive('italic')}
           type="button"
           variant="ghost"
           size="sm"
@@ -182,9 +191,12 @@ export function RichTextEditor({
           <Italic className="h-4 w-4" />
         </Button>
 
-        <Separator orientation="vertical" className="h-6" />
+        <Separator orientation="vertical" className="h-6 max-sm:hidden" />
 
         <Button
+          aria-label="Bullet list"
+          title="Bullet list"
+          aria-pressed={editor.isActive('bulletList')}
           type="button"
           variant="ghost"
           size="sm"
@@ -199,6 +211,9 @@ export function RichTextEditor({
         </Button>
 
         <Button
+          aria-label="Numbered list"
+          title="Numbered list"
+          aria-pressed={editor.isActive('orderedList')}
           type="button"
           variant="ghost"
           size="sm"
@@ -212,9 +227,12 @@ export function RichTextEditor({
           <ListOrdered className="h-4 w-4" />
         </Button>
 
-        <Separator orientation="vertical" className="h-6" />
+        <Separator orientation="vertical" className="h-6 max-sm:hidden" />
 
         <Button
+          aria-label="Link"
+          title="Link"
+          aria-pressed={editor.isActive('link')}
           type="button"
           variant="ghost"
           size="sm"
@@ -230,6 +248,8 @@ export function RichTextEditor({
 
         <div className="relative">
           <Button
+            aria-label="Emoji"
+            title="Emoji"
             type="button"
             variant="ghost"
             size="sm"
@@ -241,7 +261,7 @@ export function RichTextEditor({
           </Button>
           
           {showEmojiPicker && (
-            <div className="absolute top-10 left-0 z-50 bg-white border rounded-md shadow-lg p-2 w-64 max-h-48 overflow-y-auto">
+            <div className="absolute top-10 left-0 max-md:left-auto max-md:right-0 z-50 bg-white border rounded-md shadow-lg p-2 w-64 max-h-48 overflow-y-auto">
               <div className="grid grid-cols-8 gap-1">
                 {EMOJI_LIST.map((emoji, index) => (
                   <button
@@ -258,9 +278,11 @@ export function RichTextEditor({
           )}
         </div>
 
-        <Separator orientation="vertical" className="h-6" />
+        <Separator orientation="vertical" className="h-6 max-sm:hidden" />
 
         <Button
+          aria-label="Undo"
+          title="Undo"
           type="button"
           variant="ghost"
           size="sm"
@@ -272,6 +294,8 @@ export function RichTextEditor({
         </Button>
 
         <Button
+          aria-label="Redo"
+          title="Redo"
           type="button"
           variant="ghost"
           size="sm"
@@ -291,6 +315,7 @@ export function RichTextEditor({
             'prose prose-sm max-w-none p-3 min-h-[120px]',
             '[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[120px]',
             '[&_.ProseMirror]:focus:outline-none',
+            '[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6',
             '[&_.ProseMirror_p.is-editor-empty:first-child::before]:text-gray-400',
             '[&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left',
             '[&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none',

@@ -13,7 +13,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { DuesStatusLabel } from '@/components/ui/dues-status';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
+import { formatDay } from '@/lib/utils/format';
+import { isPastDue } from '@/lib/dues-dates';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import { AlertCircle, CreditCard, CheckCircle, Clock } from 'lucide-react';
@@ -84,10 +86,8 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
     }
   };
 
-  // Calculate if a due date is overdue
-  const isOverdue = (dueDate: Date) => {
-    return new Date(dueDate) < new Date();
-  };
+  const isOverdue = (due: DuesPayment) =>
+    due.status === 'OVERDUE' || isPastDue(due.dueDate);
 
   if (dues.length === 0) {
     return (
@@ -101,8 +101,8 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
     );
   }
 
-  const overdue = dues.filter(due => isOverdue(due.dueDate));
-  const upcoming = dues.filter(due => !isOverdue(due.dueDate));
+  const overdue = dues.filter(due => isOverdue(due));
+  const upcoming = dues.filter(due => !isOverdue(due));
 
   return (
     <div className="space-y-6">
@@ -120,7 +120,7 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
                     <div>
                       <CardTitle>{payment.duesPlan?.name || "Chapter Dues"}</CardTitle>
                       <CardDescription className="mt-1">
-                        Due date: {formatDate(payment.dueDate)}
+                        Due date: {formatDay(payment.dueDate)}
                       </CardDescription>
                     </div>
                     <DuesStatusLabel status="OVERDUE" />
@@ -175,7 +175,7 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
                     <div>
                       <CardTitle>{payment.duesPlan?.name || "Chapter Dues"}</CardTitle>
                       <CardDescription className="mt-1">
-                        Due date: {formatDate(payment.dueDate)}
+                        Due date: {formatDay(payment.dueDate)}
                       </CardDescription>
                     </div>
                   </div>

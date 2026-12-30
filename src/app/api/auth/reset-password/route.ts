@@ -55,7 +55,7 @@ export async function POST(request: Request) {
       // Provide a more specific error message if we find a legacy token format
       const errorMessage = hasLegacyToken
         ? "Token format mismatch. Please request a new password reset."
-        : "Invalid or expired token. Please request a new password reset.";
+        : "This link has expired or was already used. Please ask for a new one.";
         
       return NextResponse.json(
         { message: errorMessage },

@@ -82,7 +82,7 @@ export default async function DonationsAdminPage({
       </PageHeader>
 
       <PaymentsOffNotice>
-        Donation campaigns can&apos;t take money yet. This page only shows campaigns you already made.
+        Donation campaigns can&apos;t take money yet. Active campaigns still show on your chapter&apos;s public donation page.
       </PaymentsOffNotice>
 
       {/* Summary Cards */}

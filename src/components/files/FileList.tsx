@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { Download, Trash2, Loader2, FileIcon, AlertCircle, FolderIcon, ChevronRight, Home, ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -45,16 +45,20 @@ interface FileListProps {
 export function FileList({ chapterSlug, userId }: FileListProps) {
   const logger = createComponentLogger('FileList');
   const router = useRouter();
-  const [currentPage, setCurrentPage] = useState(1);
+  const queryClient = useQueryClient();
   const [fileToDelete, setFileToDelete] = useState<File | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [currentFolder, setCurrentFolder] = useCurrentFolder();
+  // Kept per folder, so the browser's back button starts a folder at its first page
+  const [paging, setPaging] = useState({ folder: currentFolder, page: 1 });
+  const currentPage = paging.folder === currentFolder ? paging.page : 1;
+  const setCurrentPage = (page: number) => setPaging({ folder: currentFolder, page });
   const [newFolderName, setNewFolderName] = useState('');
   const [showNewFolderDialog, setShowNewFolderDialog] = useState(false);
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   
   // Get files and folders for the current path
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['files', chapterSlug, currentPage, currentFolder],
     queryFn: async () => {
       const response = await fetch(`/api/chapters/${chapterSlug}/files?page=${currentPage}&folder=${encodeURIComponent(currentFolder)}`);
@@ -72,7 +76,7 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
   // Handle folder navigation
   const navigateToFolder = (folderPath: string) => {
     setCurrentFolder(folderPath);
-    setCurrentPage(1); // Reset to first page when changing folders
+    setPaging({ folder: folderPath, page: 1 });
   };
   
   // Navigate to parent folder
@@ -105,7 +109,7 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
 
       setNewFolderName('');
       setShowNewFolderDialog(false);
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ['files', chapterSlug] });
       toast.success(`Folder "${sanitizedName}" created`);
     } catch (error: unknown) {
       logger.error('Failed to create folder', error instanceof Error ? error : new Error('Unknown error'), {
@@ -175,7 +179,9 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
         description: 'File deleted',
       });
       
-      refetch();
+      // The last file on a page takes the page with it
+      if (data?.files.length === 1 && currentPage > 1) setCurrentPage(currentPage - 1);
+      queryClient.invalidateQueries({ queryKey: ['files', chapterSlug] });
       router.refresh(); // Updates the storage used
     } catch (err) {
       logger.error('Failed to delete file', err instanceof Error ? err : new Error('Unknown error'), {
@@ -193,6 +199,11 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
       setIsDeleting(false);
       setFileToDelete(null);
     }
+  };
+
+  const handleNewFolderOpenChange = (open: boolean) => {
+    setNewFolderName('');
+    setShowNewFolderDialog(open);
   };
 
   // Use this in Dialog onOpenChange
@@ -235,9 +246,11 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
         <Breadcrumb className="overflow-hidden">
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink onClick={() => navigateToFolder('/')} className="cursor-pointer">
-                <Home size={16} className="mr-1" />
-                Home
+              <BreadcrumbLink asChild className="inline-flex cursor-pointer items-center">
+                <button type="button" onClick={() => navigateToFolder('/')}>
+                  <Home size={16} className="mr-1" />
+                  Home
+                </button>
               </BreadcrumbLink>
             </BreadcrumbItem>
 
@@ -246,15 +259,16 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
               const segmentPath = `/${pathSegments.slice(0, index + 1).join('/')}`;
 
               return (
-                <BreadcrumbItem key={index}>
+                <Fragment key={segmentPath}>
                   <BreadcrumbSeparator><ChevronRight size={16} /></BreadcrumbSeparator>
-                  <BreadcrumbLink 
-                    onClick={() => navigateToFolder(segmentPath)}
-                    className="cursor-pointer truncate max-w-[120px] md:max-w-xs"
-                  >
-                    {segment}
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink asChild className="cursor-pointer truncate max-w-[120px] md:max-w-xs">
+                      <button type="button" onClick={() => navigateToFolder(segmentPath)}>
+                        {segment}
+                      </button>
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                </Fragment>
               );
             })}
           </BreadcrumbList>
@@ -268,7 +282,7 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
             </Button>
           )}
 
-          <Button variant="outline" size="sm" onClick={() => setShowNewFolderDialog(true)}>
+          <Button variant="outline" size="sm" onClick={() => handleNewFolderOpenChange(true)}>
             <FolderIcon size={16} className="mr-1" />
             New Folder
           </Button>
@@ -312,7 +326,8 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
               {folders?.map((folder: Folder) => (
                 <TableRow key={`folder-${folder.path}`}>
                   <TableCell className="font-medium">
-                    <div 
+                    <button
+                      type="button"
                       className="flex items-center space-x-2 cursor-pointer hover:text-primary/80"
                       onClick={() => navigateToFolder(folder.path)}
                     >
@@ -320,7 +335,7 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
                       <span className="truncate max-w-[200px]" title={folder.name}>
                         {folder.name}/
                       </span>
-                    </div>
+                    </button>
                   </TableCell>
                   <TableCell data-label="Size">--</TableCell>
                   <TableCell data-label="Uploaded">--</TableCell>
@@ -439,7 +454,7 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
       </Dialog>
 
       {/* New Folder Dialog */}
-      <Dialog open={showNewFolderDialog} onOpenChange={setShowNewFolderDialog}>
+      <Dialog open={showNewFolderDialog} onOpenChange={handleNewFolderOpenChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Create New Folder</DialogTitle>
@@ -448,28 +463,35 @@ export function FileList({ chapterSlug, userId }: FileListProps) {
             </DialogDescription>
           </DialogHeader>
 
-          <Input
-            value={newFolderName}
-            onChange={(e) => setNewFolderName(e.target.value)}
-            placeholder="Folder name"
-            className="mt-2"
-          />
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => {
-              setNewFolderName('');
-              setShowNewFolderDialog(false);
-            }}>
-              Cancel
-            </Button>
-            <Button
-              onClick={createNewFolder}
-              disabled={isCreatingFolder || !newFolderName.trim()}
-            >
-              {isCreatingFolder && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create Folder
-            </Button>
-          </DialogFooter>
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!isCreatingFolder) createNewFolder();
+            }}
+          >
+            <Input
+              aria-label="Folder name"
+              maxLength={100}
+              value={newFolderName}
+              onChange={(e) => setNewFolderName(e.target.value)}
+              placeholder="Folder name"
+              className="mt-2"
+            />
+  
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => handleNewFolderOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isCreatingFolder || !newFolderName.trim()}
+              >
+                {isCreatingFolder && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Create Folder
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

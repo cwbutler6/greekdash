@@ -131,7 +131,7 @@ export const authOptions: NextAuthOptions = {
         // STEP 1: Find direct memberships by user ID
         let userMemberships = await prisma.membership.findMany({
           where: { userId: userId, isActive: true }, // Deactivated members lose access
-          include: { chapter: true }
+          include: { chapter: true, user: { select: { name: true } } }
         });
         
         // STEP 2: If this is an OAuth sign-in, check for existing accounts with the same email
@@ -171,7 +171,7 @@ export const authOptions: NextAuthOptions = {
             // After transferring, get the updated memberships
             userMemberships = await prisma.membership.findMany({
               where: { userId: userId, isActive: true },
-              include: { chapter: true }
+              include: { chapter: true, user: { select: { name: true } } }
             });
           }
         }
@@ -186,6 +186,9 @@ export const authOptions: NextAuthOptions = {
         
         // Get the profile image from the user's memberships
         if (userMemberships.length > 0) {
+          // So a changed name or photo shows without signing in again
+          token.name = userMemberships[0].user?.name ?? token.name;
+
           const profileWithImage = await prisma.profile.findFirst({
             where: {
               membershipId: {
@@ -203,9 +206,7 @@ export const authOptions: NextAuthOptions = {
             }
           });
           
-          if (profileWithImage?.profileImage) {
-            token.profileImage = profileWithImage.profileImage;
-          }
+          token.profileImage = profileWithImage?.profileImage;
         }
         
         // Determine if this is a new user from a social login

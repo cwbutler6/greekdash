@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { ExpensePaidButton } from "@/components/finance/expenses/ExpensePaidButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { LocalTime } from "@/components/ui/local-time";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireChapterAdmin } from "@/lib/auth";
 import { expenseStatusLabels } from "@/lib/expense-status";
 import { financeService } from "@/lib/services/finance-service";
-import { formatCurrency, formatDate } from "@/lib/utils/format";
+import { formatCurrency } from "@/lib/utils/format";
 
 export default async function ExpensePage({
   params,
@@ -23,7 +24,7 @@ export default async function ExpensePage({
   const rows: [string, React.ReactNode][] = [
     ["Amount", formatCurrency(expense.amount)],
     ["Status", expenseStatusLabels[expense.status]],
-    ["Submitted by", `${expense.submittedBy.name || expense.submittedBy.email} on ${formatDate(expense.submittedAt)}`],
+    ["Submitted by", <span key="submitted">{expense.submittedBy.name || expense.submittedBy.email} on <LocalTime date={expense.submittedAt} show="date" /></span>],
     ["Budget", expense.budget?.name || "None"],
     ["Details", expense.description || "None"],
     [
@@ -38,11 +39,11 @@ export default async function ExpensePage({
     ],
   ];
   if (expense.approvedBy && expense.approvedAt) {
-    rows.splice(2, 0, ["Reviewed by", `${expense.approvedBy.name || expense.approvedBy.email} on ${formatDate(expense.approvedAt)}`]);
+    rows.splice(2, 0, ["Reviewed by", <span key="reviewed">{expense.approvedBy.name || expense.approvedBy.email} on <LocalTime date={expense.approvedAt} show="date" /></span>]);
   }
 
   if (expense.paidAt) {
-    rows.splice(2, 0, ["Paid on", formatDate(expense.paidAt)]);
+    rows.splice(2, 0, ["Paid on", <LocalTime key="paid" date={expense.paidAt} show="date" />]);
   }
 
   return (

@@ -5,6 +5,8 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { Logo } from '@/components/ui/logo';
 import DonationForm from './donation-form';
+import { getContrastTextColor } from '@/lib/utils/colors';
+import { formatCurrency } from '@/lib/utils/format';
 import { DonationCampaignStatus } from '@/generated/prisma';
 
 interface PublicDonationPageProps {
@@ -32,7 +34,7 @@ export async function generateMetadata({ params }: PublicDonationPageProps): Pro
   }
 
   const title = `Support ${chapter.name}${chapter.schoolName ? ` - ${chapter.schoolName}` : ''} | GreekDash`;
-  const description = `Make a donation to support ${chapter.name}${chapter.schoolName ? ` at ${chapter.schoolName}` : ''}. Help fund our activities, events, and community initiatives.`;
+  const description = `Donation campaigns for ${chapter.name}${chapter.schoolName ? ` at ${chapter.schoolName}` : ''}.`;
   
   const url = `https://greekdash.com/${chapter.slug}/donations`;
 
@@ -119,6 +121,7 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
   }
 
   const primaryColor = chapter.primaryColor || '#0b3038';
+  const onPrimary = { backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -149,8 +152,8 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
               </Link>
               <Link
                 href={`/${chapter.slug}/portal`}
-                className="px-4 py-2 rounded-md text-white font-medium transition-colors"
-                style={{ backgroundColor: primaryColor }}
+                className="px-4 py-2 rounded-md font-medium whitespace-nowrap"
+                style={onPrimary}
               >
                 Member Portal
               </Link>
@@ -163,17 +166,14 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
       <main>
         {/* Hero Section */}
         <section 
-          className="relative py-16 text-white text-center"
-          style={{ backgroundColor: primaryColor }}
+          className="relative py-16 text-center"
+          style={onPrimary}
         >
           <div className="max-w-4xl mx-auto px-4">
-            <h1 className="text-4xl font-bold mb-4">Support {chapter.name}</h1>
+            <h1 className="text-3xl md:text-4xl font-bold mb-4 break-words">Support {chapter.name}</h1>
             {chapter.schoolName && (
               <p className="text-xl mb-6 opacity-90">{chapter.schoolName}</p>
             )}
-            <p className="text-lg opacity-80">
-              Your donation helps fund our activities, events, and community initiatives.
-            </p>
           </div>
         </section>
 
@@ -202,10 +202,10 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
                       )}
                       
                       {/* Progress Bar */}
-                      <div className="mb-4">
+                      {!!campaign.goalAmount && <div className="mb-4">
                         <div className="flex justify-between text-sm text-gray-600 mb-1">
-                          <span>${campaign.currentAmount.toLocaleString()}</span>
-                          <span>${(campaign.goalAmount ?? 0).toLocaleString()}</span>
+                          <span>{formatCurrency(campaign.currentAmount)}</span>
+                          <span>{formatCurrency(campaign.goalAmount ?? 0)}</span>
                         </div>
                         <div className="w-full bg-gray-200 rounded-full h-2">
                           <div 
@@ -219,7 +219,7 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
                         <p className="text-xs text-gray-500 mt-1">
                           {progressPercentage.toFixed(1)}% of goal reached
                         </p>
-                      </div>
+                      </div>}
                       
                       {campaign.endDate && (
                         <p className="text-xs text-gray-500">
@@ -239,11 +239,8 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
           <div className="max-w-2xl mx-auto px-4">
             <div className="text-center mb-8">
               <h2 className="text-3xl font-bold text-gray-900 mb-4">
-                Make a Donation
+                {ONLINE_PAYMENTS_ENABLED ? "Make a Donation" : "How to Give"}
               </h2>
-              <p className="text-gray-600">
-                Every contribution makes a difference. Thank you for supporting our chapter!
-              </p>
             </div>
             
             {ONLINE_PAYMENTS_ENABLED ? (
@@ -263,61 +260,6 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
             )}
           </div>
         </section>
-
-        {/* Impact Section */}
-        <section className="py-12 bg-white">
-          <div className="max-w-4xl mx-auto px-4 text-center">
-            <h2 className="text-3xl font-bold text-gray-900 mb-8">
-              Your Impact
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="p-6">
-                <div 
-                  className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
-                  style={{ backgroundColor: `${primaryColor}20` }}
-                >
-                  <span className="text-2xl">🎓</span>
-                </div>
-                <h3 className="text-xl font-semibold mb-2 text-gray-900">
-                  Educational Programs
-                </h3>
-                <p className="text-gray-600">
-                  Support scholarships, academic resources, and leadership development programs.
-                </p>
-              </div>
-              
-              <div className="p-6">
-                <div 
-                  className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
-                  style={{ backgroundColor: `${primaryColor}20` }}
-                >
-                  <span className="text-2xl">🤝</span>
-                </div>
-                <h3 className="text-xl font-semibold mb-2 text-gray-900">
-                  Community Service
-                </h3>
-                <p className="text-gray-600">
-                  Fund volunteer initiatives and charitable activities that benefit our local community.
-                </p>
-              </div>
-              
-              <div className="p-6">
-                <div 
-                  className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
-                  style={{ backgroundColor: `${primaryColor}20` }}
-                >
-                  <span className="text-2xl">🎉</span>
-                </div>
-                <h3 className="text-xl font-semibold mb-2 text-gray-900">
-                  Chapter Events
-                </h3>
-                <p className="text-gray-600">
-                  Enable memorable experiences, social events, and brotherhood/sisterhood activities.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
       {/* Footer */}
@@ -326,7 +268,7 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
           <p className="text-gray-400">
             © {new Date().getFullYear()} {chapter.name}. Powered by GreekDash.
           </p>
-          <div className="mt-4 space-x-6">
+          <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2">
             <Link href={`/${chapter.slug}`} className="text-gray-400 hover:text-white transition-colors">
               Chapter Home
             </Link>

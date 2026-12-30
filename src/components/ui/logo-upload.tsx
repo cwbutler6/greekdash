@@ -1,6 +1,6 @@
 'use client';
 
-import { chapterImageSrc } from '@/lib/chapter-images';
+import { chapterImageSrc, LOGO_TYPES, IMAGE_TYPES_ERROR } from '@/lib/chapter-images';
 import { useState, useRef, ChangeEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api-client';
@@ -47,7 +47,7 @@ export function LogoUpload({
       return apiRequest(`/api/chapters/${chapterSlug}/logo`, { body: formData });
     },
     onSuccess: (data) => {
-      setPreviewUrl(null);
+      handleCancel();
       toast.success('Chapter logo updated successfully');
       if (onLogoUpdate) {
         onLogoUpdate(data.logoUrl);
@@ -90,14 +90,16 @@ export function LogoUpload({
     if (!file) return;
 
     // Validate file type
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+    if (!LOGO_TYPES.includes(file.type)) {
+      toast.error(IMAGE_TYPES_ERROR);
+      e.target.value = '';
       return;
     }
 
     // Validate file size (5MB max)
     if (file.size > 5 * 1024 * 1024) {
       toast.error('Image must be less than 5MB');
+      e.target.value = '';
       return;
     }
 
@@ -147,11 +149,13 @@ export function LogoUpload({
                 className="object-contain rounded-lg"
                 sizes="128px"
               />
-              {(logoUrl || previewUrl) && (
+              {!previewUrl && (
                 <Button
+                  type="button"
+                  aria-label="Remove logo"
                   variant="destructive"
                   size="sm"
-                  className="absolute -top-2 -right-2 h-6 w-6 p-0 rounded-full"
+                  className="absolute -top-2 -right-2 h-6 w-6 p-0 rounded-full max-md:-top-4 max-md:-right-4 max-md:w-11"
                   onClick={() => setShowDeleteDialog(true)}
                 >
                   <X className="h-3 w-3" />
@@ -170,6 +174,7 @@ export function LogoUpload({
         {previewUrl ? (
           <div className="flex space-x-2">
             <Button
+              type="button"
               onClick={handleUpload}
               disabled={isUploading}
               size="sm"
@@ -177,8 +182,10 @@ export function LogoUpload({
               {isUploading ? 'Uploading...' : 'Save Logo'}
             </Button>
             <Button
+              type="button"
               variant="outline"
               onClick={handleCancel}
+              disabled={isUploading}
               size="sm"
             >
               Cancel
@@ -186,6 +193,7 @@ export function LogoUpload({
           </div>
         ) : (
           <Button
+            type="button"
             variant="outline"
             onClick={() => fileInputRef.current?.click()}
             size="sm"
@@ -201,7 +209,7 @@ export function LogoUpload({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept={LOGO_TYPES.join(',')}
         onChange={handleFileChange}
         className="hidden"
         aria-label="Upload chapter logo"
@@ -218,12 +226,14 @@ export function LogoUpload({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <Button
+              type="button"
               variant="outline"
               onClick={() => setShowDeleteDialog(false)}
             >
               Cancel
             </Button>
             <Button
+              type="button"
               variant="destructive"
               onClick={handleRemove}
               disabled={deleteMutation.isPending}

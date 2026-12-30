@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { format } from 'date-fns';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, CalendarDays, MapPin, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -90,6 +90,7 @@ export default function PortalEventsClient({ chapterSlug }: { chapterSlug: strin
   const [tab, setTab] = useState<EventTab>('upcoming');
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   const { data, isLoading, isError, refetch } = useQuery<{ events: Event[]; pagination: { pages: number } }>({
     queryKey: ['portal-events', chapterSlug, tab, page],
@@ -184,9 +185,9 @@ export default function PortalEventsClient({ chapterSlug }: { chapterSlug: strin
 
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelectedId(null)}>
         {selected && (
-          <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto" aria-describedby={undefined}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
             <DialogHeader>
-              <DialogTitle>{selected.title}</DialogTitle>
+              <DialogTitle className="px-6 break-words sm:pl-0">{selected.title}</DialogTitle>
             </DialogHeader>
             <EventBadges event={selected} />
             <EventFacts event={selected} />
@@ -199,7 +200,7 @@ export default function PortalEventsClient({ chapterSlug }: { chapterSlug: strin
                   chapterSlug={chapterSlug}
                   eventId={selected.id}
                   existingRsvp={selected.userRsvp}
-                  onSuccess={() => refetch()}
+                  onSettled={() => queryClient.invalidateQueries({ queryKey: ['portal-events', chapterSlug], refetchType: 'all' })}
                 />
               </div>
             )}

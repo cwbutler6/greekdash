@@ -79,9 +79,16 @@ export function MemberSearch({ chapterSlug }: MemberSearchProps) {
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       type="search"
+                      aria-label="Search members"
+                      maxLength={100}
                       placeholder="Search by name, email, line name or major"
                       className="w-full pl-9"
                       {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        // Emptying the box brings everyone back
+                        if (!event.target.value) onSubmit({ query: '' });
+                      }}
                     />
                   </div>
                 </FormControl>

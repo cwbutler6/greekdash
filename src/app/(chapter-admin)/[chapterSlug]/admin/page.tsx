@@ -166,13 +166,13 @@ interface ActivityItem {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
                   {upcomingEvents.length > 0 ? (
                     upcomingEvents.map((event: typeof upcomingEvents[number]) => (
-                      <Card key={event.id} className="overflow-hidden border border-slate-200">
+                      <Card key={event.id} className="min-w-0 gap-0 overflow-hidden border border-slate-200 py-0">
                         <CardHeader className="p-4 bg-secondary/50 border-b border-border">
-                          <CardTitle className="text-sm font-semibold text-primary">{event.title}</CardTitle>
+                          <CardTitle className="min-w-0 break-words text-sm font-semibold text-primary">{event.title}</CardTitle>
                         </CardHeader>
                         <CardContent className="p-4 space-y-3">
                           <div className="text-sm text-slate-500"><LocalTime date={event.startDate} /></div>
-                          <div className="text-sm text-slate-500">{event.location}</div>
+                          <div className="break-words text-sm text-slate-500">{event.location}</div>
                           <div className="text-sm text-slate-500">{event._count.rsvps} going</div>
                         </CardContent>
                       </Card>
@@ -185,7 +185,7 @@ interface ActivityItem {
                         className="text-primary mt-2"
                         asChild
                       >
-                        <a href={`/${chapterSlug}/admin/events/new`}>Schedule your first event</a>
+                        <a href={`/${chapterSlug}/admin/events/new`}>Schedule an event</a>
                       </Button>
                     </div>
                   )}
@@ -332,7 +332,7 @@ interface ActivityItem {
                       <>
                         <div className="flex justify-between">
                           <dt className="text-sm font-medium text-slate-500">Status</dt>
-                          <dd className="text-sm text-slate-900">{chapter.subscription.status}</dd>
+                          <dd className="text-sm text-slate-900">{chapter.subscription.status.replace('_', ' ')}</dd>
                         </div>
                       </>
                     )}
@@ -367,16 +367,18 @@ interface ActivityItem {
                     {chapter.subscription && chapter.subscription.plan !== "FREE" && (
                       <div>
                         <p className="text-sm text-slate-600">
-                          Manage your subscription settings or update your billing information.
+                          {chapter.stripeCustomerId
+                            ? 'Manage your subscription settings or update your billing information.'
+                            : 'There are no billing details to manage for this plan.'}
                         </p>
                         <div className="mt-2 flex space-x-2">
-                          <ManageBillingButton
+                          {chapter.stripeCustomerId && <ManageBillingButton
                             chapterSlug={chapterSlug}
                             variant="default"
                             className="bg-primary hover:bg-primary/90"
                           >
                             Manage Billing
-                          </ManageBillingButton>
+                          </ManageBillingButton>}
                           {ONLINE_PAYMENTS_ENABLED && chapter.subscription.plan === "BASIC" && (
                             <UpgradeButton
                               chapterSlug={chapterSlug}

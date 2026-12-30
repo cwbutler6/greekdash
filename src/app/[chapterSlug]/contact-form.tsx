@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { getContrastTextColor } from '@/lib/utils/colors';
 
 // Enhanced schema with honeypot protection
 const contactSchema = z.object({
@@ -15,6 +16,8 @@ const contactSchema = z.object({
   phone: z.string().max(0).optional(),
 });
 
+const GENERIC_ERROR = 'There was an error sending your message. Please try again.';
+
 type ContactFormData = z.infer<typeof contactSchema>;
 
 type ContactFormProps = {
@@ -24,7 +27,8 @@ type ContactFormProps = {
 
 export default function ContactForm({ chapterSlug, primaryColor }: ContactFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error' | 'rate-limited'>('idle');
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
   const [formStartTime, setFormStartTime] = useState<number>(0);
 
   const {
@@ -73,13 +77,14 @@ export default function ContactForm({ chapterSlug, primaryColor }: ContactFormPr
         setSubmitStatus('success');
         reset();
         setFormStartTime(Date.now()); // Reset for potential new submission
-      } else if (response.status === 429) {
-        setSubmitStatus('rate-limited');
       } else {
+        const result = await response.json().catch(() => null);
+        setErrorMessage(result?.error || GENERIC_ERROR);
         setSubmitStatus('error');
       }
     } catch (error) {
       console.error('Error submitting contact form:', error);
+      setErrorMessage(GENERIC_ERROR);
       setSubmitStatus('error');
     } finally {
       setIsSubmitting(false);
@@ -161,8 +166,8 @@ export default function ContactForm({ chapterSlug, primaryColor }: ContactFormPr
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-3 px-4 rounded-md text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: primaryColor }}
+          className="w-full py-3 px-4 rounded-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) }}
         >
           {isSubmitting ? 'Sending...' : 'Send Message'}
         </button>
@@ -175,18 +180,10 @@ export default function ContactForm({ chapterSlug, primaryColor }: ContactFormPr
           </div>
         )}
 
-        {submitStatus === 'rate-limited' && (
-          <div className="p-4 bg-orange-50 border border-orange-200 rounded-md">
-            <p className="text-orange-800 text-sm">
-              ⏱️ You&apos;ve submitted too many messages recently. Please wait 15 minutes before trying again.
-            </p>
-          </div>
-        )}
-
         {submitStatus === 'error' && (
           <div className="p-4 bg-red-50 border border-red-200 rounded-md">
             <p className="text-red-800 text-sm">
-              ❌ There was an error sending your message. Please try again.
+              {errorMessage}
             </p>
           </div>
         )}

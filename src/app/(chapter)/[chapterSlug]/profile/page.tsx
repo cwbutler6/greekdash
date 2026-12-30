@@ -1,6 +1,7 @@
 import { requireChapterAccess } from '@/lib/auth';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { getChapterColors } from '@/lib/utils/colors';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import ProfileForm from './profile-form';
@@ -41,6 +42,8 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
     return <div>Chapter not found</div>;
   }
   
+  const colors = getChapterColors(chapter.primaryColor);
+
   // Directly fetch the membership and profile separately for better control
   // Step 1: Get the membership data with user data included
   const membershipData = await prisma.membership.findUnique({
@@ -113,7 +116,7 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
         <div 
           className="px-6 py-4 border-b border-gray-200"
-          style={{ backgroundColor: chapter.primaryColor || '#0b3038', color: 'white' }}
+          style={{ backgroundColor: colors.primary, color: colors.primaryText }}
         >
           <h1 className="text-xl font-semibold">Your Profile — {chapter.name}</h1>
           <p className="text-sm opacity-90 mt-1">
@@ -131,7 +134,7 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
               profile: userMembership.profile
             }}
             chapterSlug={chapterSlug}
-            primaryColor={chapter.primaryColor || '#0b3038'}
+            primaryColor={colors.primary}
           />
         </div>
       </div>

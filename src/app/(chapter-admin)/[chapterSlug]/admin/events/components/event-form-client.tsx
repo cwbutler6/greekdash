@@ -28,15 +28,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { capacitySchema } from '@/lib/validations/event';
 
 // Define the schema in the component to ensure type consistency
 const eventSchema = z.object({
-  title: z.string().min(3, { message: "Title must be at least 3 characters" }).max(100, { message: "Title cannot exceed 100 characters" }),
+  title: z.string().trim().min(1, { message: "Enter a title" }).max(100, { message: "Title cannot exceed 100 characters" }),
   description: z.string().max(5000, { message: "Description cannot exceed 5000 characters" }),
-  location: z.string().min(3, { message: "Location must be at least 3 characters" }).max(200, { message: "Location cannot exceed 200 characters" }),
+  location: z.string().trim().min(1, { message: "Enter a location" }).max(200, { message: "Location cannot exceed 200 characters" }),
   startDate: z.date({ required_error: "Start date is required" }),
   endDate: z.date({ required_error: "End date is required" }),
-  capacity: z.number().int().positive().nullable(),
+  capacity: capacitySchema,
   isPublic: z.boolean()
 });
 
@@ -86,6 +87,7 @@ export function EventFormClient({
 }: EventFormClientProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [notFound, setNotFound] = useState(false);
   const [isFetching, setIsFetching] = useState(true); // Until the browser takes over: the server doesn't know the reader's time zone
 
   // Initialize form with schema validation
@@ -111,6 +113,7 @@ export function EventFormClient({
 
   // Fetch event data for edit mode
   useEffect(() => {
+    let isCurrent = true;
     const fetchEvent = async () => {
       if (mode === 'edit' && eventId) {
         try {
@@ -122,6 +125,7 @@ export function EventFormClient({
           }
           
           const data = await response.json();
+          if (!isCurrent) return;
           
           // Populate form with event data
           form.reset({
@@ -134,10 +138,10 @@ export function EventFormClient({
             isPublic: data.event.isPublic ?? true, // Ensure it's always a boolean
           });
         } catch (error) {
-          toast.error('Failed to load event details');
+          if (isCurrent) setNotFound(true);
           console.error(error);
         } finally {
-          setIsFetching(false);
+          if (isCurrent) setIsFetching(false);
         }
       } else {
         setIsFetching(false);
@@ -145,6 +149,9 @@ export function EventFormClient({
     };
 
     fetchEvent();
+    return () => {
+      isCurrent = false;
+    };
   }, [chapterSlug, eventId, mode, form]);
 
   // Form submission handler
@@ -194,9 +201,18 @@ export function EventFormClient({
     );
   }
 
+  if (notFound) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 space-y-4">
+        <p className="text-muted-foreground">This event could not be opened. It may have been deleted.</p>
+        <Button onClick={() => router.push(`/${chapterSlug}/admin/events`)}>Back to Events</Button>
+      </div>
+    );
+  }
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-8">
         <FormField
           control={form.control}
           name="title"
@@ -278,6 +294,7 @@ export function EventFormClient({
                   <PopoverContent className="w-auto p-0" align="start">
                     <Calendar
                       mode="single"
+                      defaultMonth={field.value}
                       selected={field.value}
                       onSelect={(day) => day && setStart(withTimeOf(day, field.value))}
                       disabled={{ before: new Date() }}
@@ -332,6 +349,7 @@ export function EventFormClient({
                   <PopoverContent className="w-auto p-0" align="start">
                     <Calendar
                       mode="single"
+                      defaultMonth={field.value}
                       selected={field.value}
                       onSelect={(day) => day && field.onChange(withTimeOf(day, field.value))}
                       disabled={{ before: form.watch('startDate') }}
@@ -368,11 +386,11 @@ export function EventFormClient({
               <FormControl>
                 <Input 
                   type="number" 
-                  min="0"
+                  min="1"
                   placeholder="Leave empty for unlimited" 
                   value={field.value === null ? '' : field.value}
                   onChange={e => {
-                    const value = e.target.value === '' ? null : parseInt(e.target.value);
+                    const value = e.target.value === '' ? null : Number(e.target.value);
                     field.onChange(value);
                   }}
                 />
@@ -410,7 +428,7 @@ export function EventFormClient({
           <Button 
             type="button" 
             variant="outline" 
-            onClick={() => router.back()} 
+            onClick={() => router.push(`/${chapterSlug}/admin/events${eventId ? `/${eventId}` : ''}`)}
             disabled={isLoading}
           >
             Cancel

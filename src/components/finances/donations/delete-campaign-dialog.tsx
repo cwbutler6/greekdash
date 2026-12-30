@@ -37,7 +37,7 @@ export function DeleteCampaignDialog({ campaign, open, onOpenChange }: DeleteCam
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to delete campaign');
+        throw new Error(error.error || 'Failed to delete campaign');
       }
 
       toast.success('Campaign deleted successfully');

@@ -86,6 +86,7 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
   
   // Fetch events data on component mount
   useEffect(() => {
+    let isCurrent = true; // A slow answer must not replace the tab opened after it
     const fetchEvents = async () => {
       try {
         setIsLoading(true);
@@ -96,17 +97,21 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
         }
         
         const data = await response.json();
+        if (!isCurrent) return;
         setEvents(data.events);
         setPagination(data.pagination);
       } catch (error) {
-        toast.error('Failed to load events');
+        if (isCurrent) toast.error('Failed to load events');
         console.error(error);
       } finally {
-        setIsLoading(false);
+        if (isCurrent) setIsLoading(false);
       }
     };
 
     fetchEvents();
+    return () => {
+      isCurrent = false;
+    };
   }, [chapterSlug, tab, pagination.page, pagination.limit]);
 
   // Navigate to create new event page
@@ -189,7 +194,7 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
                 <TableBody>
                   {events.map((event) => (
                     <TableRow key={event.id} className="cursor-pointer hover:bg-slate-50" onClick={() => handleViewEvent(event.id)}>
-                      <TableCell className="font-medium">
+                      <TableCell className="font-medium whitespace-normal break-words max-w-xs">
                         {event.title}
                         {!event.isPublic && (
                           <Badge variant="outline" className="ml-2">
@@ -198,14 +203,14 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
                         )}
                       </TableCell>
                       <TableCell data-label="Date & Location">
-                        <div className="flex flex-col space-y-1">
+                        <div className="flex min-w-0 flex-col space-y-1 max-md:items-end">
                           <div className="flex items-center text-sm text-muted-foreground">
-                            <CalendarDays className="mr-1 h-3 w-3" />
+                            <CalendarDays className="mr-1 h-3 w-3 shrink-0" />
                             {format(new Date(event.startDate), 'MMM d, yyyy • h:mm a')}
                           </div>
                           <div className="flex items-center text-sm text-muted-foreground">
-                            <MapPin className="mr-1 h-3 w-3" />
-                            {event.location}
+                            <MapPin className="mr-1 h-3 w-3 shrink-0" />
+                            <span className="min-w-0 max-w-xs whitespace-normal break-words">{event.location}</span>
                           </div>
                         </div>
                       </TableCell>

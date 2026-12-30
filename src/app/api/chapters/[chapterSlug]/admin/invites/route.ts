@@ -139,12 +139,17 @@ export async function POST(
       existingUserId &&
       (await prisma.membership.findUnique({
         where: { userId_chapterId: { userId: existingUserId, chapterId: chapter.id } },
-        select: { id: true },
+        select: { role: true },
       }));
     
     if (existingMembership) {
       return NextResponse.json(
-        { message: "User is already a member of this chapter" },
+        {
+          message:
+            existingMembership.role === MembershipRole.PENDING_MEMBER
+              ? "This person already asked to join. Approve them on the Pending Members page."
+              : "This person is already a member of this chapter",
+        },
         { status: 400 }
       );
     }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
 import { MembershipRole } from "@/generated/prisma";
+import { logAuditEntry } from "@/lib/audit";
 import { ACTIVE_ADMIN, roleChangeProblem } from "@/lib/chapter-access";
 
 export async function POST(request: NextRequest) {
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
     // Verify the target member belongs to the same chapter
     const targetMembership = await prisma.membership.findUnique({
       where: { id: memberId },
-      include: { chapter: true }
+      include: { chapter: true, user: { select: { name: true, email: true } } }
     });
 
     if (!targetMembership) {
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
     // Role changes in a chapter run one at a time, so read the roles again
     // once it is our turn.
     const { chapterId } = targetMembership;
-    const { problem, updatedMembership } = await prisma.$transaction(async (tx) => {
+    const { problem, previousRole, updatedMembership } = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Chapter" WHERE "id" = ${chapterId} FOR UPDATE`;
       const actor = await tx.membership.findFirst({
         where: { id: adminMembership.id, chapterId, ...ACTIVE_ADMIN },
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest) {
       });
       if (problem) return { problem };
       return {
+        previousRole: target.role,
         updatedMembership: await tx.membership.update({
           where: { id: memberId },
           data: { role },
@@ -92,6 +94,20 @@ export async function POST(request: NextRequest) {
     if (problem) {
       return NextResponse.json({ error: problem }, { status: 403 });
     }
+
+    await logAuditEntry({
+      userId: adminMembership.userId,
+      chapterId,
+      action: 'member.role_changed',
+      targetType: 'membership',
+      targetId: memberId,
+      metadata: {
+        targetUserName: targetMembership.user?.name,
+        targetUserEmail: targetMembership.user?.email,
+        from: previousRole,
+        to: role,
+      },
+    });
 
     return NextResponse.json({ success: true, membership: updatedMembership });
   } catch (error) {
