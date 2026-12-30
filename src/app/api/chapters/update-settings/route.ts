@@ -2,23 +2,32 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
 import { cleanPublicHtml } from "@/lib/public-html";
+import { chapterNameSchema } from "@/lib/validations/chapter";
 import { MembershipRole } from "@/generated/prisma";
+
+/** An emptied editor still sends "<p></p>", which would show an empty About section */
+const hasText = (html: string) => html.replace(/<[^>]*>|&nbsp;/g, "").trim() !== "";
 
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
-    const name = formData.get('name') as string;
     const primaryColor = formData.get('primaryColor') as string;
     const secondaryColor = formData.get('secondaryColor') as string;
     const publicInfo = formData.get('publicInfo') as string | null;
     const chapterSlug = formData.get('chapterSlug') as string;
 
-    if (!name || !chapterSlug) {
+    if (!chapterSlug) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
       );
     }
+
+    const parsedName = chapterNameSchema.safeParse(formData.get('name') ?? '');
+    if (!parsedName.success) {
+      return NextResponse.json({ error: parsedName.error.issues[0].message }, { status: 400 });
+    }
+    const name = parsedName.data;
 
     // Validate both color formats if provided
     const colorRegex = /^#([0-9A-F]{6})$/i;
@@ -69,7 +78,7 @@ export async function POST(request: NextRequest) {
         // Include fields if they are provided
         ...(primaryColor && { primaryColor }),
         ...(secondaryColor && { secondaryColor }),
-        ...(publicInfo !== null && { publicInfo: cleanPublicHtml(publicInfo) })
+        ...(publicInfo !== null && { publicInfo: hasText(publicInfo) ? cleanPublicHtml(publicInfo) : null })
       }
     });
 

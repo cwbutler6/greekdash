@@ -40,7 +40,7 @@ export default async function GalleryPage({ params }: GalleryPageProps) {
   }
 
   return (
-    <div className="container mx-auto py-6">
+    <div>
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Gallery Management</h1>
         <p className="text-muted-foreground mt-2">

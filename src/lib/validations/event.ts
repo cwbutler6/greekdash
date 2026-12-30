@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+/** How many can go. Empty means no limit. */
+export const capacitySchema = z
+  .number({ invalid_type_error: "Enter a whole number" })
+  .int("Enter a whole number")
+  .min(1, "Enter 1 or more, or leave it empty for no limit")
+  .max(100000, "Enter 100,000 or less, or leave it empty for no limit")
+  .nullable();
+
 const eventFields = z.object({
   title: z.string().trim().min(1, "Title is required").max(100, "Title cannot exceed 100 characters"),
   description: z.string().max(5000, "Description cannot exceed 5000 characters").default(""),
@@ -7,7 +15,10 @@ const eventFields = z.object({
   startDate: z.coerce.date(),
   endDate: z.coerce.date(),
   // An empty box means no limit
-  capacity: z.preprocess((value) => (value === "" ? null : value), z.coerce.number().int().positive().nullable()),
+  capacity: z.preprocess(
+    (value) => (value === "" ? null : typeof value === "string" ? Number(value) : value),
+    capacitySchema
+  ),
   isPublic: z.boolean().default(true),
 });
 

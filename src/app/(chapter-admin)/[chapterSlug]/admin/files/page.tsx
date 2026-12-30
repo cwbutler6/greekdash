@@ -98,7 +98,7 @@ export default async function AdminFilesPage({
   
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">File Management</h1>
           <p className="text-muted-foreground mt-2">
@@ -221,7 +221,7 @@ export default async function AdminFilesPage({
             ) : (
               <ul className="space-y-3">
                 {recentUploads.map((file) => (
-                  <li key={file.id} className="flex items-center justify-between text-sm">
+                  <li key={file.id} className="flex items-center justify-between gap-3 text-sm">
                     <div className="flex-1 truncate">
                       <span className="font-medium">{file.name}</span>
                       <span className="text-muted-foreground ml-2">
@@ -252,11 +252,11 @@ export default async function AdminFilesPage({
           <CardContent>
             {Array.isArray(userStats) && userStats.length > 0 ? (
               <ul className="space-y-3">
-                {userStats.map((user: { id: string; name: string; fileCount: number; totalSize: string | number }) => (
-                  <li key={user.id} className="flex items-center justify-between text-sm">
+                {userStats.map((user: { id: string; name: string; fileCount: bigint; totalSize: string | number }) => (
+                  <li key={user.id} className="flex items-center justify-between gap-3 text-sm">
                     <span className="font-medium">{user.name}</span>
                     <div className="flex items-center text-muted-foreground text-xs">
-                      <span>{user.fileCount} files</span>
+                      <span>{Number(user.fileCount)} {Number(user.fileCount) === 1 ? 'file' : 'files'}</span>
                       <span className="mx-2">•</span>
                       <span>{formatBytes(Number(user.totalSize))}</span>
                     </div>
