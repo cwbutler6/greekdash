@@ -191,7 +191,7 @@ export function RichTextEditor({
           <Italic className="h-4 w-4" />
         </Button>
 
-        <Separator orientation="vertical" className="h-6" />
+        <Separator orientation="vertical" className="h-6 max-sm:hidden" />
 
         <Button
           aria-label="Bullet list"
@@ -227,7 +227,7 @@ export function RichTextEditor({
           <ListOrdered className="h-4 w-4" />
         </Button>
 
-        <Separator orientation="vertical" className="h-6" />
+        <Separator orientation="vertical" className="h-6 max-sm:hidden" />
 
         <Button
           aria-label="Link"
@@ -278,7 +278,7 @@ export function RichTextEditor({
           )}
         </div>
 
-        <Separator orientation="vertical" className="h-6" />
+        <Separator orientation="vertical" className="h-6 max-sm:hidden" />
 
         <Button
           aria-label="Undo"
