@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/dialog";
 import { useState } from "react";
 import Image from "next/image";
+import { auditActionLabel, auditTargetLabel } from "@/lib/audit-labels";
+import { LocalTime } from "@/components/ui/local-time";
 // Removed specific type imports to make it compatible with runtime data
 import { Badge } from "@/components/ui/badge";
 import { Eye } from "lucide-react";
@@ -51,7 +53,7 @@ export function AuditLogDetails({ log }: AuditLogDetailsProps) {
           <DialogHeader>
             <DialogTitle>Audit Log Details</DialogTitle>
             <DialogDescription>
-              Activity recorded on {new Date(log.createdAt).toLocaleString()}
+              Activity recorded on <LocalTime date={log.createdAt} />
             </DialogDescription>
           </DialogHeader>
           
@@ -60,14 +62,14 @@ export function AuditLogDetails({ log }: AuditLogDetailsProps) {
               <div className="flex flex-col">
                 <span className="text-sm font-medium text-muted-foreground">Action</span>
                 <Badge variant="outline" className="mt-1 justify-start">
-                  {formatActionLabel(log.action)}
+                  {auditActionLabel(log.action)}
                 </Badge>
               </div>
               
               <div className="flex flex-col">
                 <span className="text-sm font-medium text-muted-foreground">Target Type</span>
                 <Badge variant="outline" className="mt-1 justify-start">
-                  {formatTargetType(log.targetType)}
+                  {auditTargetLabel(log.targetType)}
                 </Badge>
               </div>
               
@@ -115,16 +117,4 @@ export function AuditLogDetails({ log }: AuditLogDetailsProps) {
       </Dialog>
     </>
   );
-}
-
-// Helper functions to format the display of audit log data
-function formatActionLabel(action: string): string {
-  return action
-    .split('.')
-    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
-function formatTargetType(targetType: string): string {
-  return targetType.charAt(0).toUpperCase() + targetType.slice(1);
 }

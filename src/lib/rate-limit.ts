@@ -83,8 +83,8 @@ export const contactFormLimiter = new RateLimiter({
 });
 
 export const joinFormLimiter = new RateLimiter({
-  maxRequests: 3,
-  windowMs: 60 * 60 * 1000, // 1 hour
+  maxRequests: 20, // Members often join together, on one network
+  windowMs: 15 * 60 * 1000, // 15 minutes
   keyGenerator: (ip) => `join_${ip}`,
 });
 

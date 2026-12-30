@@ -135,7 +135,7 @@ export default function PendingApprovalClient({ chapterSlug }: { chapterSlug: st
             <ul className="list-disc pl-5 space-y-1">
               <li className="text-sm text-gray-600">Chapter administrators will review your request</li>
               <li className="text-sm text-gray-600">Once approved, you&#39;ll have full access to the chapter</li>
-              <li className="text-sm text-gray-600">You&#39;ll receive an email notification when your status changes</li>
+              <li className="text-sm text-gray-600">You&#39;ll get an email when you&#39;re approved</li>
             </ul>
           </div>
         </CardContent>

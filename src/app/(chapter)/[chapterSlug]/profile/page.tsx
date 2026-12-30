@@ -1,9 +1,8 @@
 import { requireChapterAccess } from '@/lib/auth';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { ArrowLeft, Phone } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
 import ProfileForm from './profile-form';
 
 // Disable caching for this page to ensure we always get fresh data
@@ -69,8 +68,6 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
     where: { membershipId: membershipData.id }
   });
   
-  console.log('Fetched membership data:', JSON.stringify(membershipData, null, 2));
-  console.log('Fetched profile data:', JSON.stringify(profile, null, 2));
   
   // Step 3: Combine and transform the data to match expected types for the ProfileForm component
   // Convert any Date objects to strings to match the component's expected types
@@ -87,16 +84,6 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
     profile: transformedProfile
   };
   
-  // Additional log to verify the combined data
-  console.log('Combined userMembership data:', 
-    JSON.stringify({
-      id: userMembership.id,
-      role: userMembership.role,
-      profileId: userMembership.profile?.id,
-      profileImage: userMembership.profile?.profileImage
-    }, null, 2)
-  );
-
   // Fallback if membership data isn't available
   if (!userMembership) {
     return (
@@ -135,17 +122,7 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
         </div>
         
         <div className="p-6 space-y-8">
-          <div className="flex justify-between items-center border-b pb-4 mb-4">
-            <h2 className="text-lg font-medium">Profile Information</h2>
-            <div className="flex gap-2">
-              <Link href={`/${chapterSlug}/profile/phone`}>
-                <Button variant="outline" size="sm" className="flex items-center gap-1">
-                  <Phone className="h-4 w-4" />
-                  <span>Phone Settings</span>
-                </Button>
-              </Link>
-            </div>
-          </div>
+          <h2 className="border-b pb-4 mb-4 text-lg font-medium">Profile Information</h2>
           
           <ProfileForm 
             user={userMembership.user} 

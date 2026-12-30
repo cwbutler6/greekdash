@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/db";
-import { MembershipRole, Prisma, EventStatus } from "@/generated/prisma";
+import { MembershipRole, Prisma } from "@/generated/prisma";
 import { requireChapterAccess, authOptions } from "@/lib/auth";
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
+import { createEventSchema } from "@/lib/validations/event";
 
 // GET handler - get all events for a chapter
 export async function GET(
@@ -47,23 +48,18 @@ export async function GET(
 
     // Parse URL search params
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get('status');
-    const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit') as string) : 50;
-    const page = searchParams.get('page') ? parseInt(searchParams.get('page') as string) : 1;
+    const tab = searchParams.get('tab');
+    const limit = Math.min(Math.max(Number(searchParams.get('limit')) || 50, 1), 100);
+    const page = Math.max(Number(searchParams.get('page')) || 1, 1);
     const skip = (page - 1) * limit;
 
-    // Build query filters
+    // An event is upcoming until it ends
+    const now = new Date();
     const filters: Prisma.EventWhereInput = {
       chapterId: chapter.id,
+      ...(tab === 'upcoming' && { endDate: { gte: now } }),
+      ...(tab === 'past' && { endDate: { lt: now } }),
     };
-
-    if (status) {
-      // Only add valid status values
-      const validStatuses = ['UPCOMING', 'ONGOING', 'COMPLETED', 'CANCELED'];
-      if (validStatuses.includes(status)) {
-        filters.status = status as EventStatus;
-      }
-    }
 
     // Fetch events with pagination in a try/catch block
     let events;
@@ -81,6 +77,10 @@ export async function GET(
                 image: true,
               },
             },
+            rsvps: {
+              where: { userId: session.user.id },
+              select: { id: true, status: true },
+            },
             _count: {
               select: {
                 rsvps: {
@@ -92,7 +92,7 @@ export async function GET(
             },
           },
           orderBy: {
-            startDate: 'asc',
+            startDate: tab === 'upcoming' ? 'asc' : 'desc',
           },
           skip,
           take: limit,
@@ -111,7 +111,7 @@ export async function GET(
 
     // Return the successfully fetched events
     return NextResponse.json({
-      events,
+      events: events.map(({ rsvps, ...event }) => ({ ...event, userRsvp: rsvps[0] ?? null })),
       pagination: {
         total: totalEvents,
         pages: Math.ceil(totalEvents / limit),
@@ -152,15 +152,9 @@ export async function POST(
       );
     }
 
-    // Parse the request body
-    const data = await request.json();
-    
-    // Validate required fields
-    if (!data.title || !data.startDate || !data.endDate || !data.location) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
+    const parsed = createEventSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
     }
 
     // Get chapter ID from slug
@@ -176,13 +170,7 @@ export async function POST(
     // Create the event
     const event = await prisma.event.create({
       data: {
-        title: data.title,
-        description: data.description || "",
-        location: data.location,
-        startDate: new Date(data.startDate),
-        endDate: new Date(data.endDate),
-        capacity: data.capacity ? parseInt(data.capacity) : null,
-        isPublic: data.isPublic !== undefined ? data.isPublic : true,
+        ...parsed.data,
         chapterId: chapter.id,
         createdById: user.id,
       },

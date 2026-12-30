@@ -170,6 +170,12 @@ function ResetPasswordForm() {
               <AlertDescription>Invalid or expired reset link. Please request a new one.</AlertDescription>
             </Alert>
           )}
+
+          {!isValidToken && (
+            <Button asChild className="w-full">
+              <Link href="/forgot-password">Send me a new link</Link>
+            </Button>
+          )}
           
           {success ? (
             <div className="space-y-4">

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
 import { RSVPStatus } from "@/generated/prisma";
+import { currentEventStatus } from "@/lib/event-status";
 
 // POST handler - create or update an RSVP for an event
 export async function POST(
@@ -46,6 +47,14 @@ export async function POST(
 
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    }
+
+    const status = currentEventStatus(event);
+    if (status === "CANCELED" || status === "COMPLETED") {
+      return NextResponse.json(
+        { error: status === "CANCELED" ? "This event was canceled" : "This event is over" },
+        { status: 400 }
+      );
     }
 
     // Check if event has capacity limits for "GOING" RSVPs

@@ -117,7 +117,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       updatedCount: result.count,
-      message: `Successfully ${action}d ${result.count} member(s)`,
+      message: `${result.count} ${result.count === 1 ? 'member' : 'members'} ${{ updateRole: 'updated', deactivate: 'deactivated', reactivate: 'reactivated' }[action as string]}`,
     });
   } catch (error) {
     console.error('Error in bulk member operation:', error);

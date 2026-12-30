@@ -25,7 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { Paintbrush, RefreshCw } from 'lucide-react';
+import { Paintbrush, RefreshCw, Copy } from 'lucide-react';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { LogoUpload } from '@/components/ui/logo-upload';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -41,11 +41,30 @@ const formSchema = z.object({
   secondaryColor: z.string().regex(/^#([0-9A-F]{6})$/i, {
     message: "Please enter a valid hex color code (e.g. #123ABC)",
   }),
-  publicInfo: z.string().max(1000, {
-    message: "Public information must be less than 1000 characters.",
+  // Counts the formatting too, so this is well above the editor's own 5,000 letters
+  publicInfo: z.string().max(20000, {
+    message: "This is too long. Please shorten it.",
   }).optional(),
   logoUrl: z.string().nullable().optional(),
 });
+
+/** Copies what a new member needs: where to go and the code to type there */
+function CopyJoinLink({ chapterSlug, joinCode }: { chapterSlug: string; joinCode?: string }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/${chapterSlug}/join\nJoin code: ${joinCode}`);
+      toast.success('Join link and code copied');
+    } catch {
+      toast.error('Could not copy. Select the code and copy it by hand.');
+    }
+  };
+  return (
+    <Button variant="outline" onClick={copy} disabled={!joinCode}>
+      <Copy className="mr-2 h-4 w-4" />
+      Copy link and code
+    </Button>
+  );
+}
 
 // Single ChapterSettings interface with consistent typing
 interface ChapterSettings {
@@ -379,7 +398,8 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
             {chapter?.joinCode || 'Loading...'}
           </div>
         </CardContent>
-        <CardFooter className="flex justify-end">
+        <CardFooter className="flex flex-wrap justify-end gap-2">
+          <CopyJoinLink chapterSlug={chapterSlug} joinCode={chapter?.joinCode} />
           <Button
             variant="outline"
             onClick={handleRegenerateJoinCode}

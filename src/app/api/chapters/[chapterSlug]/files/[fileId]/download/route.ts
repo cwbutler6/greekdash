@@ -58,7 +58,7 @@ export async function GET(
     // Generate a signed URL for secure download
     const { data, error } = await supabaseAdmin.storage
       .from('chapter-files')
-      .createSignedUrl(file.path, DOWNLOAD_EXPIRY);
+      .createSignedUrl(file.path, DOWNLOAD_EXPIRY, { download: file.name });
     
     if (error || !data?.signedUrl) {
       console.error('Error generating signed URL:', error);

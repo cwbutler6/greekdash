@@ -11,6 +11,16 @@ export const budgetSchema = z.object({
   chapterId: z.string().cuid("Invalid chapter ID"),
 });
 
+const hasOrderedDates = (budget: { startDate?: Date; endDate?: Date }) =>
+  !budget.startDate || !budget.endDate || budget.endDate >= budget.startDate;
+const datesOutOfOrder = { message: "The end date can't be before the start date", path: ["endDate"] };
+
+/** What an admin fills in. The chapter comes from the page, never from the request. */
+export const budgetInputSchema = budgetSchema
+  .omit({ chapterId: true })
+  .extend({ name: z.string().trim().min(1, "Name is required").max(200) })
+  .refine(hasOrderedDates, datesOutOfOrder);
+
 // Expense schema
 export const expenseSchema = z.object({
   title: z.string().min(1, "Title is required"),

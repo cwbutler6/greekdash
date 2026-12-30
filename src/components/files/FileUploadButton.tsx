@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCurrentFolder } from './use-current-folder';
 import { UploadCloud, X, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -22,6 +24,8 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
   const [showDialog, setShowDialog] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const [folder] = useCurrentFolder();
 
   const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -40,7 +44,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
     setError(null);
     
     if (file.size > MAX_FILE_SIZE) {
-      setError(`File size exceeds 10MB limit (${(file.size / (1024 * 1024)).toFixed(2)}MB)`);
+      toast.error(`${file.name} is ${(file.size / (1024 * 1024)).toFixed(1)}MB. Files can be up to 10MB.`);
       return false;
     }
     
@@ -69,6 +73,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
         setShowDialog(true);
       }
     }
+    e.target.value = ''; // So the same file can be picked again
   };
 
   const handleSelectFile = () => {
@@ -85,6 +90,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
+      formData.append('folderPath', folder);
       
       const xhr = new XMLHttpRequest();
       
@@ -108,6 +114,8 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
           
           // Refresh file list
           queryClient.invalidateQueries({ queryKey: ['files', chapterSlug] });
+          queryClient.invalidateQueries({ queryKey: ['admin-files', chapterSlug] });
+          router.refresh(); // Updates the storage used
         } else {
           try {
             const errorResponse = JSON.parse(xhr.responseText);
@@ -163,7 +171,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
             <span className="text-primary">Click to upload</span> or drag and drop
           </p>
           <p className="text-xs text-muted-foreground">
-            Files up to 10MB
+            Files up to 10MB{folder !== '/' && `, into ${folder.slice(1)}`}
           </p>
         </div>
       </div>
@@ -171,7 +179,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Upload File</DialogTitle>
+            <DialogTitle>Upload File{folder !== '/' && ` to ${folder.slice(1)}`}</DialogTitle>
           </DialogHeader>
           
           {error && (

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -68,14 +69,10 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
   // Ensure we have the current profileImage value from the server
   const [profileImage, setProfileImage] = useState<string | null>(membership.profile?.profileImage || null);
   
-  // Debug logging
-  console.log('ProfileForm - Full membership profile data:', JSON.stringify(membership.profile, null, 2));
-  console.log('ProfileForm initial profileImage:', membership.profile?.profileImage);
   
   // Update profileImage state when membership.profile.profileImage changes
   useEffect(() => {
     if (membership.profile?.profileImage) {
-      console.log('ProfileForm useEffect - Updating profileImage from props:', membership.profile.profileImage);
       setProfileImage(membership.profile.profileImage);
     }
   }, [membership.profile?.profileImage]);
@@ -126,12 +123,15 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
       }
       
       setSuccess('Profile updated successfully');
+      toast.success('Profile saved');
       
       // Refresh the page to show updated data
       router.refresh();
     } catch (error: unknown) {
       console.error('Error updating profile:', error);
-      setError(error instanceof Error ? error.message : 'Failed to update profile');
+      const message = error instanceof Error ? error.message : 'Failed to update profile';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -161,7 +161,6 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           userName={user.name}
           size="lg"
           onImageUpdate={(newImageUrl) => {
-            console.log('Image updated with new URL:', newImageUrl);
             // Set the image URL in state
             setProfileImage(newImageUrl);
             setSuccess('Profile image updated successfully');

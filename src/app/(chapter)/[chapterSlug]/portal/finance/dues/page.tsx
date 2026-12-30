@@ -70,7 +70,7 @@ export default async function MemberDuesPage({
   
   // Server-side auth check
   const { membership, user } = await requireChapterAccess(chapterSlug);
-  if (!membership) redirect(`/${chapterSlug}/login`);
+  if (!membership) redirect('/login');
 
   // Get chapter
   const chapter = await prisma.chapter.findUnique({
@@ -80,28 +80,11 @@ export default async function MemberDuesPage({
   if (!chapter) redirect('/login');
 
   // Fetch outstanding dues
-  // Fetch only dues payments for plans assigned to this user
   const outstandingDues = await prisma.duesPayment.findMany({
     where: {
       chapter: { slug: chapterSlug },
       userId: user.id,
       status: { in: ['PENDING', 'OVERDUE'] },
-      // Only include dues from assigned plans or manual assignments
-      OR: [
-        {
-          duesPlan: {
-            assignments: {
-              some: {
-                userId: user.id,
-                isActive: true,
-              },
-            },
-          },
-        },
-        {
-          duesPlanId: { equals: undefined }, // Manual dues assignments
-        },
-      ],
     },
     select: {
       id: true,

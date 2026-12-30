@@ -15,6 +15,7 @@ import { FileUploadButton } from '@/components/files/FileUploadButton';
 import { AdminFileList } from '@/components/files/AdminFileList';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { FOLDER_PLACEHOLDER } from '@/lib/folder-path';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 export default async function AdminFilesPage({
@@ -26,7 +27,7 @@ export default async function AdminFilesPage({
   const session = await getSession();
   
   if (!session?.user) {
-    redirect(`/${chapterSlug}/login?callbackUrl=/${chapterSlug}/admin/files`);
+    redirect(`/login?callbackUrl=/${chapterSlug}/admin/files`);
   }
   
   // Get chapter details
@@ -67,7 +68,7 @@ export default async function AdminFilesPage({
   
   // Get recent upload activity
   const recentUploads = await prisma.file.findMany({
-    where: { chapterId: chapter.id },
+    where: { chapterId: chapter.id, name: { not: FOLDER_PLACEHOLDER } },
     orderBy: { createdAt: 'desc' },
     take: 5,
     include: {
@@ -89,7 +90,7 @@ export default async function AdminFilesPage({
       SUM(f."size") as "totalSize"
     FROM "User" u
     JOIN "File" f ON u."id" = f."uploaderId"
-    WHERE f."chapterId" = ${chapter.id}
+    WHERE f."chapterId" = ${chapter.id} AND f."name" <> ${FOLDER_PLACEHOLDER}
     GROUP BY u."id", u."name"
     ORDER BY "totalSize" DESC
     LIMIT 10
@@ -202,7 +203,7 @@ export default async function AdminFilesPage({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AdminFileList chapterSlug={chapterSlug} userId={session.user.id} />
+          <AdminFileList chapterSlug={chapterSlug} />
         </CardContent>
       </Card>
       

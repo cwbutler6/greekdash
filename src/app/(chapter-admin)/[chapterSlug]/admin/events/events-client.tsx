@@ -36,6 +36,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { EventStatus } from '@/generated/prisma';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { currentEventStatus, eventStatusColors, eventStatusLabels } from '@/lib/event-status';
 
 // Define the event type
 interface Event {
@@ -66,22 +68,6 @@ interface PaginationData {
   limit: number;
 }
 
-// Event status badge colors
-const statusColorMap = {
-  UPCOMING: 'bg-secondary text-secondary-foreground',
-  ONGOING: 'bg-green-100 text-green-800',
-  COMPLETED: 'bg-gray-100 text-gray-800',
-  CANCELED: 'bg-red-100 text-red-800',
-};
-
-// Event status labels
-const statusLabelMap = {
-  UPCOMING: 'Upcoming',
-  ONGOING: 'Ongoing',
-  COMPLETED: 'Completed',
-  CANCELED: 'Canceled',
-};
-
 interface EventsClientProps {
   chapterSlug: string;
 }
@@ -90,6 +76,7 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
   const router = useRouter();
   const [events, setEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [pagination, setPagination] = useState<PaginationData>({
     total: 0,
     pages: 1,
@@ -102,7 +89,7 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
     const fetchEvents = async () => {
       try {
         setIsLoading(true);
-        const response = await fetch(`/api/chapters/${chapterSlug}/events?page=${pagination.page}&limit=${pagination.limit}`);
+        const response = await fetch(`/api/chapters/${chapterSlug}/events?tab=${tab}&page=${pagination.page}&limit=${pagination.limit}`);
         
         if (!response.ok) {
           throw new Error('Failed to fetch events');
@@ -120,7 +107,7 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
     };
 
     fetchEvents();
-  }, [chapterSlug, pagination.page, pagination.limit]);
+  }, [chapterSlug, tab, pagination.page, pagination.limit]);
 
   // Navigate to create new event page
   const handleCreateEvent = () => {
@@ -148,10 +135,22 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Upcoming Events</CardTitle>
+          <CardTitle>Chapter events</CardTitle>
           <CardDescription>
-            Manage your chapter&apos;s events and track attendance
+            Open an event to see who has answered
           </CardDescription>
+          <Tabs
+            value={tab}
+            onValueChange={(value) => {
+              setTab(value as 'upcoming' | 'past');
+              setPagination((prev) => ({ ...prev, page: 1 }));
+            }}
+          >
+            <TabsList>
+              <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+              <TabsTrigger value="past">Past</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -167,13 +166,12 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
           ) : events.length === 0 ? (
             // Empty state
             <div className="text-center py-8">
-              <h3 className="text-lg font-medium">No events found</h3>
-              <p className="text-muted-foreground mt-2">
-                Create your first event to get started
-              </p>
-              <Button onClick={handleCreateEvent} className="mt-4">
-                <Plus className="mr-2 h-4 w-4" /> Create Event
-              </Button>
+              <h3 className="text-lg font-medium">{tab === 'upcoming' ? 'No upcoming events' : 'No past events'}</h3>
+              {tab === 'upcoming' && (
+                <Button onClick={handleCreateEvent} className="mt-4">
+                  <Plus className="mr-2 h-4 w-4" /> Create Event
+                </Button>
+              )}
             </div>
           ) : (
             // Events table
@@ -195,7 +193,7 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
                         {event.title}
                         {!event.isPublic && (
                           <Badge variant="outline" className="ml-2">
-                            Private
+                            Members only
                           </Badge>
                         )}
                       </TableCell>
@@ -219,10 +217,10 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
                       </TableCell>
                       <TableCell data-label="Status">
                         <Badge
-                          className={statusColorMap[event.status]}
+                          className={eventStatusColors[currentEventStatus(event)]}
                           variant="secondary"
                         >
-                          {statusLabelMap[event.status]}
+                          {eventStatusLabels[currentEventStatus(event)]}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">

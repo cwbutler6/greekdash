@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { signIn, signOut, useSession } from "next-auth/react";
 import Link from "next/link";
+import { joinChapterForSocialUser } from "@/app/actions/auth";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -177,6 +178,28 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
     }
   };
 
+  // The same for a join code
+  const requestWhileSignedIn = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    formData.set('chapterSlug', chapterSlug);
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await joinChapterForSocialUser(formData);
+      if ('error' in result) {
+        setError(result.error);
+        setIsLoading(false);
+        return;
+      }
+      await update();
+      router.push(result.redirectUrl);
+    } catch {
+      setError('An unexpected error occurred. Please try again.');
+      setIsLoading(false);
+    }
+  };
+
   // Come back to this same invite, so the invited person can carry on
   const logOut = async () => {
     setIsLoading(true);
@@ -281,6 +304,46 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
       </div>
     );
   }
+
+  if (session?.user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-center">Join Chapter</CardTitle>
+            <CardDescription className="text-center">
+              You&apos;re signed in as {session.user.email}. Enter the join code to request membership.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={requestWhileSignedIn} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="joinCode">Join Code</Label>
+                <Input id="joinCode" name="joinCode" required placeholder="Enter the chapter join code" />
+              </div>
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? 'Submitting...' : 'Request to Join'}
+              </Button>
+              <Button type="button" variant="outline" className="w-full" disabled={isLoading} onClick={logOut}>
+                Log out
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Signing in comes back here, so the invite or join code isn't lost
+  const signInUrl = `/login?callbackUrl=${encodeURIComponent(
+    `/${chapterSlug}/join${inviteToken ? `?token=${encodeURIComponent(inviteToken)}` : ''}`
+  )}`;
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
@@ -392,7 +455,7 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
         <CardFooter className="justify-center">
           <p className="text-sm text-muted-foreground">
             Already have an account?{' '}
-            <Link href="/login" className="text-primary hover:underline">
+            <Link href={signInUrl} className="text-primary hover:underline">
               Sign in
             </Link>
           </p>

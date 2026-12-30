@@ -9,6 +9,7 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Logo } from "@/components/ui/logo";
+import { safePath } from "@/lib/safe-path";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   // Get callbackUrl safely - no need to use the 'use' hook in this case as useSearchParams
   // in client components in Next.js 15 returns the params directly (not a promise)
-  const callbackUrl = searchParams?.get("callbackUrl") || null;
+  // Only paths on this site: a link must not send people elsewhere after they sign in
+  const callbackUrl = safePath(searchParams?.get("callbackUrl"));
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -52,11 +54,6 @@ function LoginForm() {
     // After successful login, we need to get the session data which includes memberships
     // NextAuth already populated the session with memberships data in the JWT callbacks
     try {
-      // Ensure we wait long enough for the session to be established
-      // This is important in Next.js 15 due to possible async timing issues
-      console.log('Waiting for session to stabilize before redirecting...');
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
       // Use a simple fetch to '/api/auth/session' to get the session data
       // This is a built-in NextAuth endpoint that returns the session
       const sessionResponse = await fetch('/api/auth/session', {
@@ -68,23 +65,15 @@ function LoginForm() {
       });
       
       if (!sessionResponse.ok) {
-        console.log('Session response not OK:', sessionResponse.status);
         setIsLoading(false);
         router.push('/signup');
         return;
       }
 
       const sessionData = await sessionResponse.json();
-      console.log('Session data received:', { 
-        hasUser: !!sessionData?.user,
-        email: sessionData?.user?.email,
-        isNewUser: sessionData?.user?.isNewUser,
-        hasMemberships: sessionData?.user?.memberships?.length > 0 
-      });
 
       // Check if this is a new Google user who needs to create a chapter
       if (sessionData.user?.isNewUser === true) {
-        console.log('New user detected, redirecting to social signup flow');
         setIsLoading(false);
         router.push('/social-signup?provider=credentials');
         return;
@@ -94,7 +83,6 @@ function LoginForm() {
       const memberships = sessionData.user?.memberships || [];
       
       if (memberships.length === 0) {
-        console.log('No memberships found, redirecting to signup');
         // If user has no memberships, send to the signup page to create or join a chapter
         setIsLoading(false);
         router.push('/signup');
@@ -106,23 +94,19 @@ function LoginForm() {
         (m: { role: string }) => m.role !== 'PENDING_MEMBER'
       );
       
-      console.log('Active membership:', activeMembership);
       
       if (activeMembership) {
         // If user has an active membership and is an admin/owner, redirect to admin
         if (activeMembership.role === 'ADMIN' || activeMembership.role === 'OWNER') {
-          console.log(`Redirecting admin to /${activeMembership.chapterSlug}/admin`);
           setIsLoading(false);
           router.push(`/${activeMembership.chapterSlug}/admin`);
         } else {
           // Regular members go to the portal
-          console.log(`Redirecting member to /${activeMembership.chapterSlug}/portal`);
           setIsLoading(false);
           router.push(`/${activeMembership.chapterSlug}/portal`);
         }
       } else if (memberships.length > 0) {
         // If user only has pending memberships, redirect to their pending page
-        console.log(`Redirecting pending member to /${memberships[0].chapterSlug}/pending`);
         setIsLoading(false);
         router.push(`/${memberships[0].chapterSlug}/pending`);
       }
@@ -145,7 +129,6 @@ function LoginForm() {
         password: data.password,
       });
 
-      console.log("Auth result:", result); // Debugging
 
       // Check for errors - NextAuth sometimes returns ok:true AND an error
       if (result?.error === "OAuthSignIn") {
@@ -157,13 +140,8 @@ function LoginForm() {
         return;
       }
       
-      // Add a small delay to ensure session is established
-      // This helps with production environment synchronization
-      await new Promise(resolve => setTimeout(resolve, 500));
-
       // If there's a specific callback URL, respect it
       if (callbackUrl) {
-        console.log(`Redirecting to callback URL: ${callbackUrl}`);
         setIsLoading(false);
         router.push(callbackUrl);
         return;
@@ -283,7 +261,6 @@ function LoginForm() {
               try {
                 // Directly proceed with Google sign-in without signing out first
                 // This prevents race conditions between signOut and signIn
-                console.log('Starting Google sign-in flow');
                 await signIn("google", {
                   redirect: true,
                   callbackUrl: callbackUrl || "/social-signup", // Direct to social-signup to handle OAuth flow

@@ -53,6 +53,8 @@ import {
   Loader2
 } from 'lucide-react';
 import { EventStatus } from '@/generated/prisma';
+import { apiRequest } from '@/lib/api-client';
+import { currentEventStatus, eventStatusColors, eventStatusLabels } from '@/lib/event-status';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 // Type definitions
@@ -95,22 +97,6 @@ interface Event {
     rsvps: number;
   };
 }
-
-// Event status badge colors
-const statusColorMap = {
-  UPCOMING: 'bg-secondary text-secondary-foreground',
-  ONGOING: 'bg-green-100 text-green-800',
-  COMPLETED: 'bg-gray-100 text-gray-800',
-  CANCELED: 'bg-red-100 text-red-800',
-};
-
-// Event status labels
-const statusLabelMap = {
-  UPCOMING: 'Upcoming',
-  ONGOING: 'Ongoing',
-  COMPLETED: 'Completed',
-  CANCELED: 'Canceled',
-};
 
 // RSVP status badge colors
 const rsvpStatusColorMap = {
@@ -185,6 +171,20 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
   // Navigate to edit event page
   const handleEditEvent = () => {
     router.push(`/${chapterSlug}/admin/events/${eventId}/edit`);
+  };
+
+  // Canceling keeps the event and its RSVPs, so members can see that it is off
+  const setCanceled = async (canceled: boolean) => {
+    try {
+      const { event: updated } = await apiRequest(`/api/chapters/${chapterSlug}/events/${eventId}`, {
+        method: 'PATCH',
+        body: { status: canceled ? 'CANCELED' : 'UPCOMING' },
+      });
+      setEvent((prev) => prev && { ...prev, status: updated.status });
+      toast.success(canceled ? 'Event canceled. Members are not emailed about it.' : 'Event is back on');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update the event');
+    }
   };
 
   // Delete event
@@ -304,6 +304,8 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
     );
   }
 
+  const status = currentEventStatus(event);
+
   // Format dates for display
   const formattedStartDate = format(new Date(event.startDate), 'EEEE, MMMM d, yyyy');
   const formattedStartTime = format(new Date(event.startDate), 'h:mm a');
@@ -327,10 +329,15 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
             Created {format(new Date(event.createdAt), 'MMM d, yyyy')} by {event.createdBy.name || 'Unknown'}
           </p>
         </div>
-        <div className="flex space-x-3">
+        <div className="flex flex-wrap gap-3">
           <Button onClick={handleEditEvent} variant="outline" size="sm">
             <Edit className="mr-2 h-4 w-4" /> Edit
           </Button>
+          {status !== 'COMPLETED' && (
+            <Button onClick={() => setCanceled(status !== 'CANCELED')} variant="outline" size="sm">
+              <XCircle className="mr-2 h-4 w-4" /> {status === 'CANCELED' ? 'Undo cancel' : 'Cancel event'}
+            </Button>
+          )}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="destructive" size="sm">
@@ -362,11 +369,11 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Badge className={statusColorMap[event.status]} variant="secondary">
-          {statusLabelMap[event.status]}
+        <Badge className={eventStatusColors[status]} variant="secondary">
+          {eventStatusLabels[status]}
         </Badge>
         {!event.isPublic && (
-          <Badge variant="outline">Private</Badge>
+          <Badge variant="outline">Members only</Badge>
         )}
         {event.capacity && (
           <Badge variant="outline">
@@ -389,7 +396,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
         
         <TabsContent value="details" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="col-span-2">
+            <div className="md:col-span-2">
               <Card>
                 <CardHeader>
                   <CardTitle>Event Details</CardTitle>

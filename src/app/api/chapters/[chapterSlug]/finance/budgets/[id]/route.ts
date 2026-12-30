@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { financeService } from "@/lib/services/finance-service";
 import { authOptions } from "@/lib/auth";
-import { budgetSchema } from "@/lib/validations/finance";
+import { budgetInputSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
@@ -91,29 +91,8 @@ export async function PATCH(
     // Parse request body
     const body = await request.json();
     
-    // Define the interface for budget update data
-    interface BudgetUpdateData {
-      name?: string;
-      description?: string | null;
-      startDate?: Date;
-      endDate?: Date;
-      amount?: number;
-      status?: 'PLANNING' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
-    }
+    const validatedData = budgetInputSchema.parse(body);
     
-    // Validate with partial schema and ensure proper typing
-    const rawValidatedData = budgetSchema.partial().parse(body);
-    
-    // Create a properly typed object by mapping validated fields
-    const validatedData: BudgetUpdateData = {};
-    if ('name' in rawValidatedData) validatedData.name = rawValidatedData.name as string;
-    if ('description' in rawValidatedData) validatedData.description = rawValidatedData.description as string | null;
-    if ('startDate' in rawValidatedData) validatedData.startDate = rawValidatedData.startDate as Date;
-    if ('endDate' in rawValidatedData) validatedData.endDate = rawValidatedData.endDate as Date;
-    if ('amount' in rawValidatedData) validatedData.amount = rawValidatedData.amount as number;
-    if ('status' in rawValidatedData) validatedData.status = rawValidatedData.status as 'PLANNING' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
-    
-    // Update budget with the properly typed data
     const budget = await financeService.updateBudget(
       id,
       chapter.id,

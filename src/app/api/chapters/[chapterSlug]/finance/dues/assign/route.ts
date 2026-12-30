@@ -14,6 +14,8 @@ const assignDuesSchema = z.object({
   notes: z.string().optional(),
   customAmount: z.number().optional(),
   useCustomAmount: z.boolean().default(false),
+}).refine((data) => !data.useCustomAmount || (data.customAmount ?? 0) > 0, {
+  message: 'Enter an amount above $0',
 });
 
 export async function POST(

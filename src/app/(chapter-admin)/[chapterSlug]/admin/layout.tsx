@@ -4,8 +4,9 @@ import { redirect } from 'next/navigation';
 import { MembershipRole } from '@/generated/prisma';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
+import { ONLINE_PAYMENTS_ENABLED } from '@/lib/payments-flag';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, CreditCard, FileText, Settings, Users, Images, DollarSign } from 'lucide-react';
+import { Calendar, CreditCard, FileText, Settings, Users, Images, DollarSign, PiggyBank, Receipt, ArrowLeftRight } from 'lucide-react';
 import { MobileSidebarToggle } from '@/components/ui/mobile-sidebar-toggle';
 import { UserDropdown } from '@/components/ui/user-dropdown';
 import { Logo } from '@/components/ui/logo';
@@ -40,6 +41,7 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
       slug: chapterSlug,
     },
     include: {
+      subscription: true,
       memberships: {
         where: { role: MembershipRole.PENDING_MEMBER },
       },
@@ -52,6 +54,10 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
 
   // Count of pending members for the badge
   const pendingMembersCount = chapter.memberships.length;
+
+  // With payments off there is nothing to do on Billing, unless a plan was already bought
+  const showBilling =
+    ONLINE_PAYMENTS_ENABLED || (chapter.subscription?.plan ?? 'FREE') !== 'FREE';
 
   return (
     <div className="flex min-h-screen">
@@ -111,7 +117,9 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
           
           <SidebarLink 
             href={`/${chapterSlug}/admin/finance`}
-            except={`/${chapterSlug}/admin/finance/dues`}
+            except={['dues', 'budgets', 'expenses', 'transactions'].map(
+              (page) => `/${chapterSlug}/admin/finance/${page}`
+            )}
           >
             <DollarSign size={18} className="flex-shrink-0" />
             <span>Finance Dashboard</span>
@@ -122,6 +130,21 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
           >
             <CreditCard size={18} className="flex-shrink-0" />
             <span>Dues Management</span>
+          </SidebarLink>
+
+          <SidebarLink href={`/${chapterSlug}/admin/finance/budgets`}>
+            <PiggyBank size={18} className="flex-shrink-0" />
+            <span>Budgets</span>
+          </SidebarLink>
+
+          <SidebarLink href={`/${chapterSlug}/admin/finance/expenses`}>
+            <Receipt size={18} className="flex-shrink-0" />
+            <span>Expenses</span>
+          </SidebarLink>
+
+          <SidebarLink href={`/${chapterSlug}/admin/finance/transactions`}>
+            <ArrowLeftRight size={18} className="flex-shrink-0" />
+            <span>Transactions</span>
           </SidebarLink>
           
           <SidebarLink 
@@ -163,12 +186,12 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
             <span>Chapter Settings</span>
           </SidebarLink>
           
-          <SidebarLink 
-            href={`/${chapterSlug}/admin/billing`}
-          >
-            <CreditCard size={18} className="flex-shrink-0" />
-            <span>Billing</span>
-          </SidebarLink>
+          {showBilling && (
+            <SidebarLink href={`/${chapterSlug}/admin/billing`}>
+              <CreditCard size={18} className="flex-shrink-0" />
+              <span>Billing</span>
+            </SidebarLink>
+          )}
           {/* The header has no room for these on a phone */}
           <div className="md:hidden pt-4 space-y-1">
             <SidebarLink href={`/${chapterSlug}`} exactMatch>Public Website</SidebarLink>

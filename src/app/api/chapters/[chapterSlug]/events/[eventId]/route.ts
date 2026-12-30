@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { MembershipRole } from "@/generated/prisma";
 import { requireChapterAccess } from "@/lib/auth";
+import { updateEventSchema } from "@/lib/validations/event";
 
 // GET handler - get a specific event
 export async function GET(
@@ -128,8 +129,11 @@ export async function PATCH(
       );
     }
 
-    // Parse the request body
-    const data = await request.json();
+    const parsed = updateEventSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+    const data = parsed.data;
 
     // Get chapter ID from slug for validation
     const chapter = await prisma.chapter.findUnique({
@@ -153,20 +157,11 @@ export async function PATCH(
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 
-    // Update the event
-    const updatedEvent = await prisma.event.update({
-      where: { id: eventId },
-      data: {
-        title: data.title !== undefined ? data.title : undefined,
-        description: data.description !== undefined ? data.description : undefined,
-        location: data.location !== undefined ? data.location : undefined,
-        startDate: data.startDate !== undefined ? new Date(data.startDate) : undefined,
-        endDate: data.endDate !== undefined ? new Date(data.endDate) : undefined,
-        capacity: data.capacity !== undefined ? parseInt(data.capacity) : undefined,
-        isPublic: data.isPublic !== undefined ? data.isPublic : undefined,
-        status: data.status !== undefined ? data.status : undefined,
-      },
-    });
+    if ((data.endDate ?? existingEvent.endDate) <= (data.startDate ?? existingEvent.startDate)) {
+      return NextResponse.json({ error: "The event has to end after it starts" }, { status: 400 });
+    }
+
+    const updatedEvent = await prisma.event.update({ where: { id: eventId }, data });
 
     return NextResponse.json({ event: updatedEvent });
   } catch (error) {

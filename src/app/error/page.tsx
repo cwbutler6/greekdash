@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
+import { CONTACT_EMAIL } from '@/lib/contact';
 import { useRouter } from 'next/navigation';
 
 export default function ErrorPage() {
@@ -20,7 +21,7 @@ export default function ErrorPage() {
           We encountered an unexpected error while processing your request.
         </p>
         <p className="text-sm text-muted-foreground">
-          Our team has been automatically notified and is working on a fix.
+          Please try again. If it keeps happening, email {CONTACT_EMAIL}.
         </p>
       </div>
       

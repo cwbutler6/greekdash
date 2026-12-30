@@ -83,25 +83,14 @@ export function toAssignableMembers(memberships: ChapterMembership[]): Member[] 
 // Form schema validation
 const assignDuesSchema = z.object({
   duesPlanId: z.string().min(1, 'Dues plan is required'),
-  assignmentType: z.enum(['individual', 'role', 'all']),
-  memberIds: z.array(z.string()).optional(),
-  roles: z.array(z.enum(['MEMBER', 'ADMIN', 'OWNER'])).optional(),
+  memberIds: z.array(z.string()).min(1, 'Pick a member, or All Members'),
   dueDate: z.date(),
   notes: z.string().optional(),
   customAmount: z.coerce.number().optional(),
   useCustomAmount: z.boolean(),
-  createRecurring: z.boolean(), // Remove .default(false)
-  recurringFrequency: z.enum(['MONTHLY', 'QUARTERLY', 'SEMESTER', 'ANNUAL']).optional(),
-}).refine((data) => {
-  if (data.assignmentType === 'individual' && (!data.memberIds || data.memberIds.length === 0)) {
-    return false;
-  }
-  if (data.assignmentType === 'role' && (!data.roles || data.roles.length === 0)) {
-    return false;
-  }
-  return true;
-}, {
-  message: "Please select members or roles based on assignment type",
+}).refine((data) => !data.useCustomAmount || (data.customAmount ?? 0) > 0, {
+  message: 'Enter an amount above $0',
+  path: ['customAmount'],
 });
 
 type AssignDuesFormValues = z.infer<typeof assignDuesSchema>;
@@ -129,21 +118,16 @@ export function AssignDuesDialog({
   const setIsOpen = onOpenChange || setDialogOpen;
 
   // Setup form
-  // Setup form
   const form = useForm<AssignDuesFormValues>({
     resolver: zodResolver(assignDuesSchema),
     defaultValues: {
       duesPlanId: '',
-      assignmentType: 'individual', // Add this
       memberIds: [],
-      roles: [], // Add this
       // Midnight, like a date picked in the calendar
       dueDate: new Date(new Date().setHours(0, 0, 0, 0)),
       notes: '',
       customAmount: undefined,
       useCustomAmount: false,
-      createRecurring: false,
-      recurringFrequency: undefined, // Add this
     },
   });
 
@@ -336,7 +320,7 @@ export function AssignDuesDialog({
                         mode="single"
                         selected={field.value}
                         onSelect={field.onChange}
-                        disabled={(date) => date < new Date()}
+                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
                         initialFocus
                       />
                     </PopoverContent>

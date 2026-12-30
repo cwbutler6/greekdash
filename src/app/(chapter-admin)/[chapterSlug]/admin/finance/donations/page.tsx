@@ -2,6 +2,7 @@ import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { requireChapterAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { PageHeader } from '@/components/ui/page-header';
+import { PaymentsOffNotice } from '@/components/finance/payments-off-notice';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { DonationsTable } from '@/components/finances/donations/donations-table';
@@ -79,6 +80,10 @@ export default async function DonationsAdminPage({
           </Button>
         </CreateCampaignDialog>
       </PageHeader>
+
+      <PaymentsOffNotice>
+        Donation campaigns can&apos;t take money yet. This page only shows campaigns you already made.
+      </PaymentsOffNotice>
 
       {/* Summary Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

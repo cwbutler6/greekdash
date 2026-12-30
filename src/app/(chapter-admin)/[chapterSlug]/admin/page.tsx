@@ -1,3 +1,4 @@
+import { auditActionLabel } from '@/lib/audit-labels';
 import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { requireChapterAccess } from '@/lib/auth';
 import { prisma } from '@/lib/db';
@@ -11,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { getAuditLogs } from '@/lib/audit';
 import { formatDistanceToNow } from 'date-fns';
+import { LocalTime } from '@/components/ui/local-time';
 
 export default async function AdminPage(props: { params: Promise<{ chapterSlug: string }> }) {
   // In Next.js 15, params is now a Promise that needs to be awaited
@@ -52,8 +54,12 @@ export default async function AdminPage(props: { params: Promise<{ chapterSlug: 
   
   // Get membership counts
   const memberCount = chapter.memberships.filter((m: Membership) => 
-    m.role !== MembershipRole.PENDING_MEMBER
+    m.isActive && m.role !== MembershipRole.PENDING_MEMBER
   ).length;
+
+  // With payments off, a free chapter has no plan to manage
+  const showSubscription =
+    ONLINE_PAYMENTS_ENABLED || (chapter.subscription?.plan ?? 'FREE') !== 'FREE';
   
   // Fetch upcoming events from the database
   const upcomingEvents = await prisma.event.findMany({
@@ -101,44 +107,11 @@ interface ActivityItem {
   timestamp: Date;
 }
 
-  // Format a date in a nice way
-  const formatEventDate = (date: Date) => {
-    return `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-  };
-
   // Format a timestamp as relative time using date-fns
   const formatRelativeTime = (date: Date) => {
     return formatDistanceToNow(date, { addSuffix: true });
   };
   
-  // Format audit action into readable text - define this BEFORE it's used
-  const formatAuditAction = (action: string, targetType: string) => {
-    const actionMap: Record<string, string> = {
-      'user.login': 'Signed in',
-      'user.logout': 'Signed out',
-      'user.password_changed': 'Changed password',
-      'user.profile_updated': 'Updated profile',
-      'member.invited': 'Invited a new member',
-      'member.invitation_accepted': 'Joined the chapter',
-      'member.role_changed': 'Had role changed',
-      'member.removed': 'Was removed from chapter',
-      'chapter.settings_updated': 'Updated chapter settings',
-      'chapter.subscription_changed': 'Changed subscription',
-      'CHAPTER_BROADCAST': 'Sent a broadcast message',
-      'PASSWORD_RESET_REQUESTED': 'Requested password reset',
-      'PASSWORD_RESET_COMPLETED': 'Reset password',
-      'INVITE_CREATED': 'Created invitation',
-      'event.created': 'Created a new event',
-      'event.updated': 'Updated an event',
-      'event.deleted': 'Deleted an event',
-      'event.rsvp_created': 'RSVP\'d to an event',
-      'event.rsvp_updated': 'Updated event RSVP'
-    };
-    
-    return actionMap[action] || `${action.split('.').pop()?.replace(/_/g, ' ')} ${targetType}`;
-  };
-  
-  // Now we can safely use formatAuditAction since it's defined above
   const recentActivity = recentLogsResult.data.map((log: AuditLog & { user: { id: string; name: string | null; email: string | null; image: string | null; } }) => ({
     id: log.id,
     user: {
@@ -148,7 +121,7 @@ interface ActivityItem {
         ? log.user.name.split(' ').map(n => n[0]).join('').toUpperCase()
         : '??'
     },
-    action: formatAuditAction(log.action, log.targetType),
+    action: auditActionLabel(log.action),
     timestamp: log.createdAt
   }));
 
@@ -165,12 +138,12 @@ interface ActivityItem {
                     <h3 className="text-sm font-medium text-slate-500">Active Members</h3>
                     <p className="text-2xl font-bold text-primary mt-1">{memberCount}</p>
                   </div>
-                  <div className="p-4 border border-slate-200 rounded-md">
+                  {showSubscription && <div className="p-4 border border-slate-200 rounded-md">
                     <h3 className="text-sm font-medium text-slate-500">Subscription</h3>
                     <p className="text-2xl font-bold text-primary mt-1">{
                       chapter.subscription?.plan || "Free"
                     }</p>
-                  </div>
+                  </div>}
                   <div className="p-4 border border-slate-200 rounded-md">
                     <h3 className="text-sm font-medium text-slate-500">Chapter Created</h3>
                     <p className="text-2xl font-bold text-primary mt-1">{
@@ -186,7 +159,7 @@ interface ActivityItem {
               <CardHeader className="flex flex-row justify-between items-center pb-2">
                 <CardTitle className="text-xl font-bold text-slate-800">Upcoming Events</CardTitle>
                 <Button variant="link" className="text-primary font-medium p-0" asChild>
-                  <a href={`/${chapterSlug}/admin/events`}>View All →</a>
+                  <a href={`/${chapterSlug}/admin/events`}>View All</a>
                 </Button>
               </CardHeader>
               <CardContent>
@@ -198,9 +171,9 @@ interface ActivityItem {
                           <CardTitle className="text-sm font-semibold text-primary">{event.title}</CardTitle>
                         </CardHeader>
                         <CardContent className="p-4 space-y-3">
-                          <div className="text-sm text-slate-500">{formatEventDate(event.startDate)}</div>
+                          <div className="text-sm text-slate-500"><LocalTime date={event.startDate} /></div>
                           <div className="text-sm text-slate-500">{event.location}</div>
-                          <div className="text-sm text-slate-500">{event._count.rsvps} attendees confirmed</div>
+                          <div className="text-sm text-slate-500">{event._count.rsvps} going</div>
                         </CardContent>
                       </Card>
                     ))
@@ -325,8 +298,8 @@ interface ActivityItem {
                       <dd className="text-sm text-slate-900">{chapter.name}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-sm font-medium text-slate-500">Slug</dt>
-                      <dd className="text-sm text-slate-900">{chapter.slug}</dd>
+                      <dt className="text-sm font-medium text-slate-500">Web address</dt>
+                      <dd className="text-sm text-slate-900">greekdash.com/{chapter.slug}</dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-sm font-medium text-slate-500">Created</dt>
@@ -334,14 +307,14 @@ interface ActivityItem {
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-sm font-medium text-slate-500">Member Count</dt>
-                      <dd className="text-sm text-slate-900">{chapter.memberships.length}</dd>
+                      <dd className="text-sm text-slate-900">{memberCount}</dd>
                     </div>
                   </dl>
                 </CardContent>
               </Card>
               
               {/* Subscription Information */}
-              <Card className="bg-white shadow-sm border-slate-200">
+              {showSubscription && <Card className="bg-white shadow-sm border-slate-200">
                 <CardHeader>
                   <CardTitle>Subscription</CardTitle>
                 </CardHeader>
@@ -418,7 +391,7 @@ interface ActivityItem {
                     )}
                   </div>
                 </CardContent>
-              </Card>
+              </Card>}
             </div>
     </div>
   );

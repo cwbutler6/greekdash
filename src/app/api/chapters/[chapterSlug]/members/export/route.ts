@@ -71,8 +71,6 @@ export async function GET(
         'Phone',
         'Major',
         'Graduation Year',
-        'Emergency Contact',
-        'Emergency Phone',
         'Deactivated Date',
         'Deactivated By',
       ];

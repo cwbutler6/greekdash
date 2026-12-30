@@ -32,7 +32,7 @@ import {
 // Define the schema in the component to ensure type consistency
 const eventSchema = z.object({
   title: z.string().min(3, { message: "Title must be at least 3 characters" }).max(100, { message: "Title cannot exceed 100 characters" }),
-  description: z.string().min(10, { message: "Description must be at least 10 characters" }).max(5000, { message: "Description cannot exceed 5000 characters" }),
+  description: z.string().max(5000, { message: "Description cannot exceed 5000 characters" }),
   location: z.string().min(3, { message: "Location must be at least 3 characters" }).max(200, { message: "Location cannot exceed 200 characters" }),
   startDate: z.date({ required_error: "Start date is required" }),
   endDate: z.date({ required_error: "End date is required" }),
@@ -52,6 +52,27 @@ const eventSchemaWithRefinement = eventSchema.refine(
 // Create the type from the schema
 type EventFormData = z.infer<typeof eventSchema>;
 
+function tomorrowEvening(hour: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  date.setHours(hour, 0, 0, 0);
+  return date;
+}
+
+/** The picked day, keeping the time already set. The calendar hands back midnight. */
+function withTimeOf(day: Date, time: Date) {
+  const date = new Date(day);
+  date.setHours(time.getHours(), time.getMinutes(), 0, 0);
+  return date;
+}
+
+function withTime(date: Date, time: string) {
+  const [hours, minutes] = time.split(':').map(Number);
+  const result = new Date(date);
+  result.setHours(hours, minutes, 0, 0);
+  return result;
+}
+
 interface EventFormClientProps {
   chapterSlug: string;
   mode: 'create' | 'edit';
@@ -65,7 +86,7 @@ export function EventFormClient({
 }: EventFormClientProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetching, setIsFetching] = useState(mode === 'edit');
+  const [isFetching, setIsFetching] = useState(true); // Until the browser takes over: the server doesn't know the reader's time zone
 
   // Initialize form with schema validation
   const form = useForm<EventFormData>({
@@ -74,12 +95,19 @@ export function EventFormClient({
       title: '',
       description: '',
       location: '',
-      startDate: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
-      endDate: new Date(Date.now() + 26 * 60 * 60 * 1000),   // Tomorrow + 2 hours
+      startDate: tomorrowEvening(19),
+      endDate: tomorrowEvening(21),
       capacity: null,
       isPublic: true,
     },
   });
+
+  // Moves the end along with the start, so the event keeps its length
+  const setStart = (start: Date) => {
+    const length = form.getValues('endDate').getTime() - form.getValues('startDate').getTime();
+    form.setValue('startDate', start, { shouldDirty: true });
+    form.setValue('endDate', new Date(start.getTime() + length), { shouldDirty: true, shouldValidate: true });
+  };
 
   // Fetch event data for edit mode
   useEffect(() => {
@@ -111,6 +139,8 @@ export function EventFormClient({
         } finally {
           setIsFetching(false);
         }
+      } else {
+        setIsFetching(false);
       }
     };
 
@@ -174,7 +204,7 @@ export function EventFormClient({
             <FormItem>
               <FormLabel>Event Title</FormLabel>
               <FormControl>
-                <Input placeholder="Summer Chapter Meeting" {...field} />
+                <Input placeholder="Chapter meeting" {...field} />
               </FormControl>
               <FormDescription>
                 A clear and concise title for your event
@@ -189,7 +219,7 @@ export function EventFormClient({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>Description (optional)</FormLabel>
               <FormControl>
                 <Textarea 
                   placeholder="Details about the event..."
@@ -212,11 +242,8 @@ export function EventFormClient({
             <FormItem>
               <FormLabel>Location</FormLabel>
               <FormControl>
-                <Input placeholder="Student Union, Room 101" {...field} />
+                <Input placeholder="Where it takes place" {...field} />
               </FormControl>
-              <FormDescription>
-                Where the event will take place
-              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -252,8 +279,8 @@ export function EventFormClient({
                     <Calendar
                       mode="single"
                       selected={field.value}
-                      onSelect={field.onChange}
-                      disabled={(date) => date < new Date()}
+                      onSelect={(day) => day && setStart(withTimeOf(day, field.value))}
+                      disabled={{ before: new Date() }}
                       initialFocus
                     />
                     <div className="p-3 border-t border-border">
@@ -262,13 +289,8 @@ export function EventFormClient({
                         <Input
                           type="time"
                           value={field.value ? format(field.value, "HH:mm") : ""}
-                          onChange={(e) => {
-                            const [hours, minutes] = e.target.value.split(":");
-                            const newDate = new Date(field.value);
-                            newDate.setHours(parseInt(hours), parseInt(minutes));
-                            field.onChange(newDate);
-                          }}
-                          className="w-24"
+                          onChange={(e) => e.target.value && setStart(withTime(field.value, e.target.value))}
+                          className="w-32"
                         />
                       </div>
                     </div>
@@ -311,11 +333,8 @@ export function EventFormClient({
                     <Calendar
                       mode="single"
                       selected={field.value}
-                      onSelect={field.onChange}
-                      disabled={(date) => {
-                        const startDate = form.getValues("startDate");
-                        return date < (startDate || new Date());
-                      }}
+                      onSelect={(day) => day && field.onChange(withTimeOf(day, field.value))}
+                      disabled={{ before: form.watch('startDate') }}
                       initialFocus
                     />
                     <div className="p-3 border-t border-border">
@@ -324,13 +343,8 @@ export function EventFormClient({
                         <Input
                           type="time"
                           value={field.value ? format(field.value, "HH:mm") : ""}
-                          onChange={(e) => {
-                            const [hours, minutes] = e.target.value.split(":");
-                            const newDate = new Date(field.value);
-                            newDate.setHours(parseInt(hours), parseInt(minutes));
-                            field.onChange(newDate);
-                          }}
-                          className="w-24"
+                          onChange={(e) => e.target.value && field.onChange(withTime(field.value, e.target.value))}
+                          className="w-32"
                         />
                       </div>
                     </div>
@@ -379,7 +393,7 @@ export function EventFormClient({
               <div className="space-y-0.5">
                 <FormLabel className="text-base">Public Event</FormLabel>
                 <FormDescription>
-                  If enabled, this event will be visible to all chapter members.
+                  Also show it on your chapter&apos;s public page. Members always see it.
                 </FormDescription>
               </div>
               <FormControl>

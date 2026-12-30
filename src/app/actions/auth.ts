@@ -3,9 +3,10 @@
 import { getSession } from '@/lib/auth';
 import { isReservedSlug } from '@/lib/reserved-slugs';
 import { prisma } from '@/lib/db';
-import { hash } from 'bcrypt';
 import { z } from 'zod';
 import { MembershipRole } from '@/generated/prisma';
+import { chapterNameSchema } from '@/lib/validations/chapter';
+import { notifyChapterAdmins } from '@/lib/notify-admins';
 
 // Shared validation schemas
 const chapterSlugSchema = z
@@ -15,10 +16,10 @@ const chapterSlugSchema = z
   .regex(/^[a-z0-9-]+$/, "Chapter URL must only contain lowercase letters, numbers, and hyphens")
   .transform(val => val.toLowerCase());
 
-// Validation schema for Google user chapter creation (fullName now optional)
+// Validation schema for chapter creation by someone who is already signed in
 const googleChapterSchema = z.object({
+  chapterName: chapterNameSchema,
   chapterSlug: chapterSlugSchema,
-  fullName: z.string().min(3, "Full name must be at least 3 characters").optional(),
 });
 
 // Validation schema for joining chapter
@@ -28,11 +29,6 @@ const joinChapterSchema = z.object({
 });
 
 // Interfaces
-interface GoogleChapterFormData {
-  chapterSlug: string;
-  fullName?: string;
-}
-
 interface JoinChapterFormData {
   chapterSlug: string;
   joinCode: string;
@@ -43,11 +39,7 @@ interface ChapterAvailabilityResult {
   message: string;
 }
 
-interface CreateChapterResult {
-  success: boolean;
-  chapterSlug: string;
-  redirectUrl: string;
-}
+type CreateChapterResult = { redirectUrl: string } | { error: string };
 
 // Type-safe form data extraction
 function extractFormDataSafely<T extends Record<string, unknown>>(
@@ -69,10 +61,6 @@ function extractFormDataSafely<T extends Record<string, unknown>>(
   }
   
   return result.data;
-}
-
-function validateGoogleChapterData(formData: FormData): GoogleChapterFormData {
-  return extractFormDataSafely(formData, googleChapterSchema);
 }
 
 function validateJoinChapterData(formData: FormData): JoinChapterFormData {
@@ -97,7 +85,7 @@ async function findChapterBySlugAndJoinCode(slug: string, joinCode: string) {
   return await prisma.chapter.findFirst({
     where: {
       slug,
-      joinCode
+      joinCode: { equals: joinCode.trim().replace(/[\\%_]/g, "\\$&"), mode: "insensitive" }
     }
   });
 }
@@ -109,17 +97,6 @@ async function checkExistingMembership(userId: string, chapterId: string) {
       chapterId
     }
   });
-}
-
-function generateSecurePassword(): string {
-  return `G${Math.random().toString(36).slice(2, 10)}${Math.floor(Math.random() * 10)}A`;
-}
-
-function generateChapterName(fullName?: string): string {
-  if (!fullName) {
-    return "New Chapter";
-  }
-  return fullName.split(' ')[0] + "'s Chapter";
 }
 
 // Exported functions
@@ -137,86 +114,43 @@ export async function checkChapterSlugAvailability(slug: string): Promise<Chapte
   };
 }
 
+// Errors come back as data: Next.js hides the message of an error thrown here in production
 export async function createChapterForGoogleUser(formData: FormData): Promise<CreateChapterResult> {
+  const session = await getSession();
+  if (!session?.user?.id) {
+    return { error: 'You must be logged in to create a chapter' };
+  }
+
+  const parsed = googleChapterSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0]?.message || 'Invalid form data' };
+  }
+  const { chapterName, chapterSlug } = parsed.data;
+
   try {
-    console.log('Starting social chapter creation process');
-    const session = await getSession();
-    
-    if (!session?.user?.id) {
-      console.error('Social chapter creation failed: Not authenticated');
-      throw new Error('Not authenticated');
+    if (isReservedSlug(chapterSlug) || (await findChapterBySlug(chapterSlug))) {
+      return { error: 'Chapter URL is already taken' };
     }
-    
-    const validatedData = validateGoogleChapterData(formData);
-    
-    // Check if slug is available
-    const existingChapter = await findChapterBySlug(validatedData.chapterSlug);
-    
-    if (existingChapter || isReservedSlug(validatedData.chapterSlug)) {
-      console.error(`Social chapter creation failed: Slug '${validatedData.chapterSlug}' is already taken`);
-      throw new Error('Chapter URL is already taken');
-    }
-    
-    // Generate secure random password on the server
-    const securePassword = generateSecurePassword();
-    const hashedPassword = await hash(securePassword, 10);
-    
-    console.log(`Setting password for social user ${session.user.id}`);
-    
-    // Instead of directly updating, use upsert to handle the race condition
-    await prisma.user.upsert({
-      where: { id: session.user.id },
-      update: { password: hashedPassword },
-      create: {
-        id: session.user.id,
-        email: session.user.email!,
-        name: session.user.name!,
-        password: hashedPassword,
-        emailVerified: new Date()
-      }
-    });
-    
-    // Construct chapter name from full name or use default
-    const chapterName = generateChapterName(validatedData.fullName);
-    
-    console.log(`Creating chapter '${chapterName}' with slug '${validatedData.chapterSlug}'`);
-    
-    // Create the chapter and membership
-    const newChapter = await prisma.chapter.create({
+
+    await prisma.chapter.create({
       data: {
-        slug: validatedData.chapterSlug,
+        slug: chapterSlug,
         name: chapterName,
         memberships: {
-          create: {
-            userId: session.user.id,
-            role: 'OWNER' as MembershipRole
-          }
-        }
-      },
-      include: {
-        memberships: true
+          create: { userId: session.user.id, role: MembershipRole.OWNER }
+        },
+        subscription: { create: {} } // Free plan, like the email sign-up
       }
     });
-    
-    console.log(`Successfully created chapter:`, {
-      chapterId: newChapter.id,
-      chapterSlug: newChapter.slug,
-      membershipCount: newChapter.memberships.length
-    });
-    
-    // Instead of redirect, return success data
-    return {
-      success: true,
-      chapterSlug: validatedData.chapterSlug,
-      redirectUrl: `/${validatedData.chapterSlug}/admin`
-    };
+
+    return { redirectUrl: `/${chapterSlug}/admin` };
   } catch (error) {
-    console.error('Error in createChapterForGoogleUser:', error);
-    throw error;
+    console.error('Error creating a chapter for a signed-in user:', error);
+    return { error: 'Could not create your chapter. Please try again.' };
   }
 }
 
-// Errors come back as data: Next.js hides the message of an error thrown here in production
+// Errors come back as data here too
 export async function joinChapterForSocialUser(
   formData: FormData
 ): Promise<{ redirectUrl: string } | { error: string }> {
@@ -253,6 +187,14 @@ export async function joinChapterForSocialUser(
         chapterId: chapter.id,
         role: "PENDING_MEMBER"
       }
+    });
+
+    const who = session.user.name || session.user.email || 'Someone';
+    await notifyChapterAdmins(chapter, {
+      subject: `${who} asked to join ${chapter.name}`,
+      message: `${who} (${session.user.email}) entered your join code and is waiting for approval.`,
+      path: `/${chapter.slug}/admin/pending`,
+      linkText: 'Review the request',
     });
 
     return { redirectUrl: `/${validatedData.chapterSlug}/pending` };

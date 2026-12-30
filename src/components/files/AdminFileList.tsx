@@ -1,13 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { Download, Trash2, Loader2, FileIcon, AlertCircle, Edit, Save, FolderIcon, ChevronRight, Home, ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { toast } from '@/components/ui/use-toast';
+import { toast } from 'sonner';
+import { apiRequest } from '@/lib/api-client';
+import { useCurrentFolder } from './use-current-folder';
 import { formatBytes } from '@/lib/utils/formatters';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -35,11 +38,10 @@ interface Folder {
 
 interface AdminFileListProps {
   chapterSlug: string;
-  userId: string;
-  initialFolderPath?: string;
 }
 
-export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: AdminFileListProps) {
+export function AdminFileList({ chapterSlug }: AdminFileListProps) {
+  const router = useRouter();
   const [currentPage, setCurrentPage] = useState(1);
   const [fileToDelete, setFileToDelete] = useState<File | null>(null);
   const [fileToEdit, setFileToEdit] = useState<File | null>(null);
@@ -48,7 +50,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
   const [isEditing, setIsEditing] = useState(false);
   const [filterUploader, setFilterUploader] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<string>('newest');
-  const [currentFolder, setCurrentFolder] = useState(initialFolderPath);
+  const [currentFolder, setCurrentFolder] = useCurrentFolder();
   const [newFolderName, setNewFolderName] = useState('');
   const [showNewFolderDialog, setShowNewFolderDialog] = useState(false);
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
@@ -111,42 +113,16 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
     setIsCreatingFolder(true);
     
     try {
-      // Sanitize folder name to avoid path traversal issues
+      // A slash would make a folder inside a folder
       const sanitizedName = newFolderName.trim().replace(/[\\/:*?"<>|]/g, '-');
-      
-      // Calculate the new folder's path
-      const newFolderPath = currentFolder === '/' 
-        ? `/${sanitizedName}` 
-        : `${currentFolder}/${sanitizedName}`;
-      
-      // Create an empty file with a special marker in the folder to represent it
-      // This is a workaround since we're not using a separate Folder model
-      const formData = new FormData();
-      const emptyBlob = new Blob([""], { type: "text/plain" });
-      const placeholderFile = new File([emptyBlob], ".folder_placeholder", {
-        type: "text/plain",
+      await apiRequest(`/api/chapters/${chapterSlug}/files`, {
+        body: { folderPath: `${currentFolder}/${sanitizedName}` },
       });
-      formData.append('file', placeholderFile);
-      formData.append('folderPath', newFolderPath);
-      
-      const response = await fetch(`/api/chapters/${chapterSlug}/files`, {
-        method: 'POST',
-        body: formData
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to create folder');
-      }
-      
-      // Reset states
+
       setNewFolderName('');
       setShowNewFolderDialog(false);
-      refetch(); // Refresh the file list
-      
-      toast.success(`Folder "${sanitizedName}" has been created`, {
-        description: "Folder created successfully",
-      });
+      refetch();
+      toast.success(`Folder "${sanitizedName}" created`);
     } catch (error: unknown) {
       console.error('Create folder error:', error);
       toast.error("Error creating folder", {
@@ -168,8 +144,8 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
       
       const { url } = await response.json();
       
-      // Open the download URL in a new tab
-      window.open(url, '_blank');
+      // The link downloads the file, so this page stays open. A new tab would be blocked as a popup.
+      window.location.assign(url);
     } catch (err) {
       console.error('Download error:', err);
       toast.error("Download failed", {
@@ -186,12 +162,6 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
     setFileToDelete(null);
   };
   
-  // Check if user can delete a file (any file if admin, or only their uploads for regular members)
-  const canDeleteFile = (file: File) => {
-    // Admin users can delete any file, regular members can only delete their own uploads
-    return file.uploader.id === userId;
-  };
-
   const confirmDelete = async () => {
     if (!fileToDelete) return;
     
@@ -209,7 +179,8 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
       }
       
       toast.success("File deleted successfully");
-      refetch(); // Refresh the file list
+      refetch();
+      router.refresh(); // Updates the storage used
     } catch (err) {
       console.error('Delete error:', err);
       toast.error("Could not delete file", {
@@ -272,7 +243,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
   // Extract data from the query response
   const files = data?.files || [];
   const folders = data?.folders || [];
-  const pagination = data?.pagination || { total: 0, totalPages: 1, totalSize: 0 };
+  const pagination = data?.pagination || { totalItems: 0, totalPages: 1 };
 
   return (
     <>
@@ -297,7 +268,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
         <div className="mb-4 rounded-md bg-muted/15 px-4 py-3 text-sm text-muted-foreground">
           <div className="flex items-center space-x-2">
             <p>
-              No files have been uploaded to this chapter yet.
+              {currentFolder === '/' ? 'No files have been uploaded to this chapter yet.' : 'This folder is empty.'}
             </p>
           </div>
         </div>
@@ -306,7 +277,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
       {!isLoading && !isError && data && (
         <>
           {/* Breadcrumb Navigation */}
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <Breadcrumb className="overflow-hidden">
               <BreadcrumbList>
                 <BreadcrumbItem>
@@ -354,7 +325,10 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
             <div className="flex flex-col sm:flex-row gap-2">
               <Select 
                 value={filterUploader || 'all'} 
-                onValueChange={(value) => setFilterUploader(value === 'all' ? null : value)}
+                onValueChange={(value) => {
+                  setFilterUploader(value === 'all' ? null : value);
+                  setCurrentPage(1);
+                }}
               >
                 <SelectTrigger className="w-[200px]">
                   <SelectValue placeholder="Filter by uploader" />
@@ -386,7 +360,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
             </div>
             
             <div className="text-sm text-muted-foreground">
-              {pagination.total} files • {formatBytes(pagination.totalSize || 0)} total
+              {pagination.totalItems} {pagination.totalItems === 1 ? 'file' : 'files'} here • {formatBytes(data.storage.used)}
             </div>
           </div>
 
@@ -433,7 +407,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
                 ))}
                 
                 {/* Then files */}
-                {files.filter((file: File) => file.displayPath === currentFolder).map((file: File) => (
+                {files.map((file: File) => (
                   <TableRow key={file.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center space-x-2">
@@ -466,16 +440,14 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        {canDeleteFile(file) && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openDeleteDialog(file)}
-                            title="Delete"
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openDeleteDialog(file)}
+                          title="Delete"
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -514,7 +486,7 @@ export function AdminFileList({ chapterSlug, userId, initialFolderPath = '/' }: 
               <DialogHeader>
                 <DialogTitle>Create New Folder</DialogTitle>
                 <DialogDescription>
-                  Enter a name for the new folder in {currentFolder === '/' ? 'root' : currentFolder}
+                  Enter a name for the new folder {currentFolder === '/' ? '' : `in ${currentFolder.slice(1)}`}
                 </DialogDescription>
               </DialogHeader>
               

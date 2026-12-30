@@ -35,6 +35,11 @@ export async function POST(request: Request) {
     const session = await getServerSession(authOptions)
     const authenticatedUserId = session?.user?.id
     
+    // The browser sends the first part of the address, which is not always a chapter
+    const chapter = chapterSlug
+      ? await prisma.chapter.findUnique({ where: { slug: chapterSlug }, select: { slug: true } })
+      : null
+
     // Create a new feedback request in the database
     const feedbackRequest = await prisma.feedbackRequest.create({
       data: {
@@ -42,7 +47,7 @@ export async function POST(request: Request) {
         email,
         message,
         type,
-        chapterSlug,
+        chapterSlug: chapter?.slug,
         screenshot,
         // Only use the userId if it matches the authenticated user
         userId: authenticatedUserId === userId ? userId : authenticatedUserId || null,

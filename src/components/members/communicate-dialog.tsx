@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api-client';
-import { Mail, MessageSquare, Send } from 'lucide-react';
+import { Mail, Send } from 'lucide-react';
 import { toast } from 'sonner';
 
 import {
@@ -29,23 +29,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 
-interface Member {
-  id: string;
-  phone?: string | null;
-  phoneVerified: boolean;
-  smsEnabled: boolean;
-  user: {
-    id: string;
-    name?: string | null;
-    email?: string | null;
-  };
-}
+import type { Member } from './members-list';
 
 interface CommunicateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   recipient: Member;
-  communicationType: 'EMAIL' | 'SMS';
   chapterSlug: string;
 }
 
@@ -61,7 +50,6 @@ export function CommunicateDialog({
   open,
   onOpenChange,
   recipient,
-  communicationType,
   chapterSlug
 }: CommunicateDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -81,20 +69,19 @@ export function CommunicateDialog({
       return apiRequest('/api/members/communicate', {
         body: {
           chapterSlug,
-          recipientIds: [recipient.id],
+          membershipId: recipient.id,
           subject: data.subject,
           message: data.message,
-          communicationType,
         },
       });
     },
     onSuccess: () => {
-      toast.success(`Message sent successfully to ${recipient.user.name || 'recipient'}`);
+      toast.success(`Email sent to ${recipient.user.name || 'the member'}`);
       form.reset();
       onOpenChange(false);
     },
     onError: (error: Error) => {
-      toast.error(`Failed to send message: ${error.message || 'Unknown error'}`);
+      toast.error(error.message);
     },
     onSettled: () => {
       setIsSubmitting(false);
@@ -114,17 +101,11 @@ export function CommunicateDialog({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="flex items-center">
-            {communicationType === 'EMAIL' ? (
-              <Mail className="mr-2 h-5 w-5" />
-            ) : (
-              <MessageSquare className="mr-2 h-5 w-5" />
-            )}
-            Send {communicationType === 'EMAIL' ? 'Email' : 'SMS'} to {recipient.user.name || 'Member'}
+            <Mail className="mr-2 h-5 w-5" />
+            Email {recipient.user.name || 'Member'}
           </DialogTitle>
           <DialogDescription>
-            {communicationType === 'EMAIL' 
-              ? `Sending email to ${recipient.user.email}`
-              : `Sending SMS to ${recipient.phone}`}
+            Goes to {recipient.user.email}. They can reply to your email address.
           </DialogDescription>
         </DialogHeader>
         
@@ -179,7 +160,7 @@ export function CommunicateDialog({
                 disabled={isSubmitting}
               >
                 <Send className="mr-2 h-4 w-4" />
-                Send {communicationType === 'EMAIL' ? 'Email' : 'SMS'}
+                {isSubmitting ? 'Sending...' : 'Send email'}
               </Button>
             </DialogFooter>
           </form>

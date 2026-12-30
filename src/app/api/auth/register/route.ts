@@ -6,11 +6,14 @@ import { v4 as uuidv4 } from "uuid";
 import { MembershipRole } from "@/generated/prisma";
 import { isReservedSlug } from "@/lib/reserved-slugs";
 import { prisma } from "@/lib/db";
+import { chapterNameSchema } from "@/lib/validations/chapter";
+import { findUserIdByEmail, normalizeEmail } from "@/lib/user-lookup";
 
 // Validation schema for registration
 const registerSchema = z.object({
   fullName: z.string().min(3, "Full name must be at least 3 characters"),
   email: z.string().email("Please enter a valid email address"),
+  chapterName: chapterNameSchema,
   chapterSlug: z
     .string()
     .min(3, "Chapter URL must be at least 3 characters")
@@ -41,14 +44,12 @@ export async function POST(request: Request) {
       );
     }
     
-    const { fullName, email, chapterSlug, password } = validationResult.data;
+    const { fullName, chapterName, chapterSlug, password } = validationResult.data;
     
+    const email = normalizeEmail(validationResult.data.email);
+
     // Check if email is already registered
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-    
-    if (existingUser) {
+    if (await findUserIdByEmail(email)) {
       return new Response(
         JSON.stringify({ message: "This email is already registered" }),
         { 
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
       // Create new chapter with an explicit UUID for join code
       const chapter = await tx.chapter.create({
         data: {
-          name: fullName.split(' ')[0] + "'s Chapter", // Default name can be changed later
+          name: chapterName,
           slug: chapterSlug,
           joinCode: uuidv4(), // Explicitly generate a UUID
         },

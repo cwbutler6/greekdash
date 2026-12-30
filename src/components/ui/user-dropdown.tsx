@@ -6,7 +6,6 @@ import { signOut } from 'next-auth/react';
 import { 
   LogOut, 
   User, 
-  Settings,
   ChevronDown 
 } from 'lucide-react';
 import { 
@@ -66,13 +65,6 @@ export function UserDropdown({ user, chapterSlug }: UserDropdownProps) {
           <Link href={`/${chapterSlug}/profile`} className="cursor-pointer flex items-center">
             <User className="mr-2 h-4 w-4" />
             <span>Profile</span>
-          </Link>
-        </DropdownMenuItem>
-        
-        <DropdownMenuItem asChild>
-          <Link href={`/${chapterSlug}/settings`} className="cursor-pointer flex items-center">
-            <Settings className="mr-2 h-4 w-4" />
-            <span>Account Settings</span>
           </Link>
         </DropdownMenuItem>
         

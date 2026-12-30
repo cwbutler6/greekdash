@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
+import { auditActionLabel, auditTargetLabel } from "@/lib/audit-labels";
+import { LocalTime } from "@/components/ui/local-time";
 import { AuditFilters } from "./audit-filters";
 import { Pagination } from "@/components/ui/pagination";
 import { formatDistanceToNow } from "date-fns";
@@ -85,7 +87,7 @@ export function AuditLogsList({ auditLogsData, chapterSlug }: AuditLogsListProps
                             {formatDistanceToNow(new Date(log.createdAt), { addSuffix: true })}
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {new Date(log.createdAt).toLocaleString()}
+                            <LocalTime date={log.createdAt} />
                           </div>
                         </TableCell>
                         <TableCell data-label="User">
@@ -107,12 +109,12 @@ export function AuditLogsList({ auditLogsData, chapterSlug }: AuditLogsListProps
                         </TableCell>
                         <TableCell data-label="Action">
                           <span className="whitespace-nowrap">
-                            {formatActionLabel(log.action)}
+                            {auditActionLabel(log.action)}
                           </span>
                         </TableCell>
                         <TableCell data-label="Target">
                           <span className="whitespace-nowrap">
-                            {formatTargetType(log.targetType)}
+                            {auditTargetLabel(log.targetType)}
                             {log.targetId ? ` #${truncateId(log.targetId)}` : ""}
                           </span>
                         </TableCell>
@@ -138,18 +140,6 @@ export function AuditLogsList({ auditLogsData, chapterSlug }: AuditLogsListProps
       </Card>
     </div>
   );
-}
-
-// Helper functions to format the display of audit log data
-function formatActionLabel(action: string): string {
-  return action
-    .split('.')
-    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
-function formatTargetType(targetType: string): string {
-  return targetType.charAt(0).toUpperCase() + targetType.slice(1);
 }
 
 function truncateId(id: string): string {

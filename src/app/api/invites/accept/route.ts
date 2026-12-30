@@ -5,6 +5,8 @@ import { compare, hash } from "bcrypt";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { z } from "zod";
+import { findUserIdByEmail, normalizeEmail } from "@/lib/user-lookup";
+import { giveNewMemberDues } from "@/lib/new-member-dues";
 
 // Validation schema for accepting an invite
 const acceptInviteSchema = z.object({
@@ -69,8 +71,9 @@ export async function POST(request: Request) {
     }
     
     // Check if user with this email already exists
-    let user = await prisma.user.findUnique({
-      where: { email },
+    const existingUserId = await findUserIdByEmail(email);
+    let user = existingUserId === null ? null : await prisma.user.findUnique({
+      where: { id: existingUserId },
       omit: { password: false },
       include: {
         memberships: {
@@ -119,7 +122,7 @@ export async function POST(request: Request) {
         user = await tx.user.create({
           data: {
             name: fullName,
-            email,
+            email: normalizeEmail(email),
             password: hashedPassword,
           },
           include: {
@@ -163,6 +166,8 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    await giveNewMemberDues(invite.chapterId, result.user.id);
 
     return NextResponse.json({
       message: "Invite successfully accepted",

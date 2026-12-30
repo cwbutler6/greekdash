@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth-options";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
 import { isChapterAdmin } from "@/lib/chapter-access";
+import { giveNewMemberDues } from "@/lib/new-member-dues";
 
 // POST: Approve a pending membership request
 export async function POST(
@@ -95,6 +96,8 @@ export async function POST(
       },
     });
     
+    await giveNewMemberDues(chapter.id, updatedMembership.userId);
+
     if (updatedMembership.user.email) {
       const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
       await sendEmail(updatedMembership.user.email, "memberApproval", {

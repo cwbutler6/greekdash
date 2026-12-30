@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 
 import { createChapterForGoogleUser } from "@/app/actions/auth";
+import { chapterNameSchema, suggestChapterSlug } from "@/lib/validations/chapter";
 
 import { createComponentLogger } from "@/lib/logger";
 import Link from "next/link";
@@ -23,8 +23,7 @@ interface SlugAvailabilityResponse {
 }
 
 const socialChapterSchema = z.object({
-  fullName: z.string().min(3, "Full name must be at least 3 characters"),
-  email: z.string().email("Please enter a valid email address"),
+  chapterName: chapterNameSchema,
   chapterSlug: z
     .string()
     .min(3, "Chapter URL must be at least 3 characters")
@@ -38,45 +37,22 @@ type SocialChapterFormValues = z.infer<typeof socialChapterSchema>;
 export function SocialChapterForm() {
   const logger = createComponentLogger('SocialChapterForm');
   const { data: session, update } = useSession();
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-
-  // Generate a suggested slug from the name if available
-  const generateSuggestedSlug = (name: string | null | undefined): string => {
-    if (!name) return "";
-    
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, '') // Remove special chars
-      .replace(/\s+/g, '-')          // Replace spaces with hyphens
-      .substring(0, 30);             // Limit length
-  };
-
-  // Debug the session data to troubleshoot
-  logger.info('Session data loaded', {
-    metadata: {
-      userName: session?.user?.name,
-      userEmail: session?.user?.email,
-      userId: session?.user?.id,
-      isNewUser: session?.user?.isNewUser
-    }
-  });
 
   // Form for creating a new chapter (for social login users)
   const { 
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, dirtyFields },
+    setValue,
     watch
   } = useForm<SocialChapterFormValues>({
     resolver: zodResolver(socialChapterSchema),
     defaultValues: {
-      fullName: session?.user?.name || "",
-      email: session?.user?.email || "",
-      chapterSlug: generateSuggestedSlug(session?.user?.name),
+      chapterName: "",
+      chapterSlug: "",
     },
   });
 
@@ -95,83 +71,30 @@ export function SocialChapterForm() {
     }
   };
   
-  // Add debugging function
-  const debugFormState = (): void => {
-    console.log('=== FORM DEBUG INFO ===');
-    console.log('Form errors:', errors);
-    console.log('Form values:', watch());
-    console.log('Is form valid:', Object.keys(errors).length === 0);
-    console.log('Session:', session);
-    console.log('Router:', router);
-  };
-  
   // Simplified handler for social users creating a new chapter
   const onSubmit = async (data: SocialChapterFormValues): Promise<void> => {
-    console.log('🚀 Form submission started with data:', data);
-    
     setIsLoading(true);
     setError(null);
   
     try {
-      console.log('📝 Checking slug availability...');
-      // Check slug availability
-      const response = await fetch(`/api/chapters/check-slug?slug=${encodeURIComponent(data.chapterSlug)}`);
-      const slugData = await response.json() as SlugAvailabilityResponse;
-      
-      if (!slugData.available) {
-        console.log('❌ Slug not available');
-        setError("The chapter URL is already taken. Please choose a different one.");
+      const formData = new FormData();
+      formData.append('chapterName', data.chapterName);
+      formData.append('chapterSlug', data.chapterSlug);
+      const result = await createChapterForGoogleUser(formData);
+      if ('error' in result) {
+        setError(result.error);
+        setIsLoading(false);
         return;
       }
-  
-      console.log('✅ Slug available, creating FormData...');
-      // Create FormData for server action
-      const formData = new FormData();
-      formData.append('fullName', data.fullName);
-      formData.append('email', data.email);
-      formData.append('chapterSlug', data.chapterSlug);
-  
-      console.log('📤 Calling createChapterForGoogleUser with data:', {
-        fullName: data.fullName,
-        email: data.email,
-        chapterSlug: data.chapterSlug
-      });
-  
-      const result = await createChapterForGoogleUser(formData);
-      
-      console.log('🎉 Chapter created successfully!');
-      logger.info('Chapter created successfully', { 
-        chapterSlug: result.chapterSlug,
-        metadata: {
-          redirectUrl: result.redirectUrl
-        }
-      });
-      
-      console.log('🔄 Updating session...');
-      
-      // Update the session once to refresh user data
-      await update();
-      
-      // Direct redirect - the server action has already created the membership
-      console.log('🚀 Redirecting to:', result.redirectUrl);
-      window.location.href = result.redirectUrl;
-  
-    } catch (error: unknown) {
-      console.error('💥 Chapter creation error:', error);
-      logger.error('Chapter creation failed', error instanceof Error ? error : undefined);
-      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
-      setError(errorMessage);
-    } finally {
-      setIsLoading(false);
-      console.log('✅ Form submission completed');
-    }
-  };
 
-  // Handler for form submission errors
-  const onError = (formErrors: Record<string, unknown>): void => {
-    console.log('=== FORM VALIDATION ERRORS ===');
-    console.log('Validation errors:', formErrors);
-    debugFormState();
+      // The session has to know about the new chapter first
+      await update();
+      window.location.href = result.redirectUrl;
+    } catch (error: unknown) {
+      logger.error('Chapter creation failed', error instanceof Error ? error : undefined);
+      setError('Could not create your chapter. Please try again.');
+      setIsLoading(false);
+    }
   };
 
   // If no session, show loading or redirect
@@ -199,59 +122,27 @@ export function SocialChapterForm() {
           </Alert>
         )}
         
-        {/* Debug tools for development */}
-        {process.env.NODE_ENV === 'development' && (
-          <div className="mb-4 p-4 bg-gray-100 rounded">
-            <h3 className="font-semibold mb-2">Debug Tools</h3>
-            <Button 
-              type="button" 
-              variant="outline" 
-              size="sm"
-              onClick={() => {
-                console.log('Testing router.push...');
-                router.push('/test-redirect');
-              }}
-            >
-              Test Router
-            </Button>
-            <Button 
-              type="button" 
-              variant="outline" 
-              size="sm"
-              className="ml-2"
-              onClick={debugFormState}
-            >
-              Debug Form
-            </Button>
-          </div>
-        )}
-
-        <form ref={formRef} onSubmit={handleSubmit(onSubmit, onError)} className="space-y-4">
-          {/* Full Name Field */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="fullName">Full Name</Label>
+            <Label htmlFor="chapterName">Chapter Name</Label>
             <Input
-              id="fullName"
+              id="chapterName"
               type="text"
-              placeholder="Enter your full name"
-              {...register('fullName')}
+              placeholder="The name your members know"
+              {...register('chapterName', {
+                onChange: (event) => {
+                  // Suggest a URL until they write their own
+                  if (!dirtyFields.chapterSlug) {
+                    const slug = suggestChapterSlug(event.target.value);
+                    setValue('chapterSlug', slug);
+                    setSlugAvailable(null);
+                    if (slug.length >= 3) checkSlugAvailability(slug);
+                  }
+                },
+              })}
             />
-            {errors.fullName && (
-              <p className="text-sm text-red-600">{errors.fullName.message}</p>
-            )}
-          </div>
-
-          {/* Email Field */}
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="Enter your email"
-              {...register('email')}
-            />
-            {errors.email && (
-              <p className="text-sm text-red-600">{errors.email.message}</p>
+            {errors.chapterName && (
+              <p className="text-sm text-red-600">{errors.chapterName.message}</p>
             )}
           </div>
 

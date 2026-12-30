@@ -11,6 +11,7 @@ import { Logo } from "@/components/ui/logo";
 
 // Import server actions
 import { createChapterForGoogleUser, joinChapterForSocialUser } from "@/app/actions/auth";
+import { chapterNameSchema, suggestChapterSlug } from "@/lib/validations/chapter";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import { AlertCircle, Check, Loader2, Plus, Users } from "lucide-react";
 
 // Schema for creating a new chapter (admin flow)
 const createChapterSchema = z.object({
+  chapterName: chapterNameSchema,
   fullName: z.string().min(3, "Full name must be at least 3 characters"),
   email: z.string().email("Please enter a valid email address"),
   chapterSlug: z
@@ -72,17 +74,17 @@ function SignupContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, status, update } = useSession();
-  const isGoogleRedirect = searchParams?.get('google') === 'true';
   const [activeTab, setActiveTab] = useState<string>(searchParams.get('tab') === 'join' ? 'join' : 'create');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
-  const [isGoogleUser, setIsGoogleUser] = useState(false);
+  const [isSignedIn, setIsSignedIn] = useState(false);
 
   // Form for creating a new chapter (admin flow)
   const createChapterForm = useForm<CreateChapterFormValues>({
     resolver: zodResolver(createChapterSchema),
     defaultValues: {
+      chapterName: "",
       fullName: "",
       email: "",
       chapterSlug: "",
@@ -110,21 +112,14 @@ function SignupContent() {
   // Watch for chapter slug changes
   const chapterSlug = createChapterForm.watch("chapterSlug");
 
-  // Check if this is a Google user being redirected to signup
   useEffect(() => {
     // Only run this effect if session is loaded
     if (status === 'loading') return;
     
     // Pre-fill form for any authenticated user (Google or regular)
     if (session?.user) {
-      // Check if this is a Google user (either from redirect or existing session)
-      const isGoogleAccount = isGoogleRedirect || 
-        session.user.image?.includes('googleusercontent.com') || // Google profile images
-        (session.user.email && session.user.name && !isGoogleRedirect && session.user.image); // Has OAuth profile data
-      
-      if (isGoogleAccount) {
-        setIsGoogleUser(true);
-      }
+      // Signed in already, with Google or a password: no email or password to ask for
+      setIsSignedIn(true);
       
       // Pre-populate both forms with data from session for any authenticated user
       const userName = session.user.name || '';
@@ -137,54 +132,8 @@ function SignupContent() {
       // Pre-fill join chapter form
       joinChapterForm.setValue('fullName', userName);
       joinChapterForm.setValue('email', userEmail);
-      
-      // Generate a suggested slug from the name if available (for create form)
-      if (session.user.name) {
-        const suggestedSlug = session.user.name
-          .toLowerCase()
-          .replace(/[^a-z0-9\s-]/g, '') // Remove special chars
-          .replace(/\s+/g, '-')        // Replace spaces with hyphens
-          .substring(0, 30);           // Limit length
-        
-        createChapterForm.setValue('chapterSlug', suggestedSlug);
-      }
-      
-      // Note: We no longer generate passwords on the client side
-      // The server will handle password generation securely
     }
-  }, [session, status, isGoogleRedirect, createChapterForm, joinChapterForm]);
-  
-  // Check slug availability with the server
-  useEffect(() => {
-    // Only verify on Google redirect user with a valid slug
-    if (!isGoogleUser || !chapterSlug || chapterSlug.length < 3) {
-      return;
-    }
-    
-    // Use a timeout to avoid too many requests while typing
-    const timeoutId = setTimeout(async () => {
-      try {
-        // Fetch availability from server-side API
-        const response = await fetch(`/api/auth/google-signup?slug=${encodeURIComponent(chapterSlug)}`);
-        const data = await response.json();
-        
-        setSlugAvailable(data.available);
-        
-        if (!data.available) {
-          createChapterForm.setError('chapterSlug', { 
-            type: 'manual', 
-            message: data.message 
-          });
-        } else {
-          createChapterForm.clearErrors('chapterSlug');
-        }
-      } catch (error) {
-        console.error('Error checking slug availability:', error);
-      }
-    }, 500);
-    
-    return () => clearTimeout(timeoutId);
-  }, [chapterSlug, isGoogleUser, createChapterForm]);
+  }, [session, status, createChapterForm, joinChapterForm]);
   
   // Check slug availability in real-time using the API
   useEffect(() => {
@@ -230,28 +179,25 @@ function SignupContent() {
     return () => clearTimeout(timeoutId);
   }, [chapterSlug, activeTab, createChapterForm]);
   
-  // We'll only verify slug availability during actual form submission
-  // This avoids the JSON parsing errors during typing
-
-  // Handler for Google users creating a new chapter using server actions
+  // Handler for signed-in users creating a new chapter
   const handleGoogleCreateSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
   
     try {
-      console.log('🚀 Starting Google chapter creation...');
-      
       const formData = new FormData(e.currentTarget);
       const result = await createChapterForGoogleUser(formData);
       
-      console.log('🎉 Chapter created successfully!');
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
       
       // Update the session once to refresh user data
       await update();
       
       // Direct redirect - the server action has already created the membership
-      console.log('🚀 Redirecting to:', result.redirectUrl);
       window.location.href = result.redirectUrl;
       
     } catch (error) {
@@ -262,9 +208,6 @@ function SignupContent() {
       setIsLoading(false);
     }
   };
-
-  // Note: We're using server actions for Google sign-in users
-  // An API endpoint approach is also available at '/api/auth/google-signup'
 
   // Handler for regular users creating a new chapter
   const onCreateSubmit = async (data: CreateChapterFormValues) => {
@@ -291,6 +234,7 @@ function SignupContent() {
           body: JSON.stringify({
             fullName: data.fullName,
             email: data.email,
+            chapterName: data.chapterName,
             chapterSlug: data.chapterSlug,
             password: data.password,
           }),
@@ -382,7 +326,7 @@ function SignupContent() {
     }
   };
 
-  // Handler for Google users joining an existing chapter (they have no password to enter)
+  // Handler for signed-in users joining an existing chapter
   const handleGoogleJoinSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
@@ -499,7 +443,7 @@ function SignupContent() {
               </div>
               
               {/* Google Sign-in Button for Create Chapter */}
-              {!isGoogleUser && (
+              {!isSignedIn && (
                 <div className="space-y-4">
                   <Button
                     type="button"
@@ -530,7 +474,7 @@ function SignupContent() {
               
               <form 
                 ref={googleFormRef}
-                onSubmit={isGoogleUser 
+                onSubmit={isSignedIn 
                   ? handleGoogleCreateSubmit 
                   : createChapterForm.handleSubmit(onCreateSubmit)} 
                 className="space-y-4">
@@ -556,11 +500,32 @@ function SignupContent() {
                     placeholder="you@example.com"
                     {...createChapterForm.register("email")}
                     aria-invalid={!!createChapterForm.formState.errors.email}
-                    disabled={isGoogleUser}
-                    className={isGoogleUser ? "bg-muted" : ""}
+                    disabled={isSignedIn}
+                    className={isSignedIn ? "bg-muted" : ""}
                   />
                   {createChapterForm.formState.errors.email && (
                     <p className="text-sm text-destructive">{createChapterForm.formState.errors.email.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="create-chapterName">Chapter Name</Label>
+                  <Input
+                    id="create-chapterName"
+                    autoComplete="organization"
+                    placeholder="The name your members know"
+                    {...createChapterForm.register("chapterName", {
+                      onChange: (event) => {
+                        // Suggest a URL until they write their own
+                        if (!createChapterForm.formState.dirtyFields.chapterSlug) {
+                          createChapterForm.setValue("chapterSlug", suggestChapterSlug(event.target.value));
+                        }
+                      },
+                    })}
+                    aria-invalid={!!createChapterForm.formState.errors.chapterName}
+                  />
+                  {createChapterForm.formState.errors.chapterName && (
+                    <p className="text-sm text-destructive">{createChapterForm.formState.errors.chapterName.message}</p>
                   )}
                 </div>
 
@@ -599,7 +564,7 @@ function SignupContent() {
                   )}
                 </div>
 
-                {!isGoogleUser && (
+                {!isSignedIn && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="create-password">Password</Label>
@@ -629,13 +594,13 @@ function SignupContent() {
                   </div>
                 )}
                 
-                {isGoogleUser && (
+                {isSignedIn && (
                   <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-4 rounded-lg mb-4">
                     <h3 className="font-medium flex items-center gap-2 text-green-700 dark:text-green-400">
-                      Google Account Connected
+                      You&apos;re signed in
                     </h3>
                     <p className="text-sm text-green-600 dark:text-green-500">
-                      You&apos;ve successfully signed in with Google. Create your chapter to continue.
+                      Create your chapter to continue.
                     </p>
                     
                     {/* Hidden password fields */}
@@ -644,9 +609,7 @@ function SignupContent() {
                   </div>
                 )}
 
-                {/* We have two approaches implemented for Google users */}
-                {/* 1. Server Action approach (default) */}
-                {isGoogleUser ? (
+                {isSignedIn ? (
                   <Button
                     type="submit"
                     className="w-full"
@@ -660,7 +623,7 @@ function SignupContent() {
                     ) : (
                       <>
                         <Plus className="mr-2 h-4 w-4" />
-                        Create Chapter with Google Account
+                        Create New Chapter
                       </>
                     )}
                   </Button>
@@ -683,9 +646,6 @@ function SignupContent() {
                     )}
                   </Button>
                 )}
-                
-                {/* Note: We're using the server action approach above */}
-                {/* API endpoint approach is also available at '/api/auth/google-signup' */}
               </form>
             </TabsContent>
             
@@ -701,7 +661,7 @@ function SignupContent() {
               </div>
               
               {/* Google Sign-in Button for Join Chapter */}
-              {!isGoogleUser && (
+              {!isSignedIn && (
                 <div className="space-y-4">
                   <Button
                     type="button"
@@ -731,7 +691,7 @@ function SignupContent() {
               )}
               
               <form
-                onSubmit={isGoogleUser ? handleGoogleJoinSubmit : joinChapterForm.handleSubmit(onJoinSubmit)}
+                onSubmit={isSignedIn ? handleGoogleJoinSubmit : joinChapterForm.handleSubmit(onJoinSubmit)}
                 className="space-y-4"
               >
                 <div className="space-y-2">
@@ -756,8 +716,8 @@ function SignupContent() {
                     placeholder="you@example.com"
                     {...joinChapterForm.register("email")}
                     aria-invalid={!!joinChapterForm.formState.errors.email}
-                    disabled={isGoogleUser}
-                    className={isGoogleUser ? "bg-muted" : ""}
+                    disabled={isSignedIn}
+                    className={isSignedIn ? "bg-muted" : ""}
                   />
                   {joinChapterForm.formState.errors.email && (
                     <p className="text-sm text-destructive">{joinChapterForm.formState.errors.email.message}</p>
@@ -800,7 +760,7 @@ function SignupContent() {
                   </p>
                 </div>
 
-                {!isGoogleUser && (
+                {!isSignedIn && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="join-password">Password</Label>
@@ -830,13 +790,13 @@ function SignupContent() {
                   </div>
                 )}
                 
-                {isGoogleUser && (
+                {isSignedIn && (
                   <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-4 rounded-lg mb-4">
                     <h3 className="font-medium flex items-center gap-2 text-green-700 dark:text-green-400">
-                      Google Account Connected
+                      You&apos;re signed in
                     </h3>
                     <p className="text-sm text-green-600 dark:text-green-500">
-                      You&apos;ve successfully signed in with Google. Your email and name are pre-filled from your Google account.
+                      Enter the chapter URL and join code to send your request.
                     </p>
                     
                     {/* Hidden password fields for Google users */}
@@ -858,7 +818,7 @@ function SignupContent() {
                   ) : (
                     <>
                       <Users className="mr-2 h-4 w-4" />
-                      {isGoogleUser ? 'Request to Join Chapter with Google Account' : 'Request to Join Chapter'}
+                      Request to Join Chapter
                     </>
                   )}
                 </Button>

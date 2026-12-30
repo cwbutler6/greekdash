@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth';
 import { uploadFile } from '@/lib/supabase/server/uploadFile';
 import { prisma } from '@/lib/db';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
+import { normalizeFolder } from '@/lib/folder-path';
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(
@@ -70,7 +72,21 @@ export async function POST(
       mimeType: file.type,
       fileBuffer,
       fileSize: file.size,
+      folderPath: normalizeFolder(formData.get('folderPath')?.toString()),
     });
+
+    await prisma.auditLog
+      .create({
+        data: {
+          action: 'UPLOAD_FILE',
+          targetType: 'FILE',
+          targetId: uploadedFile.id,
+          userId: session.user.id,
+          chapterId: chapter.id,
+          metadata: { fileName: file.name, path: uploadedFile.displayPath, fileSize: file.size },
+        },
+      })
+      .catch((error) => console.error('Upload saved but not logged:', error));
     
     return NextResponse.json({
       message: 'File uploaded successfully',

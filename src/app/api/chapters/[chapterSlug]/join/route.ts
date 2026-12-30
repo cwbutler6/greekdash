@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma";
-import { hash } from "bcrypt";
+import { compare, hash } from "bcrypt";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { findUserIdByEmail, normalizeEmail } from "@/lib/user-lookup";
+import { notifyChapterAdmins } from "@/lib/notify-admins";
 import { 
   joinFormLimiter, 
   getClientIP, 
@@ -34,7 +36,7 @@ export async function POST(
     // Get client IP for rate limiting
     const clientIP = getClientIP(request);
     
-    // Check rate limit (5 attempts per 15 minutes)
+    // Check rate limit (per network, since a whole chapter may share one)
     const rateLimitResult = joinFormLimiter.check(clientIP);
     if (!rateLimitResult.allowed) {
       return NextResponse.json(
@@ -94,105 +96,75 @@ export async function POST(
     }
     
     // Validate join code
-    if (chapter.joinCode !== joinCode) {
+    if (chapter.joinCode.toLowerCase() !== joinCode.trim().toLowerCase()) {
       return NextResponse.json(
         { message: "Invalid join code" },
         { status: 400 }
       );
     }
     
-    // Check for duplicate submissions (same email + chapter within 1 hour)
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-    const recentSubmission = await prisma.user.findFirst({
-      where: {
-        email,
-        memberships: {
-          some: {
-            chapterId: chapter.id,
-            createdAt: {
-              gte: oneHourAgo,
-            },
-          },
-        },
-      },
-    });
-    
-    if (recentSubmission) {
+    // Check if user with this email already exists
+    const existingUserId = await findUserIdByEmail(email);
+    const existingUser = existingUserId
+      ? await prisma.user.findUnique({
+          where: { id: existingUserId },
+          omit: { password: false },
+          include: { memberships: { where: { chapterId: chapter.id } } },
+        })
+      : null;
+
+    // A join code must not let someone act for another person's account
+    if (existingUser && !(existingUser.password && (await compare(password, existingUser.password)))) {
       return NextResponse.json(
-        { message: "A recent join request already exists for this email and chapter" },
-        { status: 400 }
+        { message: "You already have a GreekDash account. Use its password here, or sign in first and then enter the join code." },
+        { status: 401 }
       );
     }
-    
-    // Check if user with this email already exists
-    let user = await prisma.user.findUnique({
-      where: { email },
-      include: {
-        memberships: {
-          where: {
-            chapterId: chapter.id,
-          },
-        },
-      },
-    });
-    
+
     // If user already has a membership with this chapter, return error
-    if (user && user.memberships.length > 0) {
+    if (existingUser && existingUser.memberships.length > 0) {
       return NextResponse.json(
         { message: "You are already a member or have a pending request for this chapter" },
         { status: 400 }
       );
     }
-    
-    // Hash password
-    const hashedPassword = await hash(password, 12);
-    
-    // Start a transaction to create user (if needed) and membership
-    const result = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      // If user doesn't exist, create a new one
-      if (!user) {
-        // Create user with included memberships
-        user = await tx.user.create({
-          data: {
-            name: sanitizedFullName,
-            email,
-            password: hashedPassword,
-          },
-          include: {
-            memberships: true,
-          },
-        });
-        
-        // TypeScript workaround: ensure the user has memberships array
-        user = {
-          ...user,
-          memberships: [],
-        };
-      }
-      
-      // Create membership as PENDING_MEMBER
-      const membership = await tx.membership.create({
+
+    const hashedPassword = existingUser ? null : await hash(password, 12);
+
+    // Create the user (if needed) and the membership together
+    const userId = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      const id =
+        existingUser?.id ??
+        (
+          await tx.user.create({
+            data: {
+              name: sanitizedFullName,
+              email: normalizeEmail(email),
+              password: hashedPassword,
+            },
+          })
+        ).id;
+
+      await tx.membership.create({
         data: {
-          userId: user!.id,
+          userId: id,
           chapterId: chapter.id,
           role: "PENDING_MEMBER", // Set as pending member awaiting approval
         },
       });
-      
-      return { user, membership };
+      return id;
     });
-    
-    // The user object must exist at this point due to the transaction logic
-    if (!result.user) {
-      return NextResponse.json(
-        { message: "User creation failed during chapter join process" },
-        { status: 500 }
-      );
-    }
+
+    await notifyChapterAdmins(chapter, {
+      subject: `${sanitizedFullName} asked to join ${chapter.name}`,
+      message: `${sanitizedFullName} (${normalizeEmail(email)}) entered your join code and is waiting for approval.`,
+      path: `/${chapter.slug}/admin/pending`,
+      linkText: "Review the request",
+    });
 
     return NextResponse.json({
       message: "Your request to join has been submitted and is pending approval",
-      userId: result.user.id,
+      userId,
       isPending: true,
     });
     

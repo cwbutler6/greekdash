@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { 
   Mail, 
-  MessageSquare, 
   ChevronLeft, 
   ChevronRight 
 } from 'lucide-react';
@@ -20,24 +19,20 @@ import {
 } from '@/components/ui/tooltip';
 import { CommunicateDialog } from './communicate-dialog';
 
-interface Member {
+export interface Member {
   id: string;
-  phone?: string | null;
-  phoneVerified: boolean;
-  smsEnabled: boolean;
-  major?: string | null;
-  gradYear?: number | null;
-  bio?: string | null;
-  profileImage?: string | null;
+  role: string;
   user: {
-    id: string;
-    name?: string | null;
-    email?: string | null;
-    image?: string | null;
+    name: string | null;
+    email: string | null;
+    image: string | null;
   };
-  membership: {
-    role: string;
-  };
+  profile: {
+    major: string | null;
+    gradYear: number | null;
+    lineName: string | null;
+    profileImage: string | null;
+  } | null;
 }
 
 interface Pagination {
@@ -62,26 +57,18 @@ export function MembersList({
 }: MembersListProps) {
 
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
-  const [communicationType, setCommunicationType] = useState<'EMAIL' | 'SMS'>('EMAIL');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   if (members.length === 0) {
     return (
       <div className="text-center py-8">
-        <p className="text-muted-foreground">No members found. Try a different search term.</p>
+        <p className="text-muted-foreground">Nobody matches that search.</p>
       </div>
     );
   }
 
   const handleSendEmail = (member: Member) => {
     setSelectedMember(member);
-    setCommunicationType('EMAIL');
-    setIsDialogOpen(true);
-  };
-
-  const handleSendSMS = (member: Member) => {
-    setSelectedMember(member);
-    setCommunicationType('SMS');
     setIsDialogOpen(true);
   };
 
@@ -104,7 +91,7 @@ export function MembersList({
               <div className="flex items-center space-x-4">
                 <Avatar className="h-10 w-10">
                   <AvatarImage 
-                    src={member.profileImage || member.user.image || ''} 
+                    src={member.profile?.profileImage || member.user.image || ''} 
                     alt={member.user.name || 'Member'} 
                   />
                   <AvatarFallback>{getInitials(member.user.name)}</AvatarFallback>
@@ -112,9 +99,14 @@ export function MembersList({
                 <div>
                   <p className="font-medium">{member.user.name || 'Unnamed Member'}</p>
                   <p className="text-sm text-muted-foreground">
-                    {member.major ? `${member.major}` : ''}
-                    {member.major && member.gradYear ? ` • ` : ''}
-                    {member.gradYear ? `Class of ${member.gradYear}` : ''}
+                    {[
+                      member.role === 'MEMBER' ? null : member.role === 'OWNER' ? 'Owner' : 'Admin',
+                      member.profile?.lineName,
+                      member.profile?.major,
+                      member.profile?.gradYear && `Class of ${member.profile.gradYear}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
                   </p>
                 </div>
               </div>
@@ -127,32 +119,13 @@ export function MembersList({
                         variant="outline"
                         onClick={() => handleSendEmail(member)}
                         disabled={!member.user.email}
+                        aria-label={`Email ${member.user.name || 'member'}`}
                       >
                         <Mail className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
                       {member.user.email ? 'Send Email' : 'No email available'}
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-                
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button 
-                        size="icon" 
-                        variant="outline"
-                        onClick={() => handleSendSMS(member)}
-                        disabled={!member.phone || !member.phoneVerified || !member.smsEnabled}
-                      >
-                        <MessageSquare className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {member.phone && member.phoneVerified && member.smsEnabled 
-                        ? 'Send SMS' 
-                        : 'SMS not available'}
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -194,8 +167,8 @@ export function MembersList({
         <CommunicateDialog
           open={isDialogOpen}
           onOpenChange={setIsDialogOpen}
+          key={selectedMember.id}
           recipient={selectedMember}
-          communicationType={communicationType}
           chapterSlug={chapterSlug}
         />
       )}

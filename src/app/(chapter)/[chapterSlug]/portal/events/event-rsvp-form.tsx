@@ -42,7 +42,7 @@ export function EventRsvpForm({
   const form = useForm<RsvpFormValues>({
     resolver: zodResolver(rsvpSchema),
     defaultValues: {
-      status: existingRsvp?.status || 'GOING',
+      status: existingRsvp?.status,
     },
   });
 
@@ -52,17 +52,13 @@ export function EventRsvpForm({
     
     try {
       const endpoint = `/api/chapters/${chapterSlug}/events/${eventId}/rsvp`;
-      const method = existingRsvp ? 'PATCH' : 'POST';
       
       const response = await fetch(endpoint, {
-        method,
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...values,
-          id: existingRsvp?.id, // Include ID for updates
-        }),
+        body: JSON.stringify(values),
       });
       
       if (!response.ok) {
