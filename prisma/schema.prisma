@@ -349,7 +349,7 @@ model AuditLog {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   chapter    Chapter   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
   
-  @@index([chapterId])
+  @@index([chapterId, createdAt])
   @@index([userId])
   @@index([action])
   @@index([targetType])
@@ -560,7 +560,7 @@ model Transaction {
   duesPayment     DuesPayment?    @relation("duesTransaction", fields: [duesPaymentId], references: [id])
   donation        Donation?       @relation("donationTransaction", fields: [donationId], references: [id])
   
-  @@index([chapterId])
+  @@index([chapterId, createdAt])
   @@index([type])
   @@index([createdAt])
 }
