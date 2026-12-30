@@ -82,7 +82,7 @@ export async function POST(
         // If they don't already have a "GOING" RSVP, the event is full
         if (!existingRsvp || existingRsvp.status !== "GOING") {
           return NextResponse.json(
-            { error: "Event has reached capacity" },
+            { error: "This event is full" },
             { status: 400 }
           );
         }

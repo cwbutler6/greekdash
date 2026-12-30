@@ -27,14 +27,15 @@ interface EventRsvpFormProps {
     id: string;
     status: 'GOING' | 'NOT_GOING' | 'MAYBE';
   } | null;
-  onSuccess?: () => void;
+  /** Also runs after a refusal, since that means the event has changed */
+  onSettled?: () => void;
 }
 
 export function EventRsvpForm({
   chapterSlug,
   eventId,
   existingRsvp,
-  onSuccess,
+  onSettled,
 }: EventRsvpFormProps) {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -67,16 +68,12 @@ export function EventRsvpForm({
       }
       
       toast.success(existingRsvp ? 'RSVP updated successfully' : 'RSVP saved successfully');
-      
-      // Call the onSuccess callback if provided
-      if (onSuccess) {
-        onSuccess();
-      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'An unexpected error occurred');
       console.error(error);
     } finally {
       setIsLoading(false);
+      onSettled?.();
     }
   };
 

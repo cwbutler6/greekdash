@@ -36,7 +36,7 @@ export function UserDropdown({ user, chapterSlug }: UserDropdownProps) {
   
   // Create initials from user name
   const initials = user.name
-    ? user.name.split(' ').map(n => n[0]).join('')
+    ? user.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
     : 'U';
   
   return (

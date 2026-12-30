@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Menu, X, Home, Calendar, Users, DollarSign, FileText, Settings } from 'lucide-react';
+import { Menu, X, Home, Calendar, Users, DollarSign, FileText, Settings, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import UserMenu from '@/components/user-menu';
 import { cn } from '@/lib/utils';
+import { getContrastTextColor } from '@/lib/utils/colors';
 import { isActiveLink } from '@/lib/active-link';
 
 interface NavigationLink {
@@ -20,7 +21,7 @@ interface MobileNavigationProps {
   navigationLinks: NavigationLink[];
   isAdmin: boolean;
   primaryColor: string;
-  secondaryColor: string;
+  backgroundColor: string;
 }
 
 const getIconForLabel = (label: string) => {
@@ -45,7 +46,7 @@ export function MobileNavigation({
   navigationLinks, 
   isAdmin, 
   primaryColor, 
-  secondaryColor 
+  backgroundColor 
 }: MobileNavigationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -54,6 +55,13 @@ export function MobileNavigation({
   useEffect(() => {
     setIsOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && setIsOpen(false);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [isOpen]);
 
   // Prevent body scroll when menu is open
   useEffect(() => {
@@ -73,6 +81,7 @@ export function MobileNavigation({
     setIsOpen(!isOpen);
   };
 
+  const activeStyle = { backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) };
   const isLinkActive = (href: string) => isActiveLink(pathname, href, `/${chapterSlug}/portal`);
 
   return (
@@ -82,8 +91,9 @@ export function MobileNavigation({
         variant="ghost" 
         size="icon" 
         onClick={toggleMenu}
-        className="md:hidden text-current hover:bg-white/10 hover:text-current"
+        className="lg:hidden text-current hover:bg-white/10 hover:text-current"
         aria-label="Toggle navigation menu"
+        aria-expanded={isOpen}
       >
         {isOpen ? (
           <X className="h-6 w-6" />
@@ -95,7 +105,7 @@ export function MobileNavigation({
       {/* Mobile Menu Overlay */}
       {isOpen && (
         <div 
-          className="fixed inset-0 z-50 md:hidden"
+          className="fixed inset-0 z-50 lg:hidden"
           onClick={toggleMenu}
         >
           <div className="absolute inset-0 bg-black/50" />
@@ -105,15 +115,15 @@ export function MobileNavigation({
       {/* Mobile Menu Panel */}
       <div 
         className={cn(
-          "fixed top-0 right-0 z-50 h-full w-80 max-w-[85vw] transform transition-all duration-300 ease-in-out md:hidden",
+          "fixed top-0 right-0 z-50 h-full w-80 max-w-[85vw] transform transition-all duration-300 ease-in-out lg:hidden",
           isOpen ? "translate-x-0" : "invisible translate-x-full"
         )}
-        style={{ backgroundColor: secondaryColor }}
+        style={{ backgroundColor }}
       >
         {/* Menu Header */}
         <div 
-          className="flex h-16 items-center justify-between px-4 text-white"
-          style={{ backgroundColor: primaryColor }}
+          className="flex h-16 items-center justify-between px-4"
+          style={activeStyle}
         >
           <h2 className="text-lg font-semibold">Navigation</h2>
           <Button 
@@ -121,7 +131,7 @@ export function MobileNavigation({
             size="icon" 
             onClick={toggleMenu}
             aria-label="Close menu"
-            className="text-white hover:bg-white/10 hover:text-white"
+            className="text-current hover:bg-white/10 hover:text-current"
           >
             <X className="h-6 w-6" />
           </Button>
@@ -142,10 +152,11 @@ export function MobileNavigation({
                       className={cn(
                         "flex items-center space-x-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors",
                         isActive
-                          ? "text-white"
+                          ? ""
                           : "text-gray-700 hover:bg-gray-100"
                       )}
-                      style={isActive ? { backgroundColor: primaryColor } : {}}
+                      style={isActive ? activeStyle : undefined}
+                      onClick={() => setIsOpen(false)}
                     >
                       {getIconForLabel(link.label)}
                       <span>{link.label}</span>
@@ -155,24 +166,24 @@ export function MobileNavigation({
               })}
             </ul>
 
-            {/* Admin Dashboard Link for Mobile */}
-            {isAdmin && (
-              <div className="mt-6 pt-6 border-t border-gray-200">
+            <div className="mt-6 space-y-2 border-t border-gray-200 pt-6">
+              <Link
+                href={`/${chapterSlug}`}
+                className="flex items-center space-x-3 rounded-lg px-3 py-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+              >
+                <Globe className="h-5 w-5" />
+                <span>Public Website</span>
+              </Link>
+              {isAdmin && (
                 <Link
                   href={`/${chapterSlug}/admin`}
-                  className={cn(
-                    "flex items-center space-x-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors",
-                    isLinkActive(`/${chapterSlug}/admin`)
-                      ? "text-white"
-                      : "text-gray-700 hover:bg-gray-100"
-                  )}
-                  style={isLinkActive(`/${chapterSlug}/admin`) ? { backgroundColor: primaryColor } : {}}
+                  className="flex items-center space-x-3 rounded-lg px-3 py-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
                 >
                   <Settings className="h-5 w-5" />
                   <span>Admin Dashboard</span>
                 </Link>
-              </div>
-            )}
+              )}
+            </div>
           </nav>
 
           {/* User Menu at Bottom */}
@@ -181,7 +192,6 @@ export function MobileNavigation({
               chapterSlug={chapterSlug}
               openUp
               primaryColor={primaryColor}
-              secondaryColor={secondaryColor}
             />
           </div>
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, ChangeEvent } from 'react';
+import { useState, useRef, ChangeEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -16,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { createComponentLogger } from '@/lib/logger';
+import { PROFILE_IMAGE_TYPES } from '@/lib/validations/profile';
 
 interface ProfileImageUploadProps {
   chapterSlug: string;
@@ -35,42 +35,11 @@ export function ProfileImageUpload({
   size = 'md',
   editable = true,
 }: ProfileImageUploadProps) {
-  const logger = createComponentLogger('ProfileImageUpload');
-  
-  // Debug logging for profile image
-  logger.info('Profile image component initialized', {
-    chapterSlug,
-    metadata: {
-      profileImage: !!profileImage,
-      userName: !!userName,
-      size,
-      editable,
-      timestamp: new Date().toISOString()
-    }
-  });
-  
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  // Add cache-busting timestamp for the image URL 
-  const imageSrc = profileImage && !previewUrl 
-    ? `${profileImage}${profileImage.includes('?') ? '&' : '?'}t=${Date.now()}` 
-    : previewUrl || null;
-    
-  useEffect(() => {
-    // When profile image prop changes, update component state
-    if (profileImage) {
-      logger.info('Profile image updated from props', {
-        chapterSlug,
-        metadata: {
-          profileImage: !!profileImage
-        }
-      });
-      setPreviewUrl(null); // Clear preview so we use the updated profile image
-    }
-  }, [profileImage, logger, chapterSlug]); // Added chapterSlug to deps
 
   // Size mapping
   const sizeMap = {
@@ -87,7 +56,7 @@ export function ProfileImageUpload({
       return apiRequest(`/api/chapters/${chapterSlug}/profile/image`, { body: formData });
     },
     onSuccess: (data) => {
-      setPreviewUrl(null);
+      clearSelection();
       toast.success('Profile image updated successfully');
       if (onImageUpdate) {
         onImageUpdate(data.profileImage);
@@ -124,14 +93,20 @@ export function ProfileImageUpload({
     },
   });
 
-  // Handle file selection
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const clearSelection = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+  };
 
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+  // Handle file selection
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // So the same file can be picked again
+    if (!file) return;
+    clearSelection();
+
+    if (!PROFILE_IMAGE_TYPES.includes(file.type)) {
+      toast.error('Please choose a JPG, PNG, WebP or GIF picture');
       return;
     }
 
@@ -141,36 +116,32 @@ export function ProfileImageUpload({
       return;
     }
 
+    // A damaged file, or something else renamed to look like a picture
+    const picture = await createImageBitmap(file).catch(() => null);
+    if (!picture) {
+      toast.error('That picture could not be opened. Please choose another one.');
+      return;
+    }
+    picture.close();
+
     // Show preview
+    setSelectedFile(file);
     const reader = new FileReader();
-    reader.onload = (event) => {
-      if (event.target?.result) {
-        setPreviewUrl(event.target.result as string);
-      }
-    };
+    reader.onload = () => setPreviewUrl(reader.result as string);
     reader.readAsDataURL(file);
   };
 
   // Upload selected file
   const handleUpload = () => {
-    const file = fileInputRef.current?.files?.[0];
-    if (!file) return;
+    if (!selectedFile) return;
 
     setIsUploading(true);
-    uploadMutation.mutate(file);
+    uploadMutation.mutate(selectedFile);
   };
 
   // Remove profile image
   const handleRemove = () => {
     deleteMutation.mutate();
-  };
-
-  // Cancel upload
-  const handleCancel = () => {
-    setPreviewUrl(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
   };
 
   // Get initials for fallback
@@ -189,19 +160,8 @@ export function ProfileImageUpload({
       <div className="relative">
         <Avatar className={`${sizeMap[size]} border-2`}>
           <AvatarImage
-            src={previewUrl || imageSrc || ''}
+            src={previewUrl || profileImage || undefined}
             alt={userName || 'User profile'}
-            onError={(e) => {
-              logger.error('Profile image failed to load', new Error('Image load failed'), {
-                chapterSlug,
-                metadata: {
-                  src: (e.target as HTMLImageElement).src,
-                  userName
-                }
-              });
-              // If image fails to load, set src to null to show fallback
-              (e.target as HTMLImageElement).src = '';
-            }}
           />
           <AvatarFallback>{getInitials(userName)}</AvatarFallback>
         </Avatar>
@@ -214,6 +174,8 @@ export function ProfileImageUpload({
               size="icon"
               className="h-8 w-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading}
+              aria-label="Choose a profile photo"
             >
               <Camera className="h-4 w-4" />
             </Button>
@@ -224,6 +186,8 @@ export function ProfileImageUpload({
                 size="icon"
                 className="h-8 w-8 rounded-full"
                 onClick={() => setShowDeleteDialog(true)}
+                disabled={isUploading}
+                aria-label="Remove profile photo"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -240,7 +204,7 @@ export function ProfileImageUpload({
         type="file"
         ref={fileInputRef}
         className="hidden"
-        accept="image/*"
+        accept={PROFILE_IMAGE_TYPES.join(',')}
         onChange={handleFileChange}
       />
 
@@ -252,7 +216,7 @@ export function ProfileImageUpload({
             size="sm"
             variant="outline"
             className="flex-1"
-            onClick={handleCancel}
+            onClick={clearSelection}
             disabled={isUploading}
           >
             Cancel

@@ -88,7 +88,7 @@ export function MembersList({
         <Card key={member.id} className="overflow-hidden">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
+              <div className="flex min-w-0 items-center space-x-4">
                 <Avatar className="h-10 w-10">
                   <AvatarImage 
                     src={member.profile?.profileImage || member.user.image || ''} 
@@ -96,7 +96,7 @@ export function MembersList({
                   />
                   <AvatarFallback>{getInitials(member.user.name)}</AvatarFallback>
                 </Avatar>
-                <div>
+                <div className="min-w-0 break-words">
                   <p className="font-medium">{member.user.name || 'Unnamed Member'}</p>
                   <p className="text-sm text-muted-foreground">
                     {[
@@ -110,7 +110,7 @@ export function MembersList({
                   </p>
                 </div>
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex shrink-0 items-center space-x-2 pl-2">
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>

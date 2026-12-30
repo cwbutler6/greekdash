@@ -194,7 +194,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
       <Dialog open={showDialog} onOpenChange={(open) => !open && !isUploading && cancelUpload()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Upload File{folder !== '/' && ` to ${folder.slice(1)}`}</DialogTitle>
+            <DialogTitle className="px-6 break-words sm:pl-0">Upload File{folder !== '/' && ` to ${folder.slice(1)}`}</DialogTitle>
           </DialogHeader>
           
           {error && (

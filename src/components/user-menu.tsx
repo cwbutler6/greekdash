@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
+import { getContrastTextColor, getTextColorOnLight } from "@/lib/utils/colors";
 
 // Helper function to get user initials
 const getInitials = (name?: string | null): string => {
@@ -11,7 +12,9 @@ const getInitials = (name?: string | null): string => {
   return name
     .split(" ")
     .map(part => part.charAt(0))
-    .join("");
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 };
 
 interface UserMenuProps {
@@ -29,7 +32,7 @@ export default function UserMenu({
   chapterSlug,
   openUp = false,
 }: UserMenuProps) {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -40,15 +43,24 @@ export default function UserMenu({
         setIsOpen(false);
       }
     };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
 
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
     };
   }, [isOpen]);
+
+  if (status === "loading") {
+    return <div className="h-10" />;
+  }
 
   if (!session?.user) {
     return (
@@ -74,8 +86,10 @@ export default function UserMenu({
       <button
         className="flex items-center space-x-2 rounded-full focus:outline-none focus:ring-2 focus:ring-white px-4 py-1"
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-label={`Account menu for ${session.user.name || session.user.email}`}
       >
-        <div className="relative h-8 w-8 overflow-hidden rounded-full">
+        <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full">
           {session.user.image ? (
             <Image
               src={session.user.image}
@@ -88,14 +102,14 @@ export default function UserMenu({
               className="flex h-full w-full items-center justify-center text-sm font-medium"
               style={{
                 backgroundColor: secondaryColor,
-                color: primaryColor
+                color: getContrastTextColor(secondaryColor)
               }}
             >
               {getInitials(session.user.name) || session.user.email?.charAt(0) || "U"}
             </div>
           )}
         </div>
-        <span className={`text-sm font-medium ${openUp ? "text-gray-900" : "hidden md:block"}`}>
+        <span className={`max-w-40 truncate text-sm font-medium ${openUp ? "text-gray-900" : "hidden xl:block"}`}>
           {session.user.name || session.user.email?.split("@")[0]}
         </span>
       </button>
@@ -128,7 +142,7 @@ export default function UserMenu({
                           className="ml-2 rounded px-1.5 py-0.5 text-xs font-medium"
                           style={{
                             backgroundColor: `${primaryColor}20`, // Using hex with 20% opacity
-                            color: primaryColor
+                            color: getTextColorOnLight(primaryColor)
                           }}
                         >
                           {membership.role.toLowerCase()}

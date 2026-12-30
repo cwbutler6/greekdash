@@ -1,39 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 import { AlertCircle, CheckCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { getContrastTextColor, getTextColorOnLight } from '@/lib/utils/colors';
+import { profileSchema, type ProfileFormValues } from '@/lib/validations/profile';
 import { ProfileImageUpload } from '@/components/profile/profile-image-upload';
-
-// Profile form schema with validation
-const profileSchema = z.object({
-  name: z.string().min(3, 'Full name must be at least 3 characters'),
-  email: z.string().email('Please enter a valid email address').optional(),
-  phone: z.string().optional(),
-  major: z.string().optional(),
-  discipline: z.string().optional(),
-  schoolName: z.string().optional(),
-  gradYear: z.string()
-    .refine(val => !val || /^\d{4}$/.test(val), {
-      message: 'Graduation year must be a 4-digit year'
-    })
-    .optional(),
-  lineName: z.string().optional(),
-  lineGroup: z.string().optional(),
-  crossingDate: z.string().optional(),
-  bio: z.string().max(300, 'Bio cannot exceed 300 characters').optional(),
-});
-
-type ProfileFormValues = z.infer<typeof profileSchema>;
 
 interface ProfileFormProps {
   user: {
@@ -66,17 +47,9 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  // Ensure we have the current profileImage value from the server
   const [profileImage, setProfileImage] = useState<string | null>(membership.profile?.profileImage || null);
-  
-  
-  // Update profileImage state when membership.profile.profileImage changes
-  useEffect(() => {
-    if (membership.profile?.profileImage) {
-      setProfileImage(membership.profile.profileImage);
-    }
-  }, [membership.profile?.profileImage]);
-  
+  const { update: refreshSession } = useSession();
+
   // Initialize form with user's current data
   const {
     register,
@@ -86,7 +59,6 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
     resolver: zodResolver(profileSchema),
     defaultValues: {
       name: user?.name || '',
-      email: user?.email || '',
       phone: membership.profile?.phone || '',
       major: membership.profile?.major || '',
       discipline: membership.profile?.discipline || '',
@@ -125,8 +97,9 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
       setSuccess('Profile updated successfully');
       toast.success('Profile saved');
       
-      // Refresh the page to show updated data
+      // Refresh the page and the header to show updated data
       router.refresh();
+      void refreshSession();
     } catch (error: unknown) {
       console.error('Error updating profile:', error);
       const message = error instanceof Error ? error.message : 'Failed to update profile';
@@ -157,18 +130,13 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
       <div className="flex flex-col items-center pb-6 border-b">
         <ProfileImageUpload
           chapterSlug={chapterSlug}
-          profileImage={profileImage || membership.profile?.profileImage || null}
+          profileImage={profileImage}
           userName={user.name}
           size="lg"
           onImageUpdate={(newImageUrl) => {
-            // Set the image URL in state
             setProfileImage(newImageUrl);
-            setSuccess('Profile image updated successfully');
-            
-            // Force a router refresh to ensure server data is updated
-            setTimeout(() => {
-              router.refresh();
-            }, 1000);
+            router.refresh();
+            void refreshSession();
           }}
         />
         <p className="text-sm text-gray-500 mt-4">
@@ -186,7 +154,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
               className="inline-block rounded-full px-2.5 py-0.5 text-xs font-medium capitalize"
               style={{
                 backgroundColor: `${primaryColor}20`, // Using hex with 20% opacity
-                color: primaryColor
+                color: getTextColorOnLight(primaryColor)
               }}
             >
               {membership.role.toLowerCase()}
@@ -215,7 +183,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
             <Label htmlFor="email">Email Address</Label>
             <Input
               id="email"
-              {...register('email')}
+              value={user?.email || ''}
               readOnly
               disabled
               className="bg-gray-50"
@@ -244,6 +212,9 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
               {...register('schoolName')}
               placeholder="Your school or university"
             />
+            {errors.schoolName && (
+              <p className="text-sm text-red-500">{errors.schoolName.message}</p>
+            )}
           </div>
           
           {/* Major */}
@@ -254,6 +225,9 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
               {...register('major')}
               placeholder="Your major"
             />
+            {errors.major && (
+              <p className="text-sm text-red-500">{errors.major.message}</p>
+            )}
           </div>
           
           {/* Discipline */}
@@ -264,6 +238,9 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
               {...register('discipline')}
               placeholder="Your discipline or field of study"
             />
+            {errors.discipline && (
+              <p className="text-sm text-red-500">{errors.discipline.message}</p>
+            )}
           </div>
           
           {/* Graduation Year */}
@@ -287,6 +264,9 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
               {...register('lineName')}
               placeholder="Your individual line name"
             />
+            {errors.lineName && (
+              <p className="text-sm text-red-500">{errors.lineName.message}</p>
+            )}
           </div>
           
           {/* Line Group */}
@@ -297,6 +277,9 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
               {...register('lineGroup')}
               placeholder="Your whole line name/group"
             />
+            {errors.lineGroup && (
+              <p className="text-sm text-red-500">{errors.lineGroup.message}</p>
+            )}
           </div>
           
           {/* Crossing Date */}
@@ -307,6 +290,9 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
               type="date"
               {...register('crossingDate')}
             />
+            {errors.crossingDate && (
+              <p className="text-sm text-red-500">{errors.crossingDate.message}</p>
+            )}
           </div>
         </div>
         
@@ -329,7 +315,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           <Button
             type="submit"
             disabled={isSubmitting}
-            style={{ backgroundColor: primaryColor }}
+            style={{ backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) }}
             className="hover:opacity-90"
           >
             {isSubmitting ? 'Saving...' : 'Save Changes'}
