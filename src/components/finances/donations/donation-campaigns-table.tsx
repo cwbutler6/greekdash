@@ -14,7 +14,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { formatCurrency } from '@/lib/utils';
-import { format } from 'date-fns';
+import { LocalTime } from '@/components/ui/local-time';
+import { campaignStatusLabels } from '@/lib/campaign-status';
+import { ONLINE_PAYMENTS_ENABLED } from '@/lib/payments-flag';
 import { MoreHorizontal, Edit, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -44,7 +46,7 @@ function getStatusBadge(status: DonationCampaignStatus) {
     case 'COMPLETED':
       return <Badge variant="outline">Completed</Badge>;
     default:
-      return <Badge variant="secondary">{status}</Badge>;
+      return <Badge variant="secondary">{campaignStatusLabels[status]}</Badge>;
   }
 }
 
@@ -58,7 +60,9 @@ export function DonationCampaignsTable({ campaigns }: DonationCampaignsTableProp
         <div className="p-8 text-center">
           <h3 className="text-lg font-medium">No donation campaigns</h3>
           <p className="text-sm text-muted-foreground mt-1">
-            Create your first donation campaign to start raising funds
+            {ONLINE_PAYMENTS_ENABLED
+              ? 'Create your first donation campaign to start raising funds'
+              : 'You can create one once online payments are on.'}
           </p>
         </div>
       </div>
@@ -108,7 +112,7 @@ export function DonationCampaignsTable({ campaigns }: DonationCampaignsTableProp
                   {formatCurrency(campaign.totalRaised)}
                 </TableCell>
                 <TableCell data-label="Donations">{campaign.donationCount}</TableCell>
-                <TableCell data-label="Created">{format(campaign.createdAt, 'MMM d, yyyy')}</TableCell>
+                <TableCell data-label="Created"><LocalTime date={campaign.createdAt} show="date" /></TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

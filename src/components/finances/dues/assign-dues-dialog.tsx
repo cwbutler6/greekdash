@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -47,6 +47,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toDueDate } from '@/lib/dues-dates';
 
 // Types from our schema
 interface DuesPlan {
@@ -95,6 +96,16 @@ const assignDuesSchema = z.object({
 
 type AssignDuesFormValues = z.infer<typeof assignDuesSchema>;
 
+const emptyForm = (): AssignDuesFormValues => ({
+  duesPlanId: '',
+  memberIds: [],
+  // Midnight, like a date picked in the calendar
+  dueDate: new Date(new Date().setHours(0, 0, 0, 0)),
+  notes: '',
+  customAmount: undefined,
+  useCustomAmount: false,
+});
+
 type AssignDuesDialogProps = {
   children: React.ReactNode;
   duesPlans: DuesPlan[];
@@ -120,16 +131,17 @@ export function AssignDuesDialog({
   // Setup form
   const form = useForm<AssignDuesFormValues>({
     resolver: zodResolver(assignDuesSchema),
-    defaultValues: {
-      duesPlanId: '',
-      memberIds: [],
-      // Midnight, like a date picked in the calendar
-      dueDate: new Date(new Date().setHours(0, 0, 0, 0)),
-      notes: '',
-      customAmount: undefined,
-      useCustomAmount: false,
-    },
+    defaultValues: emptyForm(),
   });
+
+  // Start fresh each time, so picks from a cancelled try are never sent.
+  // Opened from a plan's own menu, that plan is already chosen.
+  const onlyPlanId = duesPlans.length === 1 && duesPlans[0].isActive ? duesPlans[0].id : '';
+  useEffect(() => {
+    if (isOpen) {
+      form.reset({ ...emptyForm(), duesPlanId: onlyPlanId });
+    }
+  }, [isOpen, onlyPlanId, form]);
 
   // Watch selected plan to show/calculate amount
   const selectedPlanId = form.watch('duesPlanId');
@@ -161,7 +173,7 @@ export function AssignDuesDialog({
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, dueDate: toDueDate(values.dueDate) }),
       });
       
       if (!response.ok) {
@@ -188,8 +200,8 @@ export function AssignDuesDialog({
     },
   });
 
-  function onSubmit(data: AssignDuesFormValues) {
-    assignDuesMutation.mutate(data);
+  async function onSubmit(data: AssignDuesFormValues) {
+    await assignDuesMutation.mutateAsync(data).catch(() => {});
   }
 
   return (
@@ -212,7 +224,7 @@ export function AssignDuesDialog({
                   <FormLabel>Dues Plan</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -367,6 +379,7 @@ export function AssignDuesDialog({
                           selectedPlan ? selectedPlan.amount.toString() : "0.00"
                         }
                         {...field}
+                        value={field.value ?? ''}
                       />
                     </FormControl>
                     <FormMessage />
@@ -395,9 +408,9 @@ export function AssignDuesDialog({
             <DialogFooter>
               <Button
                 type="submit"
-                disabled={assignDuesMutation.isPending}
+                disabled={form.formState.isSubmitting}
               >
-                {assignDuesMutation.isPending
+                {form.formState.isSubmitting
                   ? 'Assigning...'
                   : 'Assign Dues'}
               </Button>

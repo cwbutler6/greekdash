@@ -28,6 +28,7 @@ import { formatCurrency } from '@/lib/utils';
 import { MoreHorizontal, Edit2, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
+import { useSingleRun } from '@/hooks/use-single-run';
 
 // Importing components from local files
 import { EditDuesPlanDialog } from './edit-dues-plan-dialog';
@@ -59,6 +60,7 @@ export function DuesPlansTable({ plans }: DuesPlansTableProps) {
   
   const { chapterSlug } = useParams<{ chapterSlug: string }>();
   const router = useRouter();
+  const runOnce = useSingleRun();
 
   // Delete dues plan mutation
   const deletePlanMutation = useMutation({
@@ -115,7 +117,7 @@ export function DuesPlansTable({ plans }: DuesPlansTableProps) {
 
   const confirmDelete = () => {
     if (selectedPlan) {
-      deletePlanMutation.mutate(selectedPlan.id);
+      runOnce(() => deletePlanMutation.mutateAsync(selectedPlan.id));
     }
   };
 
@@ -174,10 +176,12 @@ export function DuesPlansTable({ plans }: DuesPlansTableProps) {
                         <Edit2 className="h-4 w-4 mr-2" />
                         Edit Plan
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleAssign(plan)}>
-                        <Users className="h-4 w-4 mr-2" />
-                        Assign to Members
-                      </DropdownMenuItem>
+                      {plan.isActive && (
+                        <DropdownMenuItem onClick={() => handleAssign(plan)}>
+                          <Users className="h-4 w-4 mr-2" />
+                          Assign to Members
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem 
                         onClick={() => handleDelete(plan)}
                         className="text-destructive focus:text-destructive"

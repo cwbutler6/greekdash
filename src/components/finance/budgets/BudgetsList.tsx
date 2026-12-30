@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, Pencil, Trash2, Eye, Filter } from 'lucide-react';
 import { formatCurrency, formatDay } from "@/lib/utils/format";
 import { budgetStatusLabels } from "@/lib/budget-status";
+import { useSingleRun } from "@/hooks/use-single-run";
 import { Badge } from '@/components/ui/badge';
 import {
   Table,
@@ -60,6 +61,7 @@ const statusColors: Record<BudgetStatus, string> = {
 
 export function BudgetsList({ chapterSlug }: BudgetsListProps) {
   const logger = createComponentLogger('BudgetsList');
+  const runOnce = useSingleRun();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedBudgetId, setSelectedBudgetId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<BudgetStatus | 'ALL'>('ALL');
@@ -254,8 +256,8 @@ export function BudgetsList({ chapterSlug }: BudgetsListProps) {
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete}>
-              Delete
+            <Button variant="destructive" onClick={() => runOnce(handleDelete)} disabled={deleteBudgetMutation.isPending}>
+              {deleteBudgetMutation.isPending ? 'Deleting...' : 'Delete'}
             </Button>
           </DialogFooter>
         </DialogContent>

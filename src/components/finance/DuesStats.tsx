@@ -5,7 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, ChevronRight } from 'lucide-react';
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, formatDay } from "@/lib/utils/format";
+import { isPastDue } from "@/lib/dues-dates";
+import { DuesStatusLabel, type DuesStatus } from "@/components/ui/dues-status";
 import { Progress } from '@/components/ui/progress';
 import Link from 'next/link';
 
@@ -20,7 +22,7 @@ interface DuesPayment {
     name?: string;
     email: string;
   };
-  status: string;
+  status: DuesStatus;
   dueDate: string;
   amount: number;
 }
@@ -97,7 +99,7 @@ export function DuesStats({ chapterSlug, expanded = false }: DuesStatsProps) {
                   Total Collected
                 </div>
                 <div className="text-2xl font-bold">{formatCurrency(data?.totalCollected || 0)}</div>
-                <div className="text-sm text-muted-foreground">{data?.totalPaidCount || 0} payments</div>
+                <div className="text-sm text-muted-foreground">{data?.totalPaidCount || 0} {data?.totalPaidCount === 1 ? 'payment' : 'payments'}</div>
               </div>
               <div className="bg-muted/50 p-4 rounded-lg">
                 <div className="text-sm font-medium text-muted-foreground">
@@ -128,20 +130,18 @@ export function DuesStats({ chapterSlug, expanded = false }: DuesStatsProps) {
                 {(data?.recentPayments && data.recentPayments.length > 0) ? (
                   <div className="space-y-3">
                     {data?.recentPayments.map((payment: DuesPayment) => (
-                      <div key={payment.id} className="flex justify-between items-center p-3 bg-muted/50 rounded-md">
+                      <div key={payment.id} className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 p-3 bg-muted/50 rounded-md">
                         <div>
                           <div className="font-medium">{payment.user.name || payment.user.email}</div>
                           <div className="text-sm text-muted-foreground">
-                            Due {new Date(payment.dueDate).toLocaleDateString()}
+                            Due {formatDay(payment.dueDate)}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <div className={`font-medium ${payment.status === 'PAID' ? 'text-green-600' : payment.status === 'WAIVED' ? 'text-muted-foreground' : 'text-amber-600'}`}>
-                            {formatCurrency(payment.amount)}
-                          </div>
-                          <div className={`text-xs rounded-full px-2 py-1 ${payment.status === 'PAID' ? 'bg-green-100 text-green-800' : payment.status === 'WAIVED' ? 'bg-muted text-muted-foreground' : 'bg-amber-100 text-amber-800'}`}>
-                            {payment.status}
-                          </div>
+                        <div className="flex items-center gap-4">
+                          <div className="font-medium">{formatCurrency(payment.amount)}</div>
+                          <DuesStatusLabel
+                            status={payment.status === 'PENDING' && isPastDue(payment.dueDate) ? 'OVERDUE' : payment.status}
+                          />
                         </div>
                       </div>
                     ))}

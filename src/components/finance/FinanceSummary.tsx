@@ -48,7 +48,7 @@ export function FinanceSummary({ chapterSlug }: FinanceSummaryProps) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-wrap justify-between items-center gap-3">
           <div>
             <CardTitle>Financial Overview</CardTitle>
             <CardDescription>Track your chapter&apos;s financial health</CardDescription>
@@ -56,7 +56,7 @@ export function FinanceSummary({ chapterSlug }: FinanceSummaryProps) {
           <Tabs
             value={timeframe}
             onValueChange={(value) => setTimeframe(value as 'month' | 'quarter' | 'year')}
-            className="w-[200px]"
+            className="w-[220px]"
           >
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="month">Month</TabsTrigger>
@@ -150,7 +150,7 @@ export function FinanceSummary({ chapterSlug }: FinanceSummaryProps) {
                 <div className="text-xl font-semibold mt-2">
                   {formatCurrency(summary?.unpaidDues?.amount || 0)}
                 </div>
-                <div className="text-sm text-muted-foreground">{summary?.unpaidDues?.count || 0} payments</div>
+                <div className="text-sm text-muted-foreground">{summary?.unpaidDues?.count || 0} {summary?.unpaidDues?.count === 1 ? 'payment' : 'payments'}</div>
               </>
             )}
           </div>
@@ -167,7 +167,7 @@ export function FinanceSummary({ chapterSlug }: FinanceSummaryProps) {
                 <div className="text-xl font-semibold mt-2">
                   {formatCurrency(summary?.pendingExpenses?.amount || 0)}
                 </div>
-                <div className="text-sm text-muted-foreground">{summary?.pendingExpenses?.count || 0} requests</div>
+                <div className="text-sm text-muted-foreground">{summary?.pendingExpenses?.count || 0} {summary?.pendingExpenses?.count === 1 ? 'request' : 'requests'}</div>
               </>
             )}
           </div>

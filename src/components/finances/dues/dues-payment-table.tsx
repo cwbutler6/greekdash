@@ -36,6 +36,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatDay } from '@/lib/utils/format';
+import { isPastDue } from '@/lib/dues-dates';
+import { useSingleRun } from '@/hooks/use-single-run';
 import { MoreHorizontal, CheckCircle, XCircle, CreditCard, Clock, Trash2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
@@ -81,6 +84,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
   const [undoDialogOpen, setUndoDialogOpen] = useState(false);
   const [sendReminderDialogOpen, setSendReminderDialogOpen] = useState(false);
   const [notes, setNotes] = useState('');
+  const runOnce = useSingleRun();
 
   // Update dues payment status mutation
   const updateStatusMutation = useMutation({
@@ -204,11 +208,13 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
 
   const handleMarkPaid = (payment: DuesPayment) => {
     setSelectedPayment(payment);
+    setNotes('');
     setMarkPaidDialogOpen(true);
   };
 
   const handleMarkWaived = (payment: DuesPayment) => {
     setSelectedPayment(payment);
+    setNotes('');
     setMarkWaivedDialogOpen(true);
   };
 
@@ -219,6 +225,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
 
   const handleSendReminder = (payment: DuesPayment) => {
     setSelectedPayment(payment);
+    setNotes('');
     setSendReminderDialogOpen(true);
   };
   
@@ -230,41 +237,37 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
 
   const confirmMarkPaid = () => {
     if (selectedPayment) {
-      updateStatusMutation.mutate({ 
+      runOnce(() => updateStatusMutation.mutateAsync({
         paymentId: selectedPayment.id, 
         status: 'PAID',
         notes: notes || undefined 
-      });
+      }));
     }
   };
 
   const confirmMarkWaived = () => {
     if (selectedPayment) {
-      updateStatusMutation.mutate({ 
+      runOnce(() => updateStatusMutation.mutateAsync({
         paymentId: selectedPayment.id, 
         status: 'WAIVED',
         notes: notes || undefined
-      });
+      }));
     }
   };
 
   const confirmDelete = () => {
     if (selectedPayment) {
-      deletePaymentMutation.mutate(selectedPayment.id);
+      runOnce(() => deletePaymentMutation.mutateAsync(selectedPayment.id));
     }
   };
 
   const confirmSendReminder = () => {
     if (selectedPayment) {
-      sendReminderMutation.mutate({ 
+      runOnce(() => sendReminderMutation.mutateAsync({
         paymentId: selectedPayment.id,
         notes: notes || undefined
-      });
+      }));
     }
-  };
-
-  const isOverdue = (dueDate: Date) => {
-    return new Date(dueDate) < new Date() ? 'Yes' : 'No';
   };
 
   return (
@@ -304,13 +307,13 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
                 <TableCell data-label="Amount">{formatCurrency(payment.amount)}</TableCell>
                 <TableCell data-label="Due Date">
                   <div>
-                    {formatDate(payment.dueDate)}
+                    {formatDay(payment.dueDate)}
                   </div>
                 </TableCell>
                 <TableCell data-label="Status">
                   <DuesStatusLabel
                     status={
-                      payment.status === 'PENDING' && isOverdue(payment.dueDate) === 'Yes'
+                      payment.status === 'PENDING' && isPastDue(payment.dueDate)
                         ? 'OVERDUE'
                         : payment.status
                     }
@@ -528,7 +531,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
             <Button
               onClick={() =>
                 selectedPayment &&
-                updateStatusMutation.mutate({ paymentId: selectedPayment.id, status: 'PENDING' })
+                runOnce(() => updateStatusMutation.mutateAsync({ paymentId: selectedPayment.id, status: 'PENDING' }))
               }
               disabled={updateStatusMutation.isPending}
             >
