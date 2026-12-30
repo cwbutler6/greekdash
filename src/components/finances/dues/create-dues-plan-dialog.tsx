@@ -259,7 +259,7 @@ export function CreateDuesPlanDialog({
                   <div className="space-y-1">
                     <FormLabel>Apply to New Members</FormLabel>
                     <p className="text-xs text-muted-foreground">
-                      Automatically assign this dues plan to new members when they join
+                      People who join from now on get this plan, due 30 days after they join
                     </p>
                   </div>
                 </FormItem>

@@ -42,6 +42,11 @@ export function formatDate(
   return new Intl.DateTimeFormat(locale, options).format(dateToFormat);
 }
 
+/** For a day picked on a calendar. Those are saved as midnight UTC, so other time zones would show the day before. */
+export function formatDay(day: Date | string): string {
+  return formatDate(day, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+}
+
 /**
  * Format a date to a relative string (e.g., "2 days ago")
  * @param date Date to format

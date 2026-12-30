@@ -5,6 +5,7 @@ import { MembershipRole } from '@/generated/prisma';
 import UserMenu from '@/components/user-menu';
 import { prisma } from '@/lib/db';
 import { MobileNavigation } from '@/components/ui/mobile-navigation';
+import { PortalNav } from '@/components/ui/portal-nav';
 import { Logo } from '@/components/ui/logo';
 import { getChapterColors } from '@/lib/utils/colors';
 
@@ -58,13 +59,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
           <div className="flex items-center space-x-8">
             <Logo tone="mono" className="text-xl" />
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex space-x-6">
-              <Link href={`/${chapterSlug}/portal`} className="font-medium">Dashboard</Link>
-              <Link href={`/${chapterSlug}/portal/events`} className="opacity-80 hover:opacity-100 transition-opacity">Events</Link>
-              <Link href={`/${chapterSlug}/portal/members`} className="opacity-80 hover:opacity-100 transition-opacity">Members</Link>
-              <Link href={`/${chapterSlug}/portal/finance/dues`} className="opacity-80 hover:opacity-100 transition-opacity">Dues</Link>
-              <Link href={`/${chapterSlug}/portal/files`} className="opacity-80 hover:opacity-100 transition-opacity">Files</Link>
-            </nav>
+            <PortalNav links={navigationLinks} />
           </div>
           <div className="flex items-center space-x-4">
             {/* Mobile Navigation Toggle */}
@@ -97,6 +92,7 @@ export default async function ChapterLayout({ children, params }: ChapterLayoutP
             )}
             <div className="hidden md:block">
               <UserMenu 
+                chapterSlug={chapterSlug}
                 primaryColor={colors.primary}
                 secondaryColor={colors.secondary}
               />

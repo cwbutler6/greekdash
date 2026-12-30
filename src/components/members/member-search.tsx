@@ -79,7 +79,7 @@ export function MemberSearch({ chapterSlug }: MemberSearchProps) {
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       type="search"
-                      placeholder="Search members by name, email, phone, or major..."
+                      placeholder="Search by name, email, line name or major"
                       className="w-full pl-9"
                       {...field}
                     />

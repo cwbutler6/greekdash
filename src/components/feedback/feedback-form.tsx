@@ -65,8 +65,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
   async function onSubmit(data: FeedbackFormValues) {
     try {
       // Get chapter context from URL if available
-      const pathname = window.location.pathname
-      const chapterSlug = pathname.startsWith("/[") ? pathname.split("/")[1] : null
+      const chapterSlug = window.location.pathname.split("/")[1] || null
       
       const response = await fetch("/api/feedback", {
         method: "POST",
@@ -91,7 +90,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
       const errorObj = error instanceof Error ? error : new Error(String(error));
       logger.error('Failed to submit feedback', errorObj, {
         userId: session?.user?.id,
-        chapterSlug: window.location.pathname.startsWith("/[") ? window.location.pathname.split("/")[1] : undefined,
+        chapterSlug: window.location.pathname.split("/")[1],
         metadata: {
           feedbackType: data.type,
         },

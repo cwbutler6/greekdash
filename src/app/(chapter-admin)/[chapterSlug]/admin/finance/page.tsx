@@ -24,14 +24,16 @@ export default async function FinanceDashboardPage({
     <div className="space-y-6">
       <PageHeader
         title="Finance Dashboard"
-        description="Manage your chapter's finances, track dues payments, expenses, and donations."
+        description="Track your chapter's dues, expenses and balance."
       >
-        <Link href={`/${chapterSlug}/admin/finance/donations`}>
-          <Button variant="outline">
-            <Plus className="mr-2 h-4 w-4" />
-            Manage Donations
-          </Button>
-        </Link>
+        {ONLINE_PAYMENTS_ENABLED && (
+          <Link href={`/${chapterSlug}/admin/finance/donations`}>
+            <Button variant="outline">
+              <Plus className="mr-2 h-4 w-4" />
+              Manage Donations
+            </Button>
+          </Link>
+        )}
       </PageHeader>
       
       <Tabs defaultValue="overview" className="space-y-4">
@@ -41,7 +43,7 @@ export default async function FinanceDashboardPage({
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
           <TabsTrigger value="dues">Dues</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
-          <TabsTrigger value="donations">Donations</TabsTrigger>
+          {ONLINE_PAYMENTS_ENABLED && <TabsTrigger value="donations">Donations</TabsTrigger>}
         </TabsList>
         
         <TabsContent value="overview" className="space-y-4">
@@ -96,7 +98,7 @@ export default async function FinanceDashboardPage({
           </div>
         </TabsContent>
         
-        <TabsContent value="donations" className="space-y-4">
+        {ONLINE_PAYMENTS_ENABLED && <TabsContent value="donations" className="space-y-4">
           <div className="text-center py-8">
             <h3 className="text-lg font-medium mb-2">Donation Management</h3>
             <p className="text-muted-foreground mb-4">
@@ -108,7 +110,7 @@ export default async function FinanceDashboardPage({
               </Button>
             </Link>
           </div>
-        </TabsContent>
+        </TabsContent>}
       </Tabs>
     </div>
   );

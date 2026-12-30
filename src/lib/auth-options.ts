@@ -8,6 +8,7 @@ import { MembershipRole } from "@/generated/prisma";
 
 import { prisma } from "@/lib/db";
 import { createComponentLogger } from "@/lib/logger";
+import { findUserIdByEmail } from "@/lib/user-lookup";
 
 // Extend the built-in next-auth types
 declare module "next-auth" {
@@ -61,10 +62,9 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid credentials");
         }
 
-        const user = await prisma.user.findUnique({
-          where: {
-            email: credentials.email,
-          },
+        const userId = await findUserIdByEmail(credentials.email);
+        const user = userId === null ? null : await prisma.user.findUnique({
+          where: { id: userId },
           omit: { password: false },
         });
 

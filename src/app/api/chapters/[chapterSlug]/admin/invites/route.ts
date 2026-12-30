@@ -5,13 +5,14 @@ import { authOptions } from "@/lib/auth";
 import { addDays } from "date-fns";
 import { MembershipRole } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
+import { findUserIdByEmail } from "@/lib/user-lookup";
 import { sendEmail } from "@/lib/mail";
 import { getInviteLink } from "@/lib/invites";
 import { isChapterAdmin } from "@/lib/chapter-access";
 
 // Schema for creating invites
 const createInviteSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
   role: z.enum(["MEMBER", "ADMIN"]).default("MEMBER"),
 });
 
@@ -133,16 +134,15 @@ export async function POST(
     const { email, role } = validationResult.data;
     
     // Check if user is already a member
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-      include: {
-        memberships: {
-          where: { chapterId: chapter.id },
-        },
-      },
-    });
+    const existingUserId = await findUserIdByEmail(email);
+    const existingMembership =
+      existingUserId &&
+      (await prisma.membership.findUnique({
+        where: { userId_chapterId: { userId: existingUserId, chapterId: chapter.id } },
+        select: { id: true },
+      }));
     
-    if (existingUser && existingUser.memberships.length > 0) {
+    if (existingMembership) {
       return NextResponse.json(
         { message: "User is already a member of this chapter" },
         { status: 400 }

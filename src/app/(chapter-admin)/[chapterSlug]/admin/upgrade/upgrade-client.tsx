@@ -104,7 +104,6 @@ const PLANS = [
     features: [
       'Unlimited members',
       'Everything in Basic',
-      'SMS notifications',
       'File sharing (20GB)',
       'Priority email + live chat support'
     ]

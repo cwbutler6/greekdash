@@ -1,3 +1,4 @@
+import { safePath } from '@/lib/safe-path';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
@@ -6,7 +7,7 @@ import { encode } from 'next-auth/jwt';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
+  const callbackUrl = safePath(searchParams.get('callbackUrl')) ?? '/';
   
   try {
     // Get the current session to verify user is authenticated

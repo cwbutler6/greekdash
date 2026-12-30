@@ -3,7 +3,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import Link from 'next/link';
 import Image from 'next/image';
-import { format } from 'date-fns';
+import { LocalTime } from '@/components/ui/local-time';
 import { ArrowRight, CalendarDays, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -58,7 +58,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
   const upcomingEvents = await prisma.event.findMany({
     where: {
       chapterId: chapter.id,
-      isPublic: true,
+      // Members see every event; "public" only means it is also on the chapter's website
       startDate: {
         gte: now,
       },
@@ -188,7 +188,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
                     <CardDescription>
                       <div className="flex items-center mt-1">
                         <CalendarDays className="h-3.5 w-3.5 mr-1" />
-                        <span>{format(new Date(event.startDate), 'EEE, MMM d, yyyy')}</span>
+                        <LocalTime date={event.startDate} />
                       </div>
                     </CardDescription>
                   </CardHeader>

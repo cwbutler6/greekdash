@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 let resend: Resend | undefined;
 
 // Define email template types for type safety
-export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'duesReminder' | 'chapterBroadcast' | 'donationConfirmation';
+export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'duesReminder' | 'chapterBroadcast' | 'donationConfirmation' | 'adminNotice' | 'memberMessage';
 
 // Names are typed by users, so they can't go into an HTML email as they are
 const escapeHtml = (value: string) =>
@@ -161,18 +161,59 @@ Already paid? Let your chapter know so they can update their records.
     `
   }),
   
+  // Something a chapter's admins need to act on
+  adminNotice: (chapterName: string, subject: string, message: string, link: string, linkText: string) => ({
+    subject,
+    react: null,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        ${logo}
+        <h2 style="color: #0b3038;">${escapeHtml(subject)}</h2>
+        <p style="white-space: pre-line;">${escapeHtml(message)}</p>
+        ${link ? `<p style="margin: 30px 0;"><a href="${link}" style="background-color: #0b3038; color: white; padding: 12px 24px; text-decoration: none; border-radius: 0 0 0 12px; font-weight: bold;">${escapeHtml(linkText)}</a></p>` : ''}
+        <p style="font-size: 12px; color: #666;">You get this email because you are an admin of ${escapeHtml(chapterName)} on GreekDash.</p>
+      </div>
+    `,
+    text: `${subject}
+
+${message}
+${link ? `\n${linkText}: ${link}\n` : ''}
+You get this email because you are an admin of ${chapterName} on GreekDash.
+`
+  }),
+
+  // One member writing to another from the directory
+  memberMessage: (chapterName: string, subject: string, message: string, senderName: string) => ({
+    subject,
+    react: null,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #0b3038;">Message from ${escapeHtml(senderName)}</h2>
+        <p style="white-space: pre-line;">${escapeHtml(message)}</p>
+        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
+        <p style="font-size: 12px; color: #666;">Sent through GreekDash by a member of ${escapeHtml(chapterName)}. Your reply goes to them.</p>
+      </div>
+    `,
+    text: `Message from ${senderName}
+
+${message}
+
+Sent through GreekDash by a member of ${chapterName}. Your reply goes to them.
+`
+  }),
+
   // Chapter broadcast message
   chapterBroadcast: (chapterName: string, subject: string, message: string, senderName: string) => ({
     subject: `${subject} - ${chapterName} Announcement`,
     react: null,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #0b3038;">${chapterName} Announcement</h2>
+        <h2 style="color: #0b3038;">${escapeHtml(chapterName)} Announcement</h2>
         <p>Hello,</p>
         <div style="border-left: 4px solid #f4732a; padding-left: 15px; margin: 20px 0;">
-          ${message.replace(/\n/g, '<br>')}
+          ${escapeHtml(message).replace(/\n/g, '<br>')}
         </div>
-        <p>Sent by: ${senderName}</p>
+        <p>Sent by: ${escapeHtml(senderName)}</p>
         <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
         <p style="font-size: 12px; color: #666;">This is an official message from your chapter administrators on GreekDash.</p>
       </div>
@@ -247,8 +288,9 @@ Already paid? Let your chapter know so they can update their records.
 
 // Interface for email data
 interface EmailData {
-  // For password reset
+  // For password reset and admin notices
   link?: string;
+  linkText?: string;
   name?: string;
   
   // For chapter invites
@@ -286,7 +328,12 @@ interface EmailData {
  * @param data Template data
  * @returns Object with success status and info or error
  */
-export async function sendEmail(to: string, template: EmailTemplate, data: EmailData) {
+export async function sendEmail(
+  to: string,
+  template: EmailTemplate,
+  data: EmailData,
+  options: { replyTo?: string } = {}
+) {
   try {
     // Determine which template to use and generate the email content
     let emailContent;
@@ -328,6 +375,23 @@ export async function sendEmail(to: string, template: EmailTemplate, data: Email
           data.senderName || 'Chapter Admin'
         );
         break;
+      case 'memberMessage':
+        emailContent = emailTemplates.memberMessage(
+          data.chapterName || '',
+          data.subject || '',
+          data.message || '',
+          data.senderName || 'A member'
+        );
+        break;
+      case 'adminNotice':
+        emailContent = emailTemplates.adminNotice(
+          data.chapterName || '',
+          data.subject || '',
+          data.message || '',
+          data.link || '',
+          data.linkText || 'Open GreekDash'
+        );
+        break;
       case 'donationConfirmation':
         emailContent = emailTemplates.donationConfirmation(
           data.donorName || 'Donor',
@@ -352,7 +416,8 @@ export async function sendEmail(to: string, template: EmailTemplate, data: Email
       to,
       subject,
       html,
-      text
+      text,
+      replyTo: options.replyTo
     });
     
     if (result.error) {
@@ -374,4 +439,45 @@ export async function sendEmail(to: string, template: EmailTemplate, data: Email
     console.error('Error sending email:', error);
     return { success: false, error };
   }
+}
+
+/** The most emails Resend takes in one request */
+const BATCH_SIZE = 100;
+
+/**
+ * Send one announcement to many people, each in their own email.
+ * Goes out in batches, because sending one by one hits the provider's speed limit.
+ * Returns who it was sent to, so nobody is counted who wasn't reached.
+ */
+export async function sendBroadcast(
+  recipients: string[],
+  data: { chapterName: string; subject: string; message: string; senderName: string },
+  options: { replyTo?: string } = {}
+): Promise<{ sent: { email: string; id: string }[]; failed: string[] }> {
+  const { subject, html, text } = emailTemplates.chapterBroadcast(
+    data.chapterName,
+    data.subject,
+    data.message,
+    data.senderName
+  );
+  const from = process.env.EMAIL_FROM || 'noreply@greekdash.com';
+  const sent: { email: string; id: string }[] = [];
+  const failed: string[] = [];
+
+  for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
+    const batch = recipients.slice(i, i + BATCH_SIZE);
+    try {
+      resend ??= new Resend(process.env.RESEND_API_KEY);
+      const result = await resend.batch.send(
+        batch.map((to) => ({ from, to, subject, html, text, replyTo: options.replyTo }))
+      );
+      if (result.error) throw new Error(`Resend API error: ${result.error.message}`);
+      batch.forEach((email, index) => sent.push({ email, id: result.data?.data[index]?.id ?? '' }));
+    } catch (error) {
+      console.error('Error sending broadcast:', error);
+      failed.push(...batch);
+    }
+  }
+
+  return { sent, failed };
 }

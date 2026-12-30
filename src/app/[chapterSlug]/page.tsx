@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
-import { format } from 'date-fns';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Logo } from '@/components/ui/logo';
 import ContactForm from './contact-form';
+import { LocalTime } from '@/components/ui/local-time';
+import { CONTACT_EMAIL } from '@/lib/contact';
 import { Metadata } from 'next';
 import { AdminLinkButton } from './admin-link-button';
 
@@ -26,6 +27,7 @@ export async function generateMetadata({ params }: PublicChapterPageProps): Prom
       events: {
         where: {
           isPublic: true,
+          status: { not: 'CANCELED' },
           startDate: { gte: new Date() },
         },
         take: 1,
@@ -42,8 +44,9 @@ export async function generateMetadata({ params }: PublicChapterPageProps): Prom
   }
 
   const title = `${chapter.name}${chapter.schoolName ? ` - ${chapter.schoolName}` : ''} | GreekDash`;
-  const description = chapter.publicInfo 
-    ? `${chapter.publicInfo.substring(0, 155)}...`
+  const about = chapter.publicInfo?.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const description = about
+    ? about.length > 155 ? `${about.slice(0, 155)}...` : about
     : `Learn about ${chapter.name}${chapter.schoolName ? ` at ${chapter.schoolName}` : ''}. Join our fraternity/sorority chapter and become part of our community.`;
   
   const url = `https://greekdash.com/${chapter.slug}`;
@@ -119,6 +122,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
       events: {
         where: {
           isPublic: true,
+          status: { not: 'CANCELED' },
           startDate: {
             gte: new Date(),
           },
@@ -279,7 +283,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
                         )}
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-sm text-gray-500">
                           <span className="flex items-center">
-                            📅 {format(new Date(event.startDate), 'PPP')}
+                            📅&nbsp;<LocalTime date={event.startDate} />
                           </span>
                           {event.location && (
                             <span className="flex items-center">
@@ -321,9 +325,9 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
             <Link href="/" className="text-gray-400 hover:text-white transition-colors">
               About GreekDash
             </Link>
-            <Link href="/contact" className="text-gray-400 hover:text-white transition-colors">
-              Contact Support
-            </Link>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-gray-400 hover:text-white transition-colors">
+              Contact GreekDash
+            </a>
           </div>
         </div>
       </footer>

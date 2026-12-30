@@ -3,6 +3,7 @@ import { z } from "zod";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
+import { findUserIdByEmail } from "@/lib/user-lookup";
 
 // Schema validation for request body
 const forgotPasswordSchema = z.object({
@@ -25,8 +26,9 @@ export async function POST(request: Request) {
     const { email } = validationResult.data;
     
     // Check if the user exists and get their chapter memberships
-    const user = await prisma.user.findUnique({
-      where: { email },
+    const userId = await findUserIdByEmail(email);
+    const user = userId === null ? null : await prisma.user.findUnique({
+      where: { id: userId },
       include: {
         memberships: {
           select: {
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
     const resetLink = `${process.env.NEXTAUTH_URL}/reset-password?token=${token}`;
     
     // Send the password reset email
-    await sendEmail(email, "passwordReset", {
+    await sendEmail(user.email as string, "passwordReset", {
       link: resetLink,
       name: user.name || "",
     });

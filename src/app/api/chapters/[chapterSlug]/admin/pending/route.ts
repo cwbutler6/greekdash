@@ -4,6 +4,7 @@ import { MembershipRole } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
 import { isChapterAdmin } from "@/lib/chapter-access";
+import { giveNewMemberDues } from "@/lib/new-member-dues";
 
 /**
  * GET: List all pending membership requests for a chapter
@@ -171,6 +172,8 @@ export async function PATCH(
         },
       });
       
+      await giveNewMemberDues(chapter.id, updatedMembership.userId);
+
       return NextResponse.json({
         message: "Membership request approved",
         membership: updatedMembership,

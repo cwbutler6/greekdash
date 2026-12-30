@@ -5,10 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireChapterAdmin } from "@/lib/auth";
+import { expenseStatusLabels } from "@/lib/expense-status";
 import { financeService } from "@/lib/services/finance-service";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
-
-const statusLabels = { PENDING: "Pending", APPROVED: "Approved", DENIED: "Denied", PAID: "Paid" };
 
 export default async function ExpensePage({
   params,
@@ -23,7 +22,7 @@ export default async function ExpensePage({
   const listUrl = `/${chapterSlug}/admin/finance/expenses`;
   const rows: [string, React.ReactNode][] = [
     ["Amount", formatCurrency(expense.amount)],
-    ["Status", statusLabels[expense.status]],
+    ["Status", expenseStatusLabels[expense.status]],
     ["Submitted by", `${expense.submittedBy.name || expense.submittedBy.email} on ${formatDate(expense.submittedAt)}`],
     ["Budget", expense.budget?.name || "None"],
     ["Details", expense.description || "None"],

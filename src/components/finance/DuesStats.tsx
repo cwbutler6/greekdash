@@ -120,8 +120,8 @@ export function DuesStats({ chapterSlug, expanded = false }: DuesStatsProps) {
               <div className="mt-6 space-y-4">
                 <div className="flex justify-between items-center border-b pb-2">
                   <div className="font-medium">Recent Activity</div>
-                  <Button variant="outline" size="sm">
-                    Create Bulk Dues
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/${chapterSlug}/admin/finance/dues`}>Assign dues</Link>
                   </Button>
                 </div>
                 

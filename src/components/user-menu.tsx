@@ -17,11 +17,17 @@ const getInitials = (name?: string | null): string => {
 interface UserMenuProps {
   primaryColor?: string;
   secondaryColor?: string;
+  /** The chapter being looked at, for people in more than one */
+  chapterSlug?: string;
+  /** For a menu at the bottom of the screen */
+  openUp?: boolean;
 }
 
 export default function UserMenu({ 
   primaryColor = "#0b3038", // GreekDash petrol if no color provided
-  secondaryColor = "#ffffff" 
+  secondaryColor = "#ffffff",
+  chapterSlug,
+  openUp = false,
 }: UserMenuProps) {
   const { data: session } = useSession();
   const [isOpen, setIsOpen] = useState(false);
@@ -89,13 +95,13 @@ export default function UserMenu({
             </div>
           )}
         </div>
-        <span className="hidden text-sm font-medium md:block">
-          {getInitials(session.user.name) || session.user.email?.split("@")[0]}
+        <span className={`text-sm font-medium ${openUp ? "text-gray-900" : "hidden md:block"}`}>
+          {session.user.name || session.user.email?.split("@")[0]}
         </span>
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-gray-200 focus:outline-none z-50">
+        <div className={`absolute w-56 ${openUp ? "bottom-full left-0 mb-2" : "right-0 mt-2"} rounded-md bg-white shadow-lg ring-1 ring-gray-200 focus:outline-none z-50`}>
           <div className="px-4 py-3 text-black">
             <p className="text-sm">Signed in as</p>
             <p className="truncate text-sm font-medium">
@@ -135,7 +141,7 @@ export default function UserMenu({
               
               {session.user.memberships && session.user.memberships.length > 0 && (
                 <Link
-                  href={`/${session.user.memberships[0].chapterSlug}/profile`}
+                  href={`/${chapterSlug ?? session.user.memberships[0].chapterSlug}/profile`}
                   className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                   onClick={() => setIsOpen(false)}
                 >

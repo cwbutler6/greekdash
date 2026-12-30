@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api-client';
+import type { BroadcastFilter } from '@/lib/broadcast-audience';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,7 +21,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -27,13 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { AlertCircle, CheckCircle, Loader2, Mail, MessageSquare } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 
 // Schema for broadcast form
 const formSchema = z.object({
@@ -44,26 +39,30 @@ const formSchema = z.object({
     .min(1, 'Message content is required')
     .max(5000, 'Message cannot exceed 5000 characters'),
   recipientFilter: z.enum(['all', 'admins', 'members']),
-  sendEmail: z.boolean(),
-  sendSms: z.boolean(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-const recipientOptions = [
+const recipientOptions: { value: BroadcastFilter; label: string }[] = [
   { value: 'all', label: 'All Members' },
   { value: 'admins', label: 'Administrators Only' },
   { value: 'members', label: 'Regular Members Only' },
 ];
 
+const people = (count: number) => `${count} ${count === 1 ? 'person' : 'people'}`;
+
+const resultText = ({ sentCount, failedCount }: { sentCount: number; failedCount: number }) =>
+  `Sent to ${people(sentCount)}.` +
+  (failedCount > 0 ? ` It could not be sent to ${people(failedCount)}.` : '');
+
 interface BroadcastFormProps {
   chapterSlug: string;
-  memberCount: number; // Used in the component for displaying recipient count information
+  counts: Record<BroadcastFilter, number>;
 }
 
-export function BroadcastForm({ chapterSlug, memberCount }: BroadcastFormProps) {
+export function BroadcastForm({ chapterSlug, counts }: BroadcastFormProps) {
+  const router = useRouter();
   const [preview, setPreview] = useState(false);
-  // Toast is imported directly from sonner
 
   // Initialize form
   const form = useForm<FormValues>({
@@ -72,22 +71,23 @@ export function BroadcastForm({ chapterSlug, memberCount }: BroadcastFormProps) 
       subject: '',
       message: '',
       recipientFilter: 'all',
-      sendEmail: true,
-      sendSms: false,
     },
   });
 
   // Define mutation for sending broadcast
-  const { mutate, isPending, isSuccess, isError, error } = useMutation({
+  const { mutate, isPending, data: result, isError, error } = useMutation({
     mutationFn: async (data: FormValues) => {
-      return apiRequest(`/api/chapters/${chapterSlug}/broadcasts`, { body: data });
+      return apiRequest<{ sentCount: number; failedCount: number }>(`/api/chapters/${chapterSlug}/broadcasts`, { body: data });
     },
     onSuccess: (data) => {
-      toast.success('Broadcast sent successfully', {
-        description: `Your message has been sent to ${data.recipientCount} recipients.`
-      });
+      if (data.failedCount > 0) {
+        toast.warning(resultText(data));
+      } else {
+        toast.success(resultText(data));
+      }
       form.reset();
       setPreview(false);
+      router.refresh(); // Shows it under Recent Broadcasts
     },
     onError: (error: Error | unknown) => {
       const errorMessage = error instanceof Error 
@@ -111,31 +111,17 @@ export function BroadcastForm({ chapterSlug, memberCount }: BroadcastFormProps) 
     }
   }
 
-  // Get recipient count text based on filter
-  const getRecipientCountText = (filter: string) => {
-    switch (filter) {
-      case 'admins':
-        return `chapter administrators (approximately ${Math.ceil(memberCount * 0.2)} people)`;
-      case 'members':
-        return `regular members (approximately ${Math.ceil(memberCount * 0.8)} people)`;
-      default:
-        return `members (${memberCount} people)`;
-    }
-  };
+  const recipientsText = (filter: BroadcastFilter) =>
+    `${recipientOptions.find((option) => option.value === filter)?.label} (${people(counts[filter])})`;
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         {/* Show status messages */}
-        {isSuccess && (
-          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md p-4 mb-6 flex items-start">
+        {result && !preview && (
+          <div role="status" className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md p-4 mb-6 flex items-start">
             <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400 mr-3 flex-shrink-0 mt-0.5" />
-            <div>
-              <h3 className="text-sm font-medium text-green-800 dark:text-green-300">Broadcast sent successfully</h3>
-              <p className="mt-1 text-sm text-green-700 dark:text-green-400">
-                Your message has been delivered to the recipients.
-              </p>
-            </div>
+            <p className="text-sm text-green-700 dark:text-green-400">{resultText(result)}</p>
           </div>
         )}
 
@@ -167,10 +153,7 @@ export function BroadcastForm({ chapterSlug, memberCount }: BroadcastFormProps) 
               </div>
               <div className="mt-4 space-y-2">
                 <p className="text-xs text-gray-500">
-                  Recipients: {getRecipientCountText(form.getValues('recipientFilter'))}
-                </p>
-                <p className="text-xs text-gray-500">
-                  Delivery methods: {[form.getValues('sendEmail') ? 'Email' : '', form.getValues('sendSms') ? 'SMS' : ''].filter(Boolean).join(' and ')}
+                  Recipients: {recipientsText(form.getValues('recipientFilter'))}
                 </p>
               </div>
             </div>
@@ -232,7 +215,7 @@ export function BroadcastForm({ chapterSlug, memberCount }: BroadcastFormProps) 
                     />
                   </FormControl>
                   <FormDescription>
-                    Write the content of your message. Simple formatting is supported.
+                    Plain text. Line breaks are kept.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -257,7 +240,7 @@ export function BroadcastForm({ chapterSlug, memberCount }: BroadcastFormProps) 
                     <SelectContent>
                       {recipientOptions.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
-                          {option.label}
+                          {option.label} ({counts[option.value]})
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -269,97 +252,6 @@ export function BroadcastForm({ chapterSlug, memberCount }: BroadcastFormProps) 
                 </FormItem>
               )}
             />
-            
-            <div className="border-t pt-4 mt-6">
-              <h3 className="text-sm font-medium mb-3">Delivery Methods</h3>
-              <div className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="sendEmail"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between space-x-2 rounded-md border p-4">
-                      <div className="space-y-0.5">
-                        <div className="flex items-center">
-                          <Mail className="w-4 h-4 mr-2" />
-                          <FormLabel className="text-base">Email</FormLabel>
-                        </div>
-                        <FormDescription>
-                          Send via email to members with email addresses
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div>
-                                <Switch
-                                  checked={field.value}
-                                  onCheckedChange={(checked) => {
-                                    // Only allow unchecking if SMS is checked
-                                    if (!checked && !form.watch('sendSms')) {
-                                      return;
-                                    }
-                                    field.onChange(checked);
-                                  }}
-                                />
-                              </div>
-                            </TooltipTrigger>
-                            {!form.watch('sendSms') && (
-                              <TooltipContent side="right">
-                                <p>At least one delivery method must be selected</p>
-                              </TooltipContent>
-                            )}
-                          </Tooltip>
-                        </TooltipProvider>
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="sendSms"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between space-x-2 rounded-md border p-4">
-                      <div className="space-y-0.5">
-                        <div className="flex items-center">
-                          <MessageSquare className="w-4 h-4 mr-2" />
-                          <FormLabel className="text-base">SMS</FormLabel>
-                        </div>
-                        <FormDescription>
-                          Send via SMS to members with verified phone numbers who have opted in
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div>
-                                <Switch
-                                  checked={field.value}
-                                  onCheckedChange={(checked) => {
-                                    // Only allow unchecking if Email is checked
-                                    if (!checked && !form.watch('sendEmail')) {
-                                      return;
-                                    }
-                                    field.onChange(checked);
-                                  }}
-                                />
-                              </div>
-                            </TooltipTrigger>
-                            {!form.watch('sendEmail') && (
-                              <TooltipContent side="right">
-                                <p>At least one delivery method must be selected</p>
-                              </TooltipContent>
-                            )}
-                          </Tooltip>
-                        </TooltipProvider>
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
             
             <div className="flex justify-end pt-4">
               <Button type="submit">

@@ -16,18 +16,14 @@ export default async function BudgetsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <PageHeader
-          title="Budgets"
-          description="Create and manage your chapter's budget plans."
-        />
-        <Link href={`/${chapterSlug}/admin/finance/budgets/new`}>
-          <Button>
+      <PageHeader title="Budgets" description="Create and manage your chapter's budget plans.">
+        <Button asChild>
+          <Link href={`/${chapterSlug}/admin/finance/budgets/new`}>
             <PlusIcon className="mr-2 h-4 w-4" />
             New Budget
-          </Button>
-        </Link>
-      </div>
+          </Link>
+        </Button>
+      </PageHeader>
       
       <Suspense fallback={<CardSkeleton className="h-[600px]" />}>
         <BudgetsList chapterSlug={chapterSlug} />

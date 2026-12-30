@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import UserMenu from '@/components/user-menu';
 import { cn } from '@/lib/utils';
+import { isActiveLink } from '@/lib/active-link';
 
 interface NavigationLink {
   href: string;
@@ -72,23 +73,7 @@ export function MobileNavigation({
     setIsOpen(!isOpen);
   };
 
-  // Helper function to determine if a link is active
-  const isLinkActive = (linkHref: string) => {
-    // Exact match for dashboard
-    if (linkHref === `/${chapterSlug}/portal`) {
-      return pathname === linkHref;
-    }
-    
-    // For other links, check if pathname starts with the link href
-    // but make sure it's not just a partial match
-    if (pathname.startsWith(linkHref)) {
-      // Ensure the next character is either end of string or a slash
-      const nextChar = pathname[linkHref.length];
-      return nextChar === undefined || nextChar === '/';
-    }
-    
-    return false;
-  };
+  const isLinkActive = (href: string) => isActiveLink(pathname, href, `/${chapterSlug}/portal`);
 
   return (
     <>
@@ -120,8 +105,8 @@ export function MobileNavigation({
       {/* Mobile Menu Panel */}
       <div 
         className={cn(
-          "fixed top-0 right-0 z-50 h-full w-80 max-w-[85vw] transform transition-transform duration-300 ease-in-out md:hidden",
-          isOpen ? "translate-x-0" : "translate-x-full"
+          "fixed top-0 right-0 z-50 h-full w-80 max-w-[85vw] transform transition-all duration-300 ease-in-out md:hidden",
+          isOpen ? "translate-x-0" : "invisible translate-x-full"
         )}
         style={{ backgroundColor: secondaryColor }}
       >
@@ -135,6 +120,7 @@ export function MobileNavigation({
             variant="ghost" 
             size="icon" 
             onClick={toggleMenu}
+            aria-label="Close menu"
             className="text-white hover:bg-white/10 hover:text-white"
           >
             <X className="h-6 w-6" />
@@ -142,9 +128,9 @@ export function MobileNavigation({
         </div>
 
         {/* Menu Content */}
-        <div className="flex flex-col h-full">
+        <div className="flex h-[calc(100%-4rem)] flex-col">
           {/* Navigation Links */}
-          <nav className="flex-1 px-4 py-6">
+          <nav className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
             <ul className="space-y-2">
               {navigationLinks.map((link) => {
                 const isActive = isLinkActive(link.href);
@@ -192,6 +178,8 @@ export function MobileNavigation({
           {/* User Menu at Bottom */}
           <div className="border-t border-gray-200 p-4">
             <UserMenu 
+              chapterSlug={chapterSlug}
+              openUp
               primaryColor={primaryColor}
               secondaryColor={secondaryColor}
             />

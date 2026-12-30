@@ -153,7 +153,7 @@ describe('financeService', () => {
             chapterId: testChapterId,
           },
           include: {
-            expenses: true,
+            expenses: { orderBy: { submittedAt: 'desc' } },
           },
         });
         expect(result).toEqual(mockBudget);

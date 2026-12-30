@@ -10,8 +10,8 @@ interface SidebarLinkProps {
   children: ReactNode;
   badge?: ReactNode;
   exactMatch?: boolean;
-  /** A page under this one that has its own link in the menu */
-  except?: string;
+  /** Pages under this one that have their own links in the menu */
+  except?: string[];
 }
 
 export function SidebarLink({ 
@@ -26,7 +26,7 @@ export function SidebarLink({
   // Check if the current path matches this link
   const isActive = exactMatch 
     ? pathname === href
-    : pathname.startsWith(href) && !(except && pathname.startsWith(except));
+    : pathname.startsWith(href) && !except?.some((path) => pathname.startsWith(path));
   
   return (
     <Link 

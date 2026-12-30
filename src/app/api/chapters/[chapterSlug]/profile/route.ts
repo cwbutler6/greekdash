@@ -20,7 +20,10 @@ const profileSchema = z.object({
     .nullable(),
   lineName: z.string().optional().nullable(),
   lineGroup: z.string().optional().nullable(),
-  crossingDate: z.string().optional().nullable(),
+  crossingDate: z.string()
+    .refine(val => !val || !isNaN(Date.parse(val)), { message: 'Please enter a valid crossing date' })
+    .optional()
+    .nullable(),
   bio: z.string().max(300, 'Bio cannot exceed 300 characters').optional().nullable(),
 });
 
@@ -78,7 +81,7 @@ export async function PUT(
     
     if (!validatedData.success) {
       return NextResponse.json(
-        { message: "Invalid profile data", errors: validatedData.error.errors },
+        { message: validatedData.error.errors[0].message, errors: validatedData.error.errors },
         { status: 400 }
       );
     }
@@ -101,7 +104,7 @@ export async function PUT(
     const gradYearNum = gradYear ? parseInt(gradYear) : null;
     
     // Convert empty date strings to null for Prisma
-    const formattedCrossingDate = crossingDate === "" ? null : crossingDate;
+    const formattedCrossingDate = crossingDate ? new Date(crossingDate) : null;
     
     // Check if a profile already exists for this membership
     const existingProfile = await prisma.profile.findUnique({
@@ -166,7 +169,7 @@ export async function PUT(
           gradYear,
           lineName,
           lineGroup,
-          crossingDate: formattedCrossingDate,
+          crossingDate,
           bio,
           updatedFields: Object.keys(profileData).filter(key => !!profileData[key as keyof typeof profileData]),
           timestamp: new Date().toISOString(),

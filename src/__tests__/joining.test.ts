@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { hash } from "bcrypt";
 
-const { getToken, getServerSession, db } = vi.hoisted(() => ({
+const { getToken, getServerSession, db, assignDues } = vi.hoisted(() => ({
+  assignDues: vi.fn(),
   getToken: vi.fn(),
   getServerSession: vi.fn(),
   db: {
     invite: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
-    user: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
-    membership: { create: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn() },
+    user: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+    membership: { create: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+    chapter: { findUnique: vi.fn() },
+    duesPlan: { findMany: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -17,9 +20,13 @@ vi.mock("next-auth/middleware", () => ({ withAuth: (fn: unknown) => fn }));
 vi.mock("next-auth", () => ({ getServerSession, default: vi.fn() }));
 vi.mock("@/lib/auth-options", () => ({ authOptions: {} }));
 vi.mock("@/lib/db", () => ({ prisma: db }));
+vi.mock("@/lib/services/finance-service", () => ({ financeService: { assignDues } }));
+vi.mock("@/lib/notify-admins", () => ({ notifyChapterAdmins: vi.fn() }));
 
 import middleware from "@/middleware";
 import { POST as acceptInvite } from "@/app/api/invites/accept/route";
+import { POST as joinWithCode } from "@/app/api/chapters/[chapterSlug]/join/route";
+import { giveNewMemberDues } from "@/lib/new-member-dues";
 import { getInviteLink } from "@/lib/invites";
 
 const visit = async (path: string, role?: string, headers = {}) => {
@@ -73,6 +80,7 @@ describe("invites", () => {
     db.invite.findUnique.mockResolvedValue(invite);
     db.invite.findFirst.mockResolvedValue(invite);
     db.user.findUnique.mockResolvedValue({ id: "u", email: "mia@example.com", password: await hash("RealPass1", 4), memberships: [] });
+    db.duesPlan.findMany.mockResolvedValue([]);
     db.$transaction.mockResolvedValue({ user: { id: "u" }, membership: { id: "m" } });
     getServerSession.mockResolvedValue(null);
   });
@@ -92,5 +100,59 @@ describe("invites", () => {
     expect(await accept({ ...body, password: "RealPass1" })).toBeLessThan(300);
     getServerSession.mockResolvedValue({ user: { id: "u" } });
     expect(await accept({ inviteToken: "t", email: body.email })).toBeLessThan(300);
+  });
+});
+
+describe("join codes", () => {
+  const join = async (body: object) =>
+    (await joinWithCode(
+      new Request("http://localhost/api/chapters/abc/join", {
+        method: "POST",
+        body: JSON.stringify({ fullName: "Mia Member", email: "mia@example.com", password: "Passw0rd1", joinCode: "code1", ...body }),
+      }),
+      { params: Promise.resolve({ chapterSlug: "abc" }) },
+    )).status;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    db.chapter.findUnique.mockResolvedValue({ id: "c", slug: "abc", name: "Abc", joinCode: "CODE1" });
+    db.user.findUnique.mockResolvedValue({ id: "u", email: "mia@example.com", password: await hash("RealPass1", 4), memberships: [] });
+    db.$transaction.mockResolvedValue("u");
+  });
+
+  it("does not add an existing account without its password", async () => {
+    expect(await join({})).toBe(401);
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("does not add an account that only signs in with Google", async () => {
+    db.user.findUnique.mockResolvedValue({ id: "u", password: null, memberships: [] });
+    expect(await join({})).toBe(401);
+  });
+
+  it("adds an existing account with its password", async () => {
+    expect(await join({ password: "RealPass1" })).toBe(200);
+  });
+
+  it("refuses a wrong code", async () => {
+    expect(await join({ password: "RealPass1", joinCode: "nope" })).toBe(400);
+  });
+});
+
+describe("dues for new members", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("only looks for active plans marked for new members that the person does not have", async () => {
+    db.duesPlan.findMany.mockResolvedValue([{ id: "p", amount: 50 }]);
+    await giveNewMemberDues("c", "u");
+    expect(db.duesPlan.findMany.mock.calls[0][0].where).toEqual({
+      chapterId: "c", isActive: true, applyToNewMembers: true, duesPayments: { none: { userId: "u" } },
+    });
+    expect(assignDues).toHaveBeenCalledWith(expect.objectContaining({ duesPlanId: "p", userIds: ["u"], amount: 50 }));
+  });
+
+  it("does not undo joining when dues fail", async () => {
+    db.duesPlan.findMany.mockRejectedValue(new Error("down"));
+    await expect(giveNewMemberDues("c", "u")).resolves.toBeUndefined();
   });
 });

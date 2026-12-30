@@ -7,7 +7,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, Pencil, Trash2, Eye, Filter } from 'lucide-react';
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, formatDay } from "@/lib/utils/format";
+import { budgetStatusLabels } from "@/lib/budget-status";
 import { Badge } from '@/components/ui/badge';
 import {
   Table,
@@ -136,7 +137,7 @@ export function BudgetsList({ chapterSlug }: BudgetsListProps) {
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
                   <Filter className="h-4 w-4 mr-2" />
-                  {statusFilter === 'ALL' ? 'All Statuses' : statusFilter}
+                  {statusFilter === 'ALL' ? 'All Statuses' : budgetStatusLabels[statusFilter]}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -175,7 +176,7 @@ export function BudgetsList({ chapterSlug }: BudgetsListProps) {
               <p className="text-muted-foreground mb-4">
                 {statusFilter === 'ALL' 
                   ? 'Start by creating your first budget plan.' 
-                  : `No budgets with ${statusFilter} status found.`}
+                  : `No budgets are marked ${budgetStatusLabels[statusFilter].toLowerCase()}.`}
               </p>
               <Link href={`/${chapterSlug}/admin/finance/budgets/new`}>
                 <Button>Create Budget</Button>
@@ -198,12 +199,12 @@ export function BudgetsList({ chapterSlug }: BudgetsListProps) {
                     <TableRow key={budget.id}>
                       <TableCell className="font-medium">{budget.name}</TableCell>
                       <TableCell data-label="Period">
-                        {new Date(budget.startDate).toLocaleDateString()} - {new Date(budget.endDate).toLocaleDateString()}
+                        {formatDay(budget.startDate)} to {formatDay(budget.endDate)}
                       </TableCell>
                       <TableCell data-label="Amount">{formatCurrency(budget.amount)}</TableCell>
                       <TableCell data-label="Status">
                         <Badge variant="outline" className={statusColors[budget.status]}>
-                          {budget.status}
+                          {budgetStatusLabels[budget.status]}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -246,7 +247,7 @@ export function BudgetsList({ chapterSlug }: BudgetsListProps) {
           <DialogHeader>
             <DialogTitle>Delete Budget</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this budget? This action cannot be undone.
+              Its expenses stay, without a budget. You can&apos;t undo this.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

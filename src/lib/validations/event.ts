@@ -1,49 +1,27 @@
 import { z } from "zod";
 
-export const eventFormSchema = z.object({
-  title: z
-    .string()
-    .min(3, { message: "Title must be at least 3 characters" })
-    .max(100, { message: "Title cannot exceed 100 characters" }),
-  description: z
-    .string()
-    .min(10, { message: "Description must be at least 10 characters" })
-    .max(5000, { message: "Description cannot exceed 5000 characters" }),
-  location: z
-    .string()
-    .min(3, { message: "Location must be at least 3 characters" })
-    .max(200, { message: "Location cannot exceed 200 characters" }),
-  startDate: z.coerce
-    .date({ required_error: "Start date is required" })
-    .refine((date) => date > new Date(), {
-      message: "Start date must be in the future",
-    }),
-  endDate: z.coerce
-    .date({ required_error: "End date is required" })
-    .refine((date) => date > new Date(), {
-      message: "End date must be in the future",
-    }),
-  capacity: z.coerce
-    .number()
-    .int()
-    .positive()
-    .optional()
-    .nullable()
-    .transform((val) => (val === 0 ? null : val)),
+const eventFields = z.object({
+  title: z.string().trim().min(1, "Title is required").max(100, "Title cannot exceed 100 characters"),
+  description: z.string().max(5000, "Description cannot exceed 5000 characters").default(""),
+  location: z.string().trim().min(1, "Location is required").max(200, "Location cannot exceed 200 characters"),
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date(),
+  // An empty box means no limit
+  capacity: z.preprocess((value) => (value === "" ? null : value), z.coerce.number().int().positive().nullable()),
   isPublic: z.boolean().default(true),
 });
 
-// Add refinement to ensure endDate is after startDate
-export const eventFormSchemaWithRefinement = eventFormSchema.refine(
-  (data) => data.endDate > data.startDate,
-  {
-    message: "End date must be after start date",
-    path: ["endDate"],
-  }
-);
+export const createEventSchema = eventFields
+  .extend({ capacity: eventFields.shape.capacity.optional() })
+  .refine((event) => event.endDate > event.startDate, "The event has to end after it starts");
 
-// Type inferred from the schema
-export type EventFormValues = z.infer<typeof eventFormSchema>;
+export const updateEventSchema = eventFields
+  .extend({
+    description: z.string().max(5000, "Description cannot exceed 5000 characters"),
+    isPublic: z.boolean(),
+    status: z.enum(["UPCOMING", "CANCELED"]),
+  })
+  .partial();
 
 export const rsvpSchema = z.object({
   status: z.enum(["GOING", "NOT_GOING", "MAYBE"], {

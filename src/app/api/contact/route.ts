@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
+import { notifyChapterAdmins } from '@/lib/notify-admins';
 
 // Rate limiting store (in production, use Redis or similar)
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
@@ -175,8 +176,11 @@ export async function POST(request: NextRequest) {
       },
     });
     
-    // TODO: Send notification email to chapter admins
-    // This would integrate with the existing email system
+    await notifyChapterAdmins(chapter, {
+      subject: `New message for ${chapter.name} from ${sanitizedData.name}`,
+      message: `${sanitizedData.name} (${sanitizedData.email}) wrote through your chapter page:\n\n${sanitizedData.message}\n\nReply to this email to answer them.`,
+      replyTo: sanitizedData.email,
+    });
     
     return NextResponse.json(
       { success: true, id: contactMessage.id },

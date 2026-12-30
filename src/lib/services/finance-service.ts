@@ -118,9 +118,9 @@ export const financeService = {
   /**
    * Budget Management
    */
-  getBudgets: async (chapterId: string) => {
+  getBudgets: async (chapterId: string, status?: BudgetStatus) => {
     return db.budget.findMany({
-      where: { chapterId },
+      where: { chapterId, status },
       orderBy: { startDate: "desc" },
     });
   },
@@ -132,7 +132,7 @@ export const financeService = {
         chapterId // Ensure tenant isolation
       },
       include: {
-        expenses: true,
+        expenses: { orderBy: { submittedAt: "desc" } },
       },
     });
   },

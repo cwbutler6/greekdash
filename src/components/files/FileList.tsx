@@ -1,13 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { Download, Trash2, Loader2, FileIcon, AlertCircle, FolderIcon, ChevronRight, Home, ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { toast } from '@/components/ui/use-toast';
+import { toast } from 'sonner';
+import { apiRequest } from '@/lib/api-client';
+import { useCurrentFolder } from './use-current-folder';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatBytes } from '@/lib/utils/formatters';
@@ -37,15 +40,15 @@ interface Folder {
 interface FileListProps {
   chapterSlug: string;
   userId: string;
-  initialFolderPath?: string;
 }
 
-export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileListProps) {
+export function FileList({ chapterSlug, userId }: FileListProps) {
   const logger = createComponentLogger('FileList');
+  const router = useRouter();
   const [currentPage, setCurrentPage] = useState(1);
   const [fileToDelete, setFileToDelete] = useState<File | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [currentFolder, setCurrentFolder] = useState(initialFolderPath);
+  const [currentFolder, setCurrentFolder] = useCurrentFolder();
   const [newFolderName, setNewFolderName] = useState('');
   const [showNewFolderDialog, setShowNewFolderDialog] = useState(false);
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
@@ -94,42 +97,16 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
     setIsCreatingFolder(true);
     
     try {
-      // Sanitize folder name to avoid path traversal issues
+      // A slash would make a folder inside a folder
       const sanitizedName = newFolderName.trim().replace(/[\\/:*?"<>|]/g, '-');
-      
-      // Calculate the new folder's path
-      const newFolderPath = currentFolder === '/' 
-        ? `/${sanitizedName}` 
-        : `${currentFolder}/${sanitizedName}`;
-      
-      // Create an empty file with a special marker in the folder to represent it
-      // This is a workaround since we're not using a separate Folder model
-      const formData = new FormData();
-      const emptyBlob = new Blob([""], { type: "text/plain" });
-      const placeholderFile = new File([emptyBlob], ".folder_placeholder", {
-        type: "text/plain",
+      await apiRequest(`/api/chapters/${chapterSlug}/files`, {
+        body: { folderPath: `${currentFolder}/${sanitizedName}` },
       });
-      formData.append('file', placeholderFile);
-      formData.append('folderPath', newFolderPath);
-      
-      const response = await fetch(`/api/chapters/${chapterSlug}/files`, {
-        method: 'POST',
-        body: formData
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to create folder');
-      }
-      
-      // Reset states
+
       setNewFolderName('');
       setShowNewFolderDialog(false);
-      refetch(); // Refresh the file list
-      
-      toast.success(`Folder "${sanitizedName}" has been created`, {
-        description: 'Folder created successfully',
-      });
+      refetch();
+      toast.success(`Folder "${sanitizedName}" created`);
     } catch (error: unknown) {
       logger.error('Failed to create folder', error instanceof Error ? error : new Error('Unknown error'), {
         chapterSlug,
@@ -158,8 +135,8 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
       
       const { url } = await response.json();
       
-      // Open the download URL in a new tab
-      window.open(url, '_blank');
+      // The link downloads the file, so this page stays open. A new tab would be blocked as a popup.
+      window.location.assign(url);
     } catch (err: unknown) {
       logger.error('Failed to download file', err instanceof Error ? err : new Error('Unknown error'), {
         chapterSlug,
@@ -198,8 +175,8 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
         description: 'File deleted',
       });
       
-      // Invalidate and refetch
-      window.location.reload();
+      refetch();
+      router.refresh(); // Updates the storage used
     } catch (err) {
       logger.error('Failed to delete file', err instanceof Error ? err : new Error('Unknown error'), {
         chapterSlug,
@@ -251,23 +228,10 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
 
   const { files, folders, pagination } = data;
 
-  if (files.length === 0 && folders.length === 0) {
-    return (
-      <Card className="bg-muted/50">
-        <CardHeader>
-          <CardTitle>No Files or Folders Yet</CardTitle>
-          <CardDescription>
-            Upload your first file or create a new folder using the buttons above.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  }
-
   return (
     <div className="space-y-4">
       {/* Breadcrumb Navigation */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <Breadcrumb className="overflow-hidden">
           <BreadcrumbList>
             <BreadcrumbItem>
@@ -323,14 +287,9 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
       )}
 
       {data?.files?.length === 0 && data?.folders?.length === 0 && !isLoading && (
-        <Card className="border-amber-200 bg-amber-50">
-          <CardContent className="pt-6">
-            <div className="flex items-center space-x-2 text-amber-700">
-              <AlertCircle size={18} />
-              <p>This folder is empty.</p>
-            </div>
-          </CardContent>
-        </Card>
+        <p className="py-6 text-center text-muted-foreground">
+          {currentFolder === '/' ? 'No files yet. Upload the first one above.' : 'This folder is empty.'}
+        </p>
       )}
 
       {isLoading ? (
@@ -427,8 +386,8 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
           {pagination && (
             <div className="flex justify-between items-center mt-4">
               <div className="text-sm text-gray-500">
-                Showing {files.length} files 
-                {folders?.length > 0 && `and ${folders.length} folders`}
+                {pagination.totalItems} {pagination.totalItems === 1 ? 'file' : 'files'}
+                {folders.length > 0 && ` and ${folders.length} ${folders.length === 1 ? 'folder' : 'folders'}`}
               </div>
               <div className="flex space-x-2">
                 <Button
@@ -485,7 +444,7 @@ export function FileList({ chapterSlug, userId, initialFolderPath = '/' }: FileL
           <DialogHeader>
             <DialogTitle>Create New Folder</DialogTitle>
             <DialogDescription>
-              Enter a name for the new folder in {currentFolder === '/' ? 'root' : currentFolder}
+              Enter a name for the new folder {currentFolder === '/' ? '' : `in ${currentFolder.slice(1)}`}
             </DialogDescription>
           </DialogHeader>
 

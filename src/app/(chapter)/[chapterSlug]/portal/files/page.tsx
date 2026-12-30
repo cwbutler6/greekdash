@@ -24,7 +24,7 @@ export default async function FilesPage({
   const session = await getSession();
   
   if (!session?.user) {
-    redirect(`/${chapterSlug}/login?callbackUrl=/${chapterSlug}/portal/files`);
+    redirect(`/login?callbackUrl=/${chapterSlug}/portal/files`);
   }
   
   // Get chapter details

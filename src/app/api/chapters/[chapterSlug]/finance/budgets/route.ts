@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { financeService } from "@/lib/services/finance-service";
 import { requireFinanceAccess, FinanceAccessError, FinanceAccessRole } from "@/lib/finance/auth-check";
+import { BudgetStatus } from "@/generated/prisma";
+import { budgetInputSchema } from "@/lib/validations/finance";
 
 // GET /api/chapters/[chapterSlug]/finance/budgets - Get all budgets for a chapter
 export async function GET(
@@ -18,7 +20,8 @@ export async function GET(
     const { chapter } = await requireFinanceAccess(chapterSlug, FinanceAccessRole.ADMIN);
 
     // Get budgets
-    const budgets = await financeService.getBudgets(chapter.id);
+    const status = z.nativeEnum(BudgetStatus).safeParse(new URL(request.url).searchParams.get("status"));
+    const budgets = await financeService.getBudgets(chapter.id, status.data);
 
     return NextResponse.json(budgets);
   } catch (error) {
@@ -49,16 +52,7 @@ export async function POST(
     // Parse and validate request body
     const body = await request.json();
     
-    // Add additional required fields and validate types
-    const budgetData = {
-      name: String(body.name),
-      description: body.description ? String(body.description) : null,
-      startDate: new Date(body.startDate),
-      endDate: new Date(body.endDate),
-      amount: Number(body.amount),
-      status: body.status || 'PLANNING',
-      chapterId: chapter.id,
-    };
+    const budgetData = { ...budgetInputSchema.parse(body), chapterId: chapter.id };
     
     // Create budget
     const budget = await financeService.createBudget(budgetData);
