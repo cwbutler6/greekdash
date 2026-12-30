@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAdmin } from "@/lib/auth";
 import { APPROVED_ROLES } from "@/lib/chapter-access";
+import { withProfileImageSrc } from "@/lib/profile-images";
 import { withApiLogging } from "@/lib/api-logger";
 
 // API route to get all members of a chapter
@@ -40,5 +41,5 @@ export const GET = withApiLogging(async (
     ],
   });
 
-  return NextResponse.json({ members });
+  return NextResponse.json({ members: members.map(withProfileImageSrc) });
 }, 'chapters/[chapterSlug]/members');

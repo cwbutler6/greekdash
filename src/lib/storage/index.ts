@@ -61,12 +61,22 @@ export async function getObject(key: string): Promise<Response | null> {
   return response;
 }
 
+/** For when the answer leaves the size out, which can happen to files sent compressed. */
+async function sizeOf(key: string): Promise<number> {
+  const response = await send(key, { method: "GET", headers: { Range: "bytes=0-0" } });
+  await response.body?.cancel();
+  const size = response.headers.get("content-range")?.match(/\/(\d+)$/)?.[1];
+  if (!size) throw new Error(`Storage did not say how big a file is (${response.status})`);
+  return Number(size);
+}
+
 export async function headObject(key: string): Promise<{ size: number; contentType: string } | null> {
   const response = await send(key, { method: "HEAD" });
   if (response.status === 404) return null;
   if (!response.ok) throw await failed("look up a file", response);
+  const length = response.headers.get("content-length");
   return {
-    size: Number(response.headers.get("content-length")),
+    size: length === null ? await sizeOf(key) : Number(length),
     contentType: response.headers.get("content-type") ?? "",
   };
 }
@@ -98,9 +108,14 @@ export async function deleteObject(key: string) {
   if (!response.ok && response.status !== 404) throw await failed("delete a file", response);
 }
 
-async function signedUrl(key: string, seconds: number, method: "GET" | "PUT", headers?: Record<string, string>) {
+async function signedUrl(
+  key: string,
+  seconds: number,
+  method: "GET" | "PUT",
+  { headers, query = "" }: { headers?: Record<string, string>; query?: string } = {}
+) {
   const { client, base } = settings();
-  const signed = await client.sign(`${base}${encodeKey(key)}?X-Amz-Expires=${seconds}`, {
+  const signed = await client.sign(`${base}${encodeKey(key)}?X-Amz-Expires=${seconds}${query}`, {
     method,
     headers,
     aws: { signQuery: true, allHeaders: true },
@@ -108,8 +123,12 @@ async function signedUrl(key: string, seconds: number, method: "GET" | "PUT", he
   return signed.url;
 }
 
-export const signedDownloadUrl = (key: string, seconds: number) => signedUrl(key, seconds, "GET");
+/** Saves under the name given here, so a renamed file downloads under its new name. */
+export const signedDownloadUrl = (key: string, seconds: number, fileName: string) =>
+  signedUrl(key, seconds, "GET", {
+    query: `&response-content-disposition=${encodeURIComponent(attachment(fileName))}`,
+  });
 
 /** The browser must send this same content type with the file. */
 export const signedUploadUrl = (key: string, contentType: string, seconds: number) =>
-  signedUrl(key, seconds, "PUT", { "Content-Type": contentType });
+  signedUrl(key, seconds, "PUT", { headers: { "Content-Type": contentType } });

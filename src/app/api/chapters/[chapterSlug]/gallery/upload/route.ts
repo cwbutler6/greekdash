@@ -3,10 +3,9 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { MembershipRole } from '@/generated/prisma';
-import { uploadFile } from '@/lib/supabase/server/uploadFile';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
-import { isStorageFull, STORAGE_FULL_ERROR } from '@/lib/supabase/server/chapter-image-files';
-import { chapterImageUrl, IMAGE_TYPES, IMAGE_TYPES_ERROR, MAX_PHOTO_SIZE } from "@/lib/chapter-images";
+import { saveChapterFile, UploadError } from '@/lib/storage/uploads';
+import { chapterImageUrl } from "@/lib/chapter-images";
 
 /**
  * POST handler for uploading gallery images
@@ -48,56 +47,25 @@ export async function POST(
       );
     }
     
-    const formData = await request.formData();
-    const file = formData.get('file') as File;
-    const caption = formData.get('caption') as string;
-    
-    if (!file) {
-      return NextResponse.json(
-        { error: 'No file provided' },
-        { status: 400 }
-      );
-    }
-    
-    // Validate file type (images only)
-    if (!IMAGE_TYPES.includes(file.type)) {
-      return NextResponse.json({ error: IMAGE_TYPES_ERROR }, { status: 400 });
-    }
-    if (file.size > MAX_PHOTO_SIZE) {
-      return NextResponse.json({ error: 'Pictures can be up to 10MB' }, { status: 400 });
-    }
-    
-    // Upload file using existing upload utility
-    const uploadResult = await uploadFile({
-      fileBuffer: Buffer.from(await file.arrayBuffer()),
-      fileName: file.name,
-      mimeType: file.type,
-      fileSize: file.size,
-      chapterId: chapter.id,
-      uploaderId: session.user.id,
-      folderPath: '/gallery',
-    });
-    
-    if (!uploadResult.id) {
-      return NextResponse.json(
-        { error: uploadResult || 'Upload failed' },
-        { status: 500 }
-      );
-    }
+    const body = await request.json().catch(() => null);
+    const saved = await saveChapterFile(
+      { chapterId: chapter.id, userId: session.user.id, kind: 'gallery' },
+      { uploadId: body?.uploadId, fileName: body?.fileName, folder: '/gallery' }
+    );
     
     // Create gallery image record
     const galleryImage = await prisma.galleryImage.create({
       data: {
-        url: chapterImageUrl(uploadResult.path),
-        caption: caption || null,
+        url: chapterImageUrl(saved.path),
+        caption: body?.caption || null,
         chapterId: chapter.id,
       },
     });
     
     return NextResponse.json(galleryImage, { status: 201 });
   } catch (error) {
-    if (isStorageFull(error)) {
-      return NextResponse.json({ error: STORAGE_FULL_ERROR }, { status: 402 });
+    if (error instanceof UploadError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
     console.error('Error uploading gallery image:', error);
     return NextResponse.json(

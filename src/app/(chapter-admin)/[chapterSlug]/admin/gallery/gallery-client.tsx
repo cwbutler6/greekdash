@@ -1,6 +1,8 @@
 'use client';
 
 import { chapterImageSrc, IMAGE_TYPES, IMAGE_TYPES_ERROR, MAX_PHOTO_SIZE } from '@/lib/chapter-images';
+import { apiRequest } from '@/lib/api-client';
+import { sendFile } from '@/lib/storage/send-file';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -81,27 +83,16 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
 
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('file', uploadFile);
-      formData.append('caption', uploadCaption);
-
-      const response = await fetch(`/api/chapters/${chapterSlug}/gallery/upload`, {
-        method: 'POST',
-        body: formData,
+      const uploadId = await sendFile(chapterSlug, uploadFile, 'gallery');
+      const newImage = await apiRequest<GalleryImage>(`/api/chapters/${chapterSlug}/gallery/upload`, {
+        body: { uploadId, fileName: uploadFile.name, caption: uploadCaption },
       });
-
-      if (response.ok) {
-        const newImage = await response.json();
-        setImages(prev => [newImage, ...prev]);
-        closeUploadDialog();
-        toast.success('Image uploaded successfully');
-      } else {
-        const error = await response.json();
-        toast.error(error.error || 'Failed to upload image');
-      }
+      setImages(prev => [newImage, ...prev]);
+      closeUploadDialog();
+      toast.success('Image uploaded successfully');
     } catch (error) {
       console.error('Error uploading image:', error);
-      toast.error('Failed to upload image');
+      toast.error(error instanceof Error ? error.message : 'Failed to upload image');
     } finally {
       setUploading(false);
     }

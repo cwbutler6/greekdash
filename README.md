@@ -47,6 +47,7 @@ GreekDash is a multi-tenant SaaS platform designed for fraternity and sorority c
 ## ⚙️ Environment Variables
 
 - `DATABASE_URL` – Supabase/Postgres connection string
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` – Cloudflare R2 file storage
 - `NEXTAUTH_URL` – Site URL for NextAuth
 - `NEXTAUTH_SECRET` – Secret key for signing sessions
 - `STRIPE_SECRET_KEY` – Stripe API key
