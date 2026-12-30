@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
+import { addDays } from 'date-fns';
 import {
   Card,
   CardContent,
@@ -84,10 +85,9 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
     }
   };
 
-  // Calculate if a due date is overdue
-  const isOverdue = (dueDate: Date) => {
-    return new Date(dueDate) < new Date();
-  };
+  // Due dates are saved as the start of the day, and there is until the end of it to pay
+  const isOverdue = (due: DuesPayment) =>
+    due.status === 'OVERDUE' || addDays(new Date(due.dueDate), 1) <= new Date();
 
   if (dues.length === 0) {
     return (
@@ -101,8 +101,8 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
     );
   }
 
-  const overdue = dues.filter(due => isOverdue(due.dueDate));
-  const upcoming = dues.filter(due => !isOverdue(due.dueDate));
+  const overdue = dues.filter(due => isOverdue(due));
+  const upcoming = dues.filter(due => !isOverdue(due));
 
   return (
     <div className="space-y-6">

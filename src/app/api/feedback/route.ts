@@ -6,9 +6,9 @@ import { prisma } from "@/lib/db"
 
 // Define validation schema
 const feedbackSchema = z.object({
-  name: z.string().min(2),
+  name: z.string().trim().min(2),
   email: z.string().email(),
-  message: z.string().min(10),
+  message: z.string().trim().min(10).max(5000),
   type: z.enum(["feedback", "bug", "feature", "support"]),
   userId: z.string().nullable().optional(),
   chapterSlug: z.string().nullable().optional(),

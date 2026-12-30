@@ -1,31 +1,8 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth-options";
-
-// Schema for profile updates
-const profileSchema = z.object({
-  name: z.string().min(3, 'Full name must be at least 3 characters'),
-  email: z.string().email('Please enter a valid email address').optional(),
-  phone: z.string().optional().nullable(),
-  major: z.string().optional().nullable(),
-  discipline: z.string().optional().nullable(),
-  schoolName: z.string().optional().nullable(),
-  gradYear: z.string()
-    .refine(val => !val || /^\d{4}$/.test(val), {
-      message: 'Graduation year must be a 4-digit year'
-    })
-    .optional()
-    .nullable(),
-  lineName: z.string().optional().nullable(),
-  lineGroup: z.string().optional().nullable(),
-  crossingDate: z.string()
-    .refine(val => !val || !isNaN(Date.parse(val)), { message: 'Please enter a valid crossing date' })
-    .optional()
-    .nullable(),
-  bio: z.string().max(300, 'Bio cannot exceed 300 characters').optional().nullable(),
-});
+import { profileSchema } from "@/lib/validations/profile";
 
 // PUT: Update user profile for specific chapter context
 export async function PUT(

@@ -152,7 +152,15 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
       <div
         className={`border-2 border-dashed rounded-md p-4 text-center transition-colors cursor-pointer
           ${dragActive ? 'border-primary bg-primary/5' : 'border-gray-300 hover:border-primary/50 dark:border-gray-700'}
-          ${className}`}
+          ${className ?? ''}`}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleSelectFile();
+          }
+        }}
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
         onDragOver={handleDrag}
@@ -179,7 +187,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Upload File{folder !== '/' && ` to ${folder.slice(1)}`}</DialogTitle>
+            <DialogTitle className="px-6 break-words sm:pl-0">Upload File{folder !== '/' && ` to ${folder.slice(1)}`}</DialogTitle>
           </DialogHeader>
           
           {error && (

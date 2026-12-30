@@ -10,9 +10,15 @@ export default function FeedbackBubble() {
   const [isOpen, setIsOpen] = useState(false)
   
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div
+      className="fixed bottom-6 right-6 z-50 flex flex-col items-end"
+      onKeyDown={(event) => {
+        // An open list inside the form closes first
+        if (event.key === "Escape" && !event.defaultPrevented) setIsOpen(false)
+      }}
+    >
       {isOpen ? (
-        <div className="mb-4 w-80 rounded-lg border bg-card text-card-foreground shadow-lg animate-in fade-in-50 zoom-in-95 slide-in-from-bottom-5">
+        <div className="mb-4 flex max-h-[calc(100dvh-7rem)] w-80 max-w-[calc(100vw-3rem)] flex-col rounded-lg border bg-card text-card-foreground shadow-lg animate-in fade-in-50 zoom-in-95 slide-in-from-bottom-5">
           <div className="flex items-center justify-between border-b p-4">
             <h3 className="text-lg font-semibold">Send Feedback</h3>
             <Button 
@@ -25,7 +31,7 @@ export default function FeedbackBubble() {
               <span className="sr-only">Close</span>
             </Button>
           </div>
-          <div className="p-4">
+          <div className="overflow-y-auto p-4">
             <FeedbackForm onClose={() => setIsOpen(false)} />
           </div>
         </div>
@@ -37,7 +43,8 @@ export default function FeedbackBubble() {
           "h-12 w-12 rounded-full shadow-lg flex items-center justify-center",
           isOpen ? "bg-muted" : "bg-primary"
         )}
-        aria-label="Send feedback"
+        aria-label={isOpen ? "Close feedback" : "Send feedback"}
+        aria-expanded={isOpen}
       >
         <MessageSquareIcon className={cn("h-5 w-5", isOpen ? "text-primary" : "text-primary-foreground")} />
       </Button>
