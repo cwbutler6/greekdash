@@ -1,3 +1,4 @@
+import { chapterImageSrc } from '@/lib/chapter-images';
 import { requireChapterAccess } from '@/lib/auth';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/db';
@@ -88,7 +89,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
             {chapter.logoUrl && (
               <div className="relative h-16 w-16 flex-shrink-0">
                 <Image
-                  src={chapter.logoUrl}
+                  src={chapterImageSrc(chapter.logoUrl)}
                   alt={`${chapter.name} logo`}
                   fill
                   className="object-contain rounded-lg"

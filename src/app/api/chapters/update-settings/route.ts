@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
+import { cleanPublicHtml } from "@/lib/public-html";
 import { MembershipRole } from "@/generated/prisma";
 
 export async function POST(request: NextRequest) {
@@ -9,7 +10,7 @@ export async function POST(request: NextRequest) {
     const name = formData.get('name') as string;
     const primaryColor = formData.get('primaryColor') as string;
     const secondaryColor = formData.get('secondaryColor') as string;
-    const publicInfo = formData.get('publicInfo') as string;
+    const publicInfo = formData.get('publicInfo') as string | null;
     const chapterSlug = formData.get('chapterSlug') as string;
 
     if (!name || !chapterSlug) {
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
         // Include fields if they are provided
         ...(primaryColor && { primaryColor }),
         ...(secondaryColor && { secondaryColor }),
-        ...(publicInfo !== undefined && { publicInfo })
+        ...(publicInfo !== null && { publicInfo: cleanPublicHtml(publicInfo) })
       }
     });
 

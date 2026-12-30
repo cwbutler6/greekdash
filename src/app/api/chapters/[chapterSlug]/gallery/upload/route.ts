@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { MembershipRole } from '@/generated/prisma';
 import { uploadFile } from '@/lib/supabase/server/uploadFile';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
+import { chapterImageUrl } from "@/lib/chapter-images";
 
 /**
  * POST handler for uploading gallery images
@@ -86,7 +87,7 @@ export async function POST(
     // Create gallery image record
     const galleryImage = await prisma.galleryImage.create({
       data: {
-        url: uploadResult.displayPath,
+        url: chapterImageUrl(uploadResult.path),
         caption: caption || null,
         chapterId: chapter.id,
       },

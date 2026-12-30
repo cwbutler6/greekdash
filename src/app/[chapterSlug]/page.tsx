@@ -1,3 +1,5 @@
+import { chapterImageSrc } from '@/lib/chapter-images';
+import { cleanPublicHtml } from '@/lib/public-html';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import Image from 'next/image';
@@ -111,6 +113,8 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
       schoolName: true,
       createdAt: true,
       galleryImages: {
+        // Photos uploaded before 2027 were saved without their address, so they can't be shown
+        where: { url: { not: '/gallery/' } },
         orderBy: { createdAt: 'desc' },
         take: 12,
         select: {
@@ -160,7 +164,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
               <div className="hidden sm:flex ml-4 items-center space-x-3">
                 {chapter.logoUrl && (
                   <Image
-                    src={chapter.logoUrl}
+                    src={chapterImageSrc(chapter.logoUrl)}
                     alt={`${chapter.name} logo`}
                     width={32}
                     height={32}
@@ -197,7 +201,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
             {chapter.logoUrl && (
               <div className="mb-6">
                 <Image
-                  src={chapter.logoUrl}
+                  src={chapterImageSrc(chapter.logoUrl)}
                   alt={`${chapter.name} logo`}
                   width={120}
                   height={120}
@@ -223,7 +227,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
                 <h2 className="text-3xl font-bold text-center mb-8">About Our Chapter</h2>
                 <div 
                   className="prose prose-lg max-w-none text-gray-600 leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: chapter.publicInfo }}
+                  dangerouslySetInnerHTML={{ __html: cleanPublicHtml(chapter.publicInfo) }}
                 />
               </div>
             </div>
@@ -242,7 +246,7 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
                   <div key={image.id} className="bg-white rounded-lg shadow-md overflow-hidden">
                     <div className="relative h-64">
                       <Image
-                        src={image.url}
+                        src={chapterImageSrc(image.url)}
                         alt={image.caption || 'Chapter gallery image'}
                         fill
                         className="object-cover"

@@ -68,7 +68,7 @@ export async function uploadFile({
     if (!bucketExists) {
       console.log('Creating chapter-files bucket in Supabase...');
       await supabaseAdmin.storage.createBucket('chapter-files', {
-        public: true,
+        public: false,
         fileSizeLimit: 52428800, // 50MB in bytes
       });
       console.log('Bucket created successfully');

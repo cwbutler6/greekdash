@@ -1,5 +1,6 @@
 'use client';
 
+import { chapterImageSrc } from '@/lib/chapter-images';
 import { useState, useRef, ChangeEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api-client';
@@ -35,14 +36,8 @@ export function LogoUpload({
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Add cache-busting timestamp for the logo URL - fix URL formatting
-  const logoSrc = logoUrl && !previewUrl
-    ? logoUrl.startsWith('http')
-      ? `${logoUrl}${logoUrl.includes('?') ? '&' : '?'}t=${Date.now()}`
-      : logoUrl.startsWith('/')
-        ? `${logoUrl}${logoUrl.includes('?') ? '&' : '?'}t=${Date.now()}`
-        : `/${logoUrl}${logoUrl.includes('?') ? '&' : '?'}t=${Date.now()}`
-    : previewUrl;
+  // Each upload gets its own address, so there is no old copy to work around
+  const logoSrc = logoUrl && !previewUrl ? chapterImageSrc(logoUrl) : previewUrl;
 
   // Upload mutation
   const uploadMutation = useMutation({
