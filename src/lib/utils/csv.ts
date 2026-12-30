@@ -4,7 +4,8 @@
  */
 export function toCsv(rows: string[][]): string {
   const cell = (value: string) => {
-    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    const isPhoneOrNumber = /^[+-]?[\d\s().-]+$/.test(value);
+    const safe = /^[=+\-@\t\r]/.test(value) && !isPhoneOrNumber ? `'${value}` : value;
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   return '\uFEFF' + rows.map((row) => row.map(cell).join(',')).join('\n');

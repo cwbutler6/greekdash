@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireChapterAdmin } from "@/lib/auth";
 import { APPROVED_ROLES } from "@/lib/chapter-access";
 import { logAuditEntry } from "@/lib/audit";
+import { toCsv } from "@/lib/utils/csv";
 
 // API route to export member data as CSV
 export async function GET(
@@ -90,18 +91,7 @@ export async function GET(
         member.deactivatedByUser?.name || '',
       ]);
 
-      // Escape CSV values and handle quotes
-      const escapeCsvValue = (value: string) => {
-        if (value.includes(',') || value.includes('"') || value.includes('\n')) {
-          return `"${value.replace(/"/g, '""')}"`;
-        }
-        return value;
-      };
-
-      const csvContent = [
-        csvHeaders.join(','),
-        ...csvRows.map(row => row.map(escapeCsvValue).join(','))
-      ].join('\n');
+      const csvContent = toCsv([csvHeaders, ...csvRows]);
 
       // Set appropriate headers for file download
       const timestamp = new Date().toISOString().split('T')[0];
