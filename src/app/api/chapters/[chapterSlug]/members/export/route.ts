@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAdmin } from "@/lib/auth";
+import { APPROVED_ROLES } from "@/lib/chapter-access";
 import { logAuditEntry } from "@/lib/audit";
 
 // API route to export member data as CSV
@@ -21,6 +22,7 @@ export async function GET(
     const members = await prisma.membership.findMany({
       where: {
         chapter: { slug: chapterSlug },
+        role: { in: APPROVED_ROLES },
         ...(includeInactive ? {} : { isActive: true }),
       },
       include: {

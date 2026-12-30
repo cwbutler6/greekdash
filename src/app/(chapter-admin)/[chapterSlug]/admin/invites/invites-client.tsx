@@ -21,7 +21,7 @@ import { Loader2, PlusCircle, Mail, Copy, CheckCircle, Clock, XCircle, RefreshCw
 
 // Schema for invite form
 const inviteFormSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().trim().email("Please enter a valid email address"),
   role: z.enum(["MEMBER", "ADMIN"]),
 });
 
@@ -47,6 +47,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [copySuccess, setCopySuccess] = useState<string | null>(null);
@@ -92,9 +93,6 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
 
   // Fetch invites
   const fetchInvites = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    
     try {
       const response = await fetch(`/api/chapters/${chapterSlug}/admin/invites`);
       
@@ -129,6 +127,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
   // Handle form submission
   const onSubmit = async (data: InviteFormValues) => {
     setIsSubmitting(true);
+    setFormError(null);
     setError(null);
     setSuccess(null);
     
@@ -155,11 +154,10 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
           `The invite for ${data.email} is ready, but the email didn't send. Use the copy button to get the link and send it yourself.`
         );
       }
-      reset();
       setIsDialogOpen(false);
     } catch (err: unknown) {
       console.error("Error creating invite:", err);
-      setError(
+      setFormError(
         err instanceof Error 
           ? err.message 
           : "Failed to send invite. Please try again."
@@ -204,7 +202,6 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
       }
       
       setSuccess("Invite resent successfully");
-      fetchInvites();
     } catch (err: unknown) {
       console.error("Error resending invite:", err);
       setError(
@@ -213,6 +210,8 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
           : "Failed to resend invite"
       );
     } finally {
+      // The invite is renewed even when the email doesn't send
+      await fetchInvites();
       setSelectedInviteId(null);
     }
   };
@@ -250,9 +249,19 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
 
   // Handle refreshing invites
   const handleRefresh = () => {
+    setError(null);
     setRefreshing(true);
     fetchInvites();
   };
+
+  // Start with an empty form each time
+  const openInviteDialog = () => {
+    reset();
+    setFormError(null);
+    setIsDialogOpen(true);
+  };
+
+  const isExpired = (invite: Invite) => new Date(invite.expiresAt) < new Date();
 
   // Render loading state
   if (status === "loading" || (isLoading && !refreshing)) {
@@ -277,7 +286,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
             <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
-          <Button onClick={() => setIsDialogOpen(true)}>
+          <Button onClick={openInviteDialog}>
             <PlusCircle className="h-4 w-4 mr-2" />
             Invite Member
           </Button>
@@ -311,7 +320,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
               <p>No invites have been sent yet</p>
               <Button 
                 variant="link" 
-                onClick={() => setIsDialogOpen(true)}
+                onClick={openInviteDialog}
                 className="mt-2"
               >
                 Send your first invite
@@ -341,6 +350,11 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
                             <CheckCircle className="h-4 w-4 text-green-500 mr-1" />
                             <span>Accepted</span>
                           </div>
+                        ) : isExpired(invite) ? (
+                          <div className="flex items-center">
+                            <XCircle className="h-4 w-4 text-destructive mr-1" />
+                            <span>Expired</span>
+                          </div>
                         ) : (
                           <div className="flex items-center">
                             <Clock className="h-4 w-4 text-amber-500 mr-1" />
@@ -361,7 +375,8 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
                               variant="ghost" 
                               size="sm" 
                               onClick={() => copyInviteLink(invite.id, invite.token)}
-                              title="Copy invite link"
+                              disabled={isExpired(invite)}
+                              title={isExpired(invite) ? "Expired. Resend it to get a working link." : "Copy invite link"}
                             >
                               {copySuccess === invite.id ? (
                                 <CheckCircle className="h-4 w-4 text-green-500" />
@@ -397,14 +412,14 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
                             </Button>
                           </div>
                         )}
-                        {invite.accepted && (
+                        {invite.accepted && invite.acceptedBy?.email && (
                           <Button
                             variant="ghost"
                             size="sm"
                             asChild
                           >
                             <a 
-                              href={`/${chapterSlug}/admin/members?highlight=${invite.acceptedBy?.email}`}
+                              href={`/${chapterSlug}/admin/members?highlight=${encodeURIComponent(invite.acceptedBy.email)}`}
                               className="flex items-center"
                             >
                               <span className="mr-1">View</span>
@@ -432,12 +447,18 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
             </DialogDescription>
           </DialogHeader>
           
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <div className="space-y-6 py-5">
+              {formError && (
+                <Alert variant="destructive">
+                  <AlertDescription>{formError}</AlertDescription>
+                </Alert>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-medium">Email Address</Label>
                 <Input 
                   id="email"
+                  type="email"
                   placeholder="example@email.com"
                   className="mt-1.5"
                   {...register("email")}
@@ -453,7 +474,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
                   defaultValue="MEMBER"
                   onValueChange={(value) => setValue("role", value as "MEMBER" | "ADMIN")}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="role">
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
                   <SelectContent>
@@ -468,7 +489,7 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
             </div>
             
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSubmitting}>
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>

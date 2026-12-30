@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,9 +33,11 @@ import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 // Schema for broadcast form
 const formSchema = z.object({
   subject: z.string()
+    .trim()
     .min(1, 'Subject is required')
     .max(100, 'Subject cannot exceed 100 characters'),
   message: z.string()
+    .trim()
     .min(1, 'Message content is required')
     .max(5000, 'Message cannot exceed 5000 characters'),
   recipientFilter: z.enum(['all', 'admins', 'members']),
@@ -63,6 +65,8 @@ interface BroadcastFormProps {
 export function BroadcastForm({ chapterSlug, counts }: BroadcastFormProps) {
   const router = useRouter();
   const [preview, setPreview] = useState(false);
+  // Set at once, so a double-click can't send the email twice
+  const sending = useRef(false);
 
   // Initialize form
   const form = useForm<FormValues>({
@@ -104,7 +108,9 @@ export function BroadcastForm({ chapterSlug, counts }: BroadcastFormProps) {
   function onSubmit(values: FormValues) {
     if (preview) {
       // If in preview mode, send the broadcast
-      mutate(values);
+      if (sending.current) return;
+      sending.current = true;
+      mutate(values, { onSettled: () => { sending.current = false; } });
     } else {
       // Otherwise, show preview first
       setPreview(true);
@@ -146,7 +152,7 @@ export function BroadcastForm({ chapterSlug, counts }: BroadcastFormProps) {
               </p>
             </div>
             
-            <div className="rounded-md border border-gray-200 dark:border-gray-700 p-4">
+            <div className="rounded-md border border-gray-200 dark:border-gray-700 p-4 [overflow-wrap:anywhere]">
               <h3 className="text-lg font-medium">{form.getValues('subject')}</h3>
               <div className="mt-2 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">
                 {form.getValues('message')}

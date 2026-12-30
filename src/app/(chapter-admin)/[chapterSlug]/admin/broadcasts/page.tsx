@@ -83,7 +83,7 @@ export default async function BroadcastPage({
                   
                   return (
                     <div key={broadcast.id} className="border-b border-gray-200 dark:border-gray-700 pb-3 last:border-0">
-                      <p className="font-medium">{metadata?.subject || "No subject"}</p>
+                      <p className="font-medium [overflow-wrap:anywhere]">{metadata?.subject || "No subject"}</p>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
                         Sent by {broadcast.user?.name || "Unknown"}
                         {count !== undefined && ` to ${count} ${count === 1 ? "person" : "people"}`}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAdmin } from "@/lib/auth";
+import { APPROVED_ROLES } from "@/lib/chapter-access";
 import { withApiLogging } from "@/lib/api-logger";
 
 // API route to get all members of a chapter
@@ -19,6 +20,7 @@ export const GET = withApiLogging(async (
   const members = await prisma.membership.findMany({
     where: {
       chapter: { slug: chapterSlug },
+      role: { in: APPROVED_ROLES }, // People waiting for approval have their own page
       ...(includeInactive ? {} : { isActive: true }),
     },
     include: {

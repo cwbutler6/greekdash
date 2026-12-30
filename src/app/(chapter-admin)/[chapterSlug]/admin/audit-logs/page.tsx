@@ -20,7 +20,7 @@ export default async function AuditLogsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { chapterSlug } = await params;
-  const { page = '1', userId, action, targetType, from, to } = await searchParams;
+  const { page, userId, action, targetType, from, to } = await searchParams;
 
   // Check if the chapter exists
   const chapter = await getChapterFromSlug(chapterSlug);
@@ -36,19 +36,15 @@ export default async function AuditLogsPage({
   }
 
   // Parse query parameters
-  const currentPage = typeof page === 'string' ? parseInt(page, 10) : 1;
+  const currentPage = Math.min(Math.max(parseInt(String(page), 10) || 1, 1), 100000);
   
   // Parse date parameters if provided
-  let fromDate: Date | undefined;
-  let toDate: Date | undefined;
-  
-  if (from && typeof from === 'string') {
-    fromDate = new Date(from);
-  }
-  
-  if (to && typeof to === 'string') {
-    toDate = new Date(to);
-  }
+  const parseDate = (value: typeof from) => {
+    const date = typeof value === 'string' ? new Date(value) : null;
+    return date && !isNaN(date.getTime()) ? date : undefined;
+  };
+  const fromDate = parseDate(from);
+  const toDate = parseDate(to);
   
   // Fetch audit logs with pagination and filtering
   const logsResult = await getAuditLogs({

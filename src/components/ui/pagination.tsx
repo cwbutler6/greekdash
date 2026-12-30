@@ -68,7 +68,7 @@ export function Pagination({ currentPage, totalPages, baseUrl }: PaginationProps
   const pages = generatePagination();
   
   return (
-    <div className="flex items-center justify-center space-x-2 py-4">
+    <nav aria-label="Pages" className="flex flex-wrap items-center justify-center gap-2 py-4">
       <Button
         variant="outline"
         size="icon"
@@ -136,6 +136,6 @@ export function Pagination({ currentPage, totalPages, baseUrl }: PaginationProps
           </span>
         )}
       </Button>
-    </div>
+    </nav>
   );
 }

@@ -59,9 +59,6 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
 
   // Fetch pending membership requests
   const fetchPendingRequests = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    
     try {
       const response = await fetch(`/api/chapters/${chapterSlug}/admin/pending`);
       
@@ -111,7 +108,8 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
       }
       
       setSuccess("Membership request approved successfully");
-      fetchPendingRequests();
+      await fetchPendingRequests();
+      router.refresh(); // Updates the count in the menu
     } catch (err: unknown) {
       console.error("Error approving membership:", err);
       setError(
@@ -142,7 +140,8 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
       }
       
       setSuccess("Membership request rejected successfully");
-      fetchPendingRequests();
+      await fetchPendingRequests();
+      router.refresh();
     } catch (err: unknown) {
       console.error("Error rejecting membership:", err);
       setError(
@@ -158,6 +157,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
   // Handle manual refresh
   const handleRefresh = () => {
     setRefreshing(true);
+    setError(null);
     fetchPendingRequests();
   };
 

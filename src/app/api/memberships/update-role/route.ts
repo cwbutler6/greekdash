@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
 import { MembershipRole } from "@/generated/prisma";
+import { logAuditEntry } from "@/lib/audit";
 import { ACTIVE_ADMIN, roleChangeProblem } from "@/lib/chapter-access";
 
 export async function POST(request: NextRequest) {
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
     // Verify the target member belongs to the same chapter
     const targetMembership = await prisma.membership.findUnique({
       where: { id: memberId },
-      include: { chapter: true }
+      include: { chapter: true, user: { select: { name: true, email: true } } }
     });
 
     if (!targetMembership) {
@@ -92,6 +93,20 @@ export async function POST(request: NextRequest) {
     if (problem) {
       return NextResponse.json({ error: problem }, { status: 403 });
     }
+
+    await logAuditEntry({
+      userId: adminMembership.userId,
+      chapterId,
+      action: 'member.role_changed',
+      targetType: 'membership',
+      targetId: memberId,
+      metadata: {
+        targetUserName: targetMembership.user?.name,
+        targetUserEmail: targetMembership.user?.email,
+        from: targetMembership.role,
+        to: role,
+      },
+    });
 
     return NextResponse.json({ success: true, membership: updatedMembership });
   } catch (error) {

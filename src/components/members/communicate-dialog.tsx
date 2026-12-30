@@ -40,8 +40,8 @@ interface CommunicateDialogProps {
 
 // Define the form schema
 const communicateFormSchema = z.object({
-  subject: z.string().min(1, "Subject is required").max(100, "Subject must be 100 characters or less"),
-  message: z.string().min(1, "Message is required").max(5000, "Message must be 5000 characters or less"),
+  subject: z.string().trim().min(1, "Subject is required").max(100, "Subject must be 100 characters or less"),
+  message: z.string().trim().min(1, "Message is required").max(5000, "Message must be 5000 characters or less"),
 });
 
 type CommunicateFormValues = z.infer<typeof communicateFormSchema>;
