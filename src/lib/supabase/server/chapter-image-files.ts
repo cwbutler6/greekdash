@@ -14,6 +14,10 @@ export async function deleteChapterImageFile(chapterId: string, savedUrl: string
   if (!savedUrl?.includes(`${chapterId}/`) || !path) return;
 
   const { error } = await supabaseAdmin.storage.from('chapter-files').remove([path]);
-  if (error) console.error('Error deleting an image from storage:', error);
+  if (error) {
+    // Keep the record: the file is still there and still counts toward storage.
+    console.error('Error deleting an image from storage:', error);
+    return;
+  }
   await prisma.file.deleteMany({ where: { chapterId, path } });
 }

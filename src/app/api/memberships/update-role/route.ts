@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     // Role changes in a chapter run one at a time, so read the roles again
     // once it is our turn.
     const { chapterId } = targetMembership;
-    const { problem, updatedMembership } = await prisma.$transaction(async (tx) => {
+    const { problem, previousRole, updatedMembership } = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Chapter" WHERE "id" = ${chapterId} FOR UPDATE`;
       const actor = await tx.membership.findFirst({
         where: { id: adminMembership.id, chapterId, ...ACTIVE_ADMIN },
@@ -84,6 +84,7 @@ export async function POST(request: NextRequest) {
       });
       if (problem) return { problem };
       return {
+        previousRole: target.role,
         updatedMembership: await tx.membership.update({
           where: { id: memberId },
           data: { role },
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
       metadata: {
         targetUserName: targetMembership.user?.name,
         targetUserEmail: targetMembership.user?.email,
-        from: targetMembership.role,
+        from: previousRole,
         to: role,
       },
     });
