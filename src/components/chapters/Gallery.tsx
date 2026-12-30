@@ -1,5 +1,6 @@
 'use client';
 
+import { chapterImageSrc } from '@/lib/chapter-images';
 import { GalleryImage } from '@/generated/prisma';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
@@ -40,7 +41,7 @@ export function Gallery({ images }: GalleryProps) {
                 onClick={() => setSelectedImage(image)}
               >
                 <Image
-                  src={image.url}
+                  src={chapterImageSrc(image.url)}
                   alt={image.caption || 'Gallery photo'}
                   fill
                   className="object-cover hover:scale-105 transition-transform duration-300"
@@ -60,7 +61,7 @@ export function Gallery({ images }: GalleryProps) {
             </DialogHeader>
             <div className="relative w-full aspect-video">
               <Image
-                src={selectedImage.url}
+                src={chapterImageSrc(selectedImage.url)}
                 alt={selectedImage.caption || 'Gallery photo'}
                 fill
                 className="object-contain"

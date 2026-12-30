@@ -1,5 +1,6 @@
 'use client';
 
+import { chapterImageSrc } from '@/lib/chapter-images';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -251,7 +252,7 @@ export default function GalleryClient({ chapterSlug }: GalleryClientProps) {
             <Card key={image.id} className="overflow-hidden">
               <div className="aspect-square relative">
                 <img
-                  src={image.url}
+                  src={chapterImageSrc(image.url)}
                   alt={image.caption || 'Gallery image'}
                   className="w-full h-full object-cover"
                 />

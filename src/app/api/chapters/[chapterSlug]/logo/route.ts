@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireChapterAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { uploadFile } from '@/lib/supabase/server/uploadFile';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { chapterImageUrl } from '@/lib/chapter-images';
 
 interface RouteParams {
   params: Promise<{ chapterSlug: string }>;
@@ -55,23 +55,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       folderPath: '/logos',
     });
 
-    // Generate the public URL from Supabase
-    const { data } = supabaseAdmin.storage
-      .from('chapter-files')
-      .getPublicUrl(uploadResult.path);
-
-    if (!data?.publicUrl) {
-      throw new Error('Failed to generate public URL for uploaded logo');
-    }
-
-    // Add cache-busting timestamp to prevent caching issues
-    const timestamp = Date.now();
-    const publicUrl = `${data.publicUrl}?t=${timestamp}`;
-
-    // Update chapter with the full public URL
     const updatedChapter = await prisma.chapter.update({
       where: { id: chapter.id },
-      data: { logoUrl: publicUrl },
+      data: { logoUrl: chapterImageUrl(uploadResult.path) },
       select: { logoUrl: true },
     });
 
