@@ -62,7 +62,7 @@ function ResetPasswordForm() {
     async function verifyToken() {
       if (!token) {
         setIsVerifying(false);
-        setError("Missing reset token. Please request a new password reset link.");
+        setError("This link is not complete. Please ask for a new one.");
         return;
       }
 

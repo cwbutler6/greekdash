@@ -5,6 +5,8 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { Logo } from '@/components/ui/logo';
 import DonationForm from './donation-form';
+import { getContrastTextColor } from '@/lib/utils/colors';
+import { formatCurrency } from '@/lib/utils/format';
 import { DonationCampaignStatus } from '@/generated/prisma';
 
 interface PublicDonationPageProps {
@@ -119,6 +121,7 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
   }
 
   const primaryColor = chapter.primaryColor || '#0b3038';
+  const onPrimary = { backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -149,8 +152,8 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
               </Link>
               <Link
                 href={`/${chapter.slug}/portal`}
-                className="px-4 py-2 rounded-md text-white font-medium transition-colors"
-                style={{ backgroundColor: primaryColor }}
+                className="px-4 py-2 rounded-md font-medium whitespace-nowrap"
+                style={onPrimary}
               >
                 Member Portal
               </Link>
@@ -163,11 +166,11 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
       <main>
         {/* Hero Section */}
         <section 
-          className="relative py-16 text-white text-center"
-          style={{ backgroundColor: primaryColor }}
+          className="relative py-16 text-center"
+          style={onPrimary}
         >
           <div className="max-w-4xl mx-auto px-4">
-            <h1 className="text-4xl font-bold mb-4">Support {chapter.name}</h1>
+            <h1 className="text-3xl md:text-4xl font-bold mb-4 break-words">Support {chapter.name}</h1>
             {chapter.schoolName && (
               <p className="text-xl mb-6 opacity-90">{chapter.schoolName}</p>
             )}
@@ -204,8 +207,8 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
                       {/* Progress Bar */}
                       <div className="mb-4">
                         <div className="flex justify-between text-sm text-gray-600 mb-1">
-                          <span>${campaign.currentAmount.toLocaleString()}</span>
-                          <span>${(campaign.goalAmount ?? 0).toLocaleString()}</span>
+                          <span>{formatCurrency(campaign.currentAmount)}</span>
+                          <span>{formatCurrency(campaign.goalAmount ?? 0)}</span>
                         </div>
                         <div className="w-full bg-gray-200 rounded-full h-2">
                           <div 
@@ -326,7 +329,7 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
           <p className="text-gray-400">
             © {new Date().getFullYear()} {chapter.name}. Powered by GreekDash.
           </p>
-          <div className="mt-4 space-x-6">
+          <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2">
             <Link href={`/${chapter.slug}`} className="text-gray-400 hover:text-white transition-colors">
               Chapter Home
             </Link>

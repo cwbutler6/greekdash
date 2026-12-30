@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { findUserIdByEmail, normalizeEmail } from "@/lib/user-lookup";
 import { notifyChapterAdmins } from "@/lib/notify-admins";
+import { existingMembershipMessage } from "@/lib/membership-messages";
 import { 
   joinFormLimiter, 
   getClientIP, 
@@ -75,7 +76,7 @@ export async function POST(
     if (formStartTime && !validateFormTiming(formStartTime, 3000)) {
       console.warn(`Form submitted too quickly from IP: ${clientIP}`);
       return NextResponse.json(
-        { message: "Please take your time filling out the form" },
+        { message: "That was very quick, so we need to check you are not a robot. Wait a few seconds, then try again." },
         { status: 400 }
       );
     }
@@ -124,7 +125,7 @@ export async function POST(
     // If user already has a membership with this chapter, return error
     if (existingUser && existingUser.memberships.length > 0) {
       return NextResponse.json(
-        { message: "You are already a member or have a pending request for this chapter" },
+        { message: existingMembershipMessage(existingUser.memberships[0]) },
         { status: 400 }
       );
     }

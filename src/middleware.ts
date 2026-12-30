@@ -36,6 +36,7 @@ export default withAuth(
 
     const isPublicRoute = 
       isJoinRoute ||
+      /^\/[a-zA-Z0-9-]+\/donations$/.test(pathname) ||
       pathname === "/" || 
       pathname === "/login" || 
       pathname === "/signup" || 
@@ -43,6 +44,7 @@ export default withAuth(
       pathname === "/forgot-password" ||
       pathname === "/reset-password" ||
       pathname === "/api/auth" ||
+      pathname === "/api/feedback" || // The feedback button is on the public pages too
       isChapterPublicPage ||
       isOAuthFlow;
       
@@ -75,7 +77,12 @@ export default withAuth(
     if (!isAuthenticated && !isPublicRoute) {
       // Redirect to login if trying to access protected route without authentication
       console.log('Redirecting unauthenticated user to login');
-      return NextResponse.redirect(new URL("/login", request.url));
+      const loginUrl = new URL("/login", request.url);
+      if (!pathname.startsWith("/api/")) {
+        // Signing in brings them back to the page they wanted
+        loginUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
+      }
+      return NextResponse.redirect(loginUrl);
     }
 
     if (isJoinRoute) {

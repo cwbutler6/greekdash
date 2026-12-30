@@ -50,9 +50,9 @@ const joinChapterSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   chapterSlug: z
     .string()
-    .min(3, "Chapter slug must be at least 3 characters")
-    .max(30, "Chapter slug must be at most 30 characters")
-    .regex(/^[a-z0-9-]+$/, "Chapter slug must only contain lowercase letters, numbers, and hyphens")
+    .min(3, "Chapter URL must be at least 3 characters")
+    .max(30, "Chapter URL must be at most 30 characters")
+    .regex(/^[a-z0-9-]+$/, "Chapter URL must only contain lowercase letters, numbers, and hyphens")
     .transform(val => val.toLowerCase()),
   joinCode: z.string().min(1, "Join code is required"),
   password: z.string()
@@ -191,6 +191,7 @@ function SignupContent() {
       
       if ("error" in result) {
         setError(result.error);
+        setIsLoading(false);
         return;
       }
       
@@ -204,7 +205,6 @@ function SignupContent() {
       console.error('❌ Chapter creation failed:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to create chapter';
       setError(errorMessage);
-    } finally {
       setIsLoading(false);
     }
   };
@@ -421,7 +421,7 @@ function SignupContent() {
             </Alert>
           )}
           
-          <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
+          <Tabs defaultValue={activeTab} onValueChange={(tab) => { setActiveTab(tab); setError(null); }} className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6">
               <TabsTrigger value="create" disabled={isLoading} className="flex items-center gap-2">
                 <Plus className="h-4 w-4" /> Create Chapter
@@ -486,6 +486,8 @@ function SignupContent() {
                     placeholder="Your name"
                     {...createChapterForm.register("fullName")}
                     aria-invalid={!!createChapterForm.formState.errors.fullName}
+                    disabled={isSignedIn}
+                    className={isSignedIn ? "bg-muted" : ""}
                   />
                   {createChapterForm.formState.errors.fullName && (
                     <p className="text-sm text-destructive">{createChapterForm.formState.errors.fullName.message}</p>
@@ -702,6 +704,8 @@ function SignupContent() {
                     placeholder="Your name"
                     {...joinChapterForm.register("fullName")}
                     aria-invalid={!!joinChapterForm.formState.errors.fullName}
+                    disabled={isSignedIn}
+                    className={isSignedIn ? "bg-muted" : ""}
                   />
                   {joinChapterForm.formState.errors.fullName && (
                     <p className="text-sm text-destructive">{joinChapterForm.formState.errors.fullName.message}</p>

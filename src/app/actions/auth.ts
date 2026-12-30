@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { MembershipRole } from '@/generated/prisma';
 import { chapterNameSchema } from '@/lib/validations/chapter';
 import { notifyChapterAdmins } from '@/lib/notify-admins';
+import { existingMembershipMessage } from '@/lib/membership-messages';
 
 // Shared validation schemas
 const chapterSlugSchema = z
@@ -28,44 +29,12 @@ const joinChapterSchema = z.object({
   joinCode: z.string().min(1, "Join code is required"),
 });
 
-// Interfaces
-interface JoinChapterFormData {
-  chapterSlug: string;
-  joinCode: string;
-}
-
 interface ChapterAvailabilityResult {
   available: boolean;
   message: string;
 }
 
 type CreateChapterResult = { redirectUrl: string } | { error: string };
-
-// Type-safe form data extraction
-function extractFormDataSafely<T extends Record<string, unknown>>(
-  formData: FormData, 
-  schema: z.ZodSchema<T>
-): T {
-  const rawData: Record<string, FormDataEntryValue> = {};
-  
-  // Extract form data entries with proper typing
-  for (const [key, value] of formData.entries()) {
-    rawData[key] = value;
-  }
-  
-  const result = schema.safeParse(rawData);
-  
-  if (!result.success) {
-    const errorMessage = result.error.errors[0]?.message || 'Invalid form data';
-    throw new Error(errorMessage);
-  }
-  
-  return result.data;
-}
-
-function validateJoinChapterData(formData: FormData): JoinChapterFormData {
-  return extractFormDataSafely(formData, joinChapterSchema);
-}
 
 function validateSlugFormat(slug: string): { isValid: boolean; message: string } {
   const result = chapterSlugSchema.safeParse(slug);
@@ -160,9 +129,13 @@ export async function joinChapterForSocialUser(
     return { error: 'You must be logged in to join a chapter' };
   }
 
-  try {
-    const validatedData = validateJoinChapterData(formData);
+  const parsed = joinChapterSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0]?.message || 'Invalid form data' };
+  }
+  const validatedData = parsed.data;
 
+  try {
     // Find the chapter and validate join code
     const chapter = await findChapterBySlugAndJoinCode(
       validatedData.chapterSlug, 
@@ -177,7 +150,7 @@ export async function joinChapterForSocialUser(
     const existingMembership = await checkExistingMembership(session.user.id, chapter.id);
 
     if (existingMembership) {
-      return { error: 'You are already a member or have a pending request for this chapter' };
+      return { error: existingMembershipMessage(existingMembership) };
     }
 
     // Create membership as PENDING_MEMBER
