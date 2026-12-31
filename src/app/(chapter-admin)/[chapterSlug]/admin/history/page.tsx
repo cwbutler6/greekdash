@@ -89,15 +89,18 @@ export default async function ChangeHistoryPage({
                   {entries.map((entry) => (
                     <TableRow key={entry.id}>
                       <TableCell className="whitespace-normal align-top [overflow-wrap:anywhere]">
-                        <p className="font-medium">{entry.summary}</p>
-                        {(entry.changes || entry.note) && (
-                          <ul className="mt-1 space-y-0.5 font-normal text-muted-foreground">
-                            {((entry.changes ?? []) as FieldChange[]).map((change, i) => (
-                              <ChangeLine key={i} change={change} />
-                            ))}
-                            {entry.note && <ChangeLine change={{ field: "Note", from: null, to: entry.note }} />}
-                          </ul>
-                        )}
+                        {/* One block, so the details stay under the sentence on a phone */}
+                        <div>
+                          <p className="font-medium">{entry.summary}</p>
+                          {(entry.changes || entry.note) && (
+                            <ul className="mt-1 space-y-0.5 font-normal text-muted-foreground">
+                              {((entry.changes ?? []) as FieldChange[]).map((change, i) => (
+                                <ChangeLine key={i} change={change} />
+                              ))}
+                              {entry.note && <ChangeLine change={{ field: "Note", from: null, to: entry.note }} />}
+                            </ul>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell data-label="Who did it" className="align-top">{entry.actorName}</TableCell>
                       <TableCell data-label="When" className="align-top whitespace-nowrap">
