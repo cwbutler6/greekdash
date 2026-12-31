@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
 import { withApiLogging } from "@/lib/api-logger";
 import { createChapterLogger } from "@/lib/logger";
+import { recordChange, sentenceCase } from "@/lib/change-history";
 
 // Define Transaction type for the response
 type TransactionRecord = {
@@ -194,40 +195,50 @@ export const POST = withApiLogging(async (
         });
       }
       
-      // Update subscription in database
-      await prisma.subscription.upsert({
-        where: { 
-          chapterId: chapter.id 
-        },
-        update: { 
-          plan: "FREE",
-          status: "ACTIVE",
-          updatedAt: new Date(),
-        },
-        create: {
-          chapterId: chapter.id,
-          plan: "FREE",
-          status: "ACTIVE"
-        },
-      });
-      
-      // Record the plan change in the transactions table for finance tracking
-      await prisma.transaction.create({
-        data: {
-          amount: 0,
-          type: "INCOME",
-          description: `Subscription downgraded to FREE plan`,
-          chapterId: chapter.id,
-          metadata: {
-            transactionCategory: "PLAN_CHANGE",
-            fromPlan: chapter.subscription?.plan || "NONE",
-            toPlan: "FREE",
-            effective: new Date().toISOString()
+      await prisma.$transaction(async (tx) => {
+        // Update subscription in database
+        await tx.subscription.upsert({
+          where: { 
+            chapterId: chapter.id 
           },
-          processedAt: new Date(),
-        },
+          update: { 
+            plan: "FREE",
+            status: "ACTIVE",
+            updatedAt: new Date(),
+          },
+          create: {
+            chapterId: chapter.id,
+            plan: "FREE",
+            status: "ACTIVE"
+          },
+        });
+
+        // Record the plan change in the transactions table for finance tracking
+        await tx.transaction.create({
+          data: {
+            amount: 0,
+            type: "INCOME",
+            description: `Subscription downgraded to FREE plan`,
+            chapterId: chapter.id,
+            metadata: {
+              transactionCategory: "PLAN_CHANGE",
+              fromPlan: chapter.subscription?.plan || "NONE",
+              toPlan: "FREE",
+              effective: new Date().toISOString()
+            },
+            processedAt: new Date(),
+          },
+        });
+
+        await recordChange(tx, {
+          chapterId: chapter.id,
+          actor: { userId: membership.userId },
+          action: "ledger.plan_changed",
+          summary: "Moved the chapter to GreekDash's free plan",
+          changes: [{ field: "Plan", from: chapter.subscription ? sentenceCase(chapter.subscription.plan) : null, to: "Free" }],
+        });
       });
-      
+
       return NextResponse.json({ 
         success: true, 
         message: "Successfully downgraded to FREE plan",

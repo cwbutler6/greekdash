@@ -130,7 +130,7 @@ export async function POST(
       expenseId: validatedData.expenseId as string|| null,
       duesPaymentId: validatedData.duesPaymentId as string || null,
       processedAt: new Date(),
-    });
+    }, { userId: session.user.id });
 
     return NextResponse.json(transaction, { status: 201 });
   } catch (error) {

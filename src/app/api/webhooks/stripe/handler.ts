@@ -325,7 +325,7 @@ export async function handlePaymentIntentSucceeded(event: Stripe.Event): Promise
         status: "COMPLETED",
         completedAt: new Date(),
         stripePaymentIntentId: paymentIntent.id,
-      });
+      }, { system: "Stripe" });
       
       return {
         success: true,

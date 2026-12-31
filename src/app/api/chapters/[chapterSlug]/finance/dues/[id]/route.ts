@@ -97,14 +97,16 @@ export async function PATCH(
     // Parse request body
     const body = await request.json();
     
-    // Validate with partial schema
-    const validatedData = duesPaymentSchema.partial().parse(body);
+    // Only the amount and the due date can be edited. Whose dues they are, and
+    // which chapter they belong to, never changes.
+    const validatedData = duesPaymentSchema.pick({ amount: true, dueDate: true }).partial().parse(body);
     
     // Update dues payment
     const duesPayment = await financeService.updateDuesPayment(
       id,
       membership.chapter.id,
-      validatedData
+      validatedData,
+      { userId: session.user.id }
     );
 
     return NextResponse.json(duesPayment);
@@ -157,7 +159,7 @@ export async function DELETE(
     }
     
     // Delete dues payment
-    await financeService.deleteDuesPayment(id, membership.chapter.id);
+    await financeService.deleteDuesPayment(id, membership.chapter.id, { userId: session.user.id });
 
     return NextResponse.json({ success: true });
   } catch (error) {

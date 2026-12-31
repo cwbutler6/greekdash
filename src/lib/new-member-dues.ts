@@ -31,7 +31,7 @@ export async function giveNewMemberDues(chapterId: string, userId: string) {
         userIds: [userId],
         amount: plan.amount,
         dueDate,
-      });
+      }, { system: "GreekDash" });
     }
   } catch (error) {
     console.error("Could not give a new member their dues:", error);
