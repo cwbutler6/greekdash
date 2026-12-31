@@ -4,6 +4,7 @@ import { requireChapterAdmin } from "@/lib/auth";
 import { withProfileImageSrc } from "@/lib/profile-images";
 import { MembershipRole } from "@/generated/prisma";
 import { logAuditEntry } from "@/lib/audit";
+import { personName, recordChange, sentenceCase } from "@/lib/change-history";
 
 export async function POST(request: NextRequest) {
   try {
@@ -58,17 +59,30 @@ export async function POST(request: NextRequest) {
     }
 
     // Update membership status
-    const updatedMembership = await prisma.membership.update({
-      where: { id: memberId },
-      data: {
-        isActive: action === 'reactivate',
-        deactivatedAt: action === 'deactivate' ? new Date() : null,
-        deactivatedBy: action === 'deactivate' ? adminUser.id : null,
-      },
-      include: {
-        user: true,
-        profile: true,
-      },
+    const updatedMembership = await prisma.$transaction(async (tx) => {
+      const updated = await tx.membership.update({
+        where: { id: memberId },
+        data: {
+          isActive: action === 'reactivate',
+          deactivatedAt: action === 'deactivate' ? new Date() : null,
+          deactivatedBy: action === 'deactivate' ? adminUser.id : null,
+        },
+        include: {
+          user: true,
+          profile: true,
+        },
+      });
+      // A second click changes nothing, so it adds nothing
+      if (targetMembership.isActive !== updated.isActive) {
+        await recordChange(tx, {
+          chapterId: targetMembership.chapterId,
+          actor: { userId: adminUser.id },
+          action: `role.${action}d`,
+          recordId: memberId,
+          summary: `${action === 'deactivate' ? 'Deactivated' : 'Reactivated'} ${personName(targetMembership.user)} (${sentenceCase(updated.role)})`,
+        });
+      }
+      return updated;
     });
 
     // Create audit log

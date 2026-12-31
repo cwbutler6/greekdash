@@ -5,10 +5,30 @@ import { LocalTime } from "@/components/ui/local-time";
 import { PageHeader } from "@/components/ui/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireChapterAdmin } from "@/lib/auth";
+import { Prisma } from "@/generated/prisma";
+import { personName } from "@/lib/change-history";
 import { prisma } from "@/lib/db";
 import { formatCurrency } from "@/lib/utils/format";
 
 const PAGE_SIZE = 50;
+
+// What each row needs loaded to name the person behind it
+const people = {
+  duesPayment: { select: { user: { select: { name: true, email: true } } } },
+  donation: { select: { donorName: true, donorEmail: true, isAnonymous: true } },
+  eventOrder: { select: { buyerName: true } },
+  expense: { select: { submittedBy: { select: { name: true, email: true } } } },
+} satisfies Prisma.TransactionInclude;
+
+/** Null when the ledger never knew, such as for rows whose dues were deleted long ago */
+function whoPaid(transaction: Prisma.TransactionGetPayload<{ include: typeof people }>) {
+  const { duesPayment, donation, eventOrder, expense } = transaction;
+  if (duesPayment) return personName(duesPayment.user);
+  if (donation) return donation.isAnonymous ? "Anonymous donor" : donation.donorName || donation.donorEmail || "Unnamed donor";
+  if (eventOrder) return eventOrder.buyerName;
+  if (expense) return `Chapter, for ${personName(expense.submittedBy)}`;
+  return null;
+}
 
 export default async function TransactionsPage({
   params,
@@ -27,12 +47,16 @@ export default async function TransactionsPage({
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
+    include: people,
   });
   const url = `/${chapterSlug}/admin/finance/transactions`;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Transactions" description="Every dues payment, expense and donation recorded for your chapter.">
+      <PageHeader title="Transactions" description="Every dues payment, ticket order, expense and donation recorded for your chapter.">
+        <Button asChild variant="outline">
+          <Link href={`/${chapterSlug}/admin/history`}>Change history</Link>
+        </Button>
         <Button asChild variant="outline">
           <Link href={`/${chapterSlug}/admin/finance`}>Back to finance</Link>
         </Button>
@@ -49,6 +73,7 @@ export default async function TransactionsPage({
                 <TableRow>
                   <TableHead>Date</TableHead>
                   <TableHead>Description</TableHead>
+                  <TableHead>Who paid</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
                 </TableRow>
@@ -60,6 +85,7 @@ export default async function TransactionsPage({
                     <TableRow key={transaction.id}>
                       <TableCell><LocalTime date={transaction.createdAt} show="date" /></TableCell>
                       <TableCell data-label="Description" className="font-medium">{transaction.description || type}</TableCell>
+                      <TableCell data-label="Who paid">{whoPaid(transaction) ?? "Not recorded"}</TableCell>
                       <TableCell data-label="Type" className="capitalize">{type}</TableCell>
                       <TableCell data-label="Amount" className="text-right">{formatCurrency(transaction.amount)}</TableCell>
                     </TableRow>

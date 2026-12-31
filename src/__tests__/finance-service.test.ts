@@ -10,6 +10,7 @@ vi.mock('@/lib/db', () => {
     budget: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      findFirstOrThrow: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('@/lib/db', () => {
     expense: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      findFirstOrThrow: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -34,6 +36,10 @@ vi.mock('@/lib/db', () => {
       createManyAndReturn: vi.fn(),
     },
     donation: { aggregate: vi.fn() },
+    eventOrder: { aggregate: vi.fn() },
+    duesPlan: { findUnique: vi.fn() },
+    user: { findUnique: vi.fn(), findMany: vi.fn() },
+    changeRecord: { create: vi.fn() },
     $queryRaw: vi.fn(),
     $transaction: vi.fn(),
   };
@@ -74,12 +80,26 @@ const mockDb = {
 describe('financeService', () => {
   const testChapterId = 'chapter-123';
   const testUserId = 'user-123';
+  const actor = { userId: 'officer-1' };
   
   beforeEach(() => {
     vi.clearAllMocks();
     // Run the steps of a transaction against the same mocks
     vi.mocked(db.$transaction).mockImplementation(((run: (tx: typeof db) => unknown) => run(db)) as never);
+    vi.mocked(db.user.findUnique).mockResolvedValue({ name: 'Dana Officer', email: 'dana@example.com' } as never);
+    vi.mocked(db.user.findMany).mockResolvedValue([{ name: 'John Doe', email: 'john@example.com' }] as never);
+    vi.mocked(db.duesPlan.findUnique).mockResolvedValue({ name: 'Fall Dues' } as never);
+    const budget = { id: 'budget-1', chapterId: testChapterId, name: 'Old Budget', amount: 100 } as never;
+    vi.mocked(db.budget.findFirstOrThrow).mockResolvedValue(budget);
+    mockDb.budget.update.mockResolvedValue(budget);
+    mockDb.budget.delete.mockResolvedValue(budget);
+    vi.mocked(db.expense.findFirstOrThrow).mockResolvedValue({
+      id: 'expense-1', title: 'Test Expense', amount: 150, status: ExpenseStatus.APPROVED,
+    } as never);
   });
+
+  /** What the change history says after the last change */
+  const lastEntry = () => vi.mocked(db.changeRecord.create).mock.lastCall?.[0].data;
 
   afterEach(() => {
     vi.resetAllMocks();
@@ -180,7 +200,7 @@ describe('financeService', () => {
         };
         mockDb.budget.create.mockResolvedValue(mockCreatedBudget);
         
-        const result = await financeService.createBudget(budgetData);
+        const result = await financeService.createBudget(budgetData, actor);
         
         expect(mockDb.budget.create).toHaveBeenCalledWith({
           data: budgetData,
@@ -210,7 +230,7 @@ describe('financeService', () => {
         
         mockDb.budget.update.mockResolvedValue(mockUpdatedBudget);
         
-        const result = await financeService.updateBudget('budget-1', testChapterId, updateData);
+        const result = await financeService.updateBudget('budget-1', testChapterId, updateData, actor);
         
         expect(mockDb.budget.update).toHaveBeenCalledWith({
           where: {
@@ -239,7 +259,7 @@ describe('financeService', () => {
         };
         mockDb.budget.delete.mockResolvedValue(mockDeletedBudget);
         
-        const result = await financeService.deleteBudget('budget-1', testChapterId);
+        const result = await financeService.deleteBudget('budget-1', testChapterId, actor);
         
         expect(mockDb.budget.delete).toHaveBeenCalledWith({
           where: {
@@ -333,7 +353,7 @@ describe('financeService', () => {
         
         mockDb.expense.create.mockResolvedValue(mockCreatedExpense);
         
-        const result = await financeService.createExpense(expenseData);
+        const result = await financeService.createExpense(expenseData, actor);
         
         expect(mockDb.expense.create).toHaveBeenCalledWith({
           data: expenseData,
@@ -380,7 +400,7 @@ describe('financeService', () => {
         
         mockDb.expense.update.mockResolvedValue(mockExpense);
         
-        const result = await financeService.updateExpense('expense-1', testChapterId, updateData);
+        const result = await financeService.updateExpense('expense-1', testChapterId, updateData, actor);
         
         expect(mockDb.expense.update).toHaveBeenCalledWith({
           where: {
@@ -397,6 +417,7 @@ describe('financeService', () => {
                 image: true,
               },
             },
+            budget: { select: { name: true } },
           },
         });
         
@@ -439,7 +460,7 @@ describe('financeService', () => {
         
         mockDb.expense.update.mockResolvedValue(mockExpense);
         
-        const result = await financeService.updateExpense('expense-1', testChapterId, updateData);
+        const result = await financeService.updateExpense('expense-1', testChapterId, updateData, actor);
         
         expect(mockDb.expense.update).toHaveBeenCalledWith({
           where: {
@@ -456,6 +477,7 @@ describe('financeService', () => {
                 image: true,
               },
             },
+            budget: { select: { name: true } },
           },
         });
         
@@ -559,13 +581,14 @@ describe('financeService', () => {
       chapterId: testChapterId,
       notes: null,
       user: { name: 'John Doe', email: 'john@example.com' },
+      duesPlan: { name: 'Fall Dues' },
     };
     const setStatus = async (from: DuesStatus, to: DuesStatus) => {
       mockDb.duesPayment.findFirst.mockResolvedValue({ ...due, status: from, paidAt: null } as never);
       vi.mocked(db.duesPayment.update).mockImplementation(
         (({ data }: { data: object }) => Promise.resolve({ ...due, ...data })) as never
       );
-      return financeService.setDuesStatus('dues-1', testChapterId, to);
+      return financeService.setDuesStatus('dues-1', testChapterId, to, undefined, actor);
     };
 
     it('records who paid when dues are marked paid', async () => {
@@ -588,43 +611,112 @@ describe('financeService', () => {
       }
     );
 
-    it('counts only dues that were really paid', async () => {
+    it('counts only dues and tickets that were really paid', async () => {
       const empty = { _sum: { amount: 0 }, _count: 0 } as never;
       vi.mocked(db.duesPayment.aggregate).mockResolvedValue({ _sum: { amount: 300 }, _count: 3 } as never);
       vi.mocked(db.donation.aggregate).mockResolvedValue(empty);
+      vi.mocked(db.eventOrder.aggregate).mockResolvedValue({ _sum: { totalCents: 4050 }, _count: 1 } as never);
       Object.assign(db.expense, { aggregate: vi.fn().mockResolvedValue({ _sum: { amount: 50 }, _count: 1 }) });
       expect(await financeService.getIncomeAndExpenses(testChapterId)).toMatchObject({
-        income: 300,
+        income: 340.5,
         expenses: 50,
-        balance: 250,
+        balance: 290.5,
       });
       expect(vi.mocked(db.duesPayment.aggregate).mock.calls[0][0].where).toEqual({
         chapterId: testChapterId,
         status: 'PAID',
       });
+      expect(vi.mocked(db.eventOrder.aggregate).mock.calls[0][0].where).toEqual({
+        chapterId: testChapterId,
+        paymentStatus: 'PAID',
+      });
     });
 
     it("doesn't bill a member twice for the same plan and day", async () => {
       mockDb.duesPayment.findMany.mockResolvedValue([{ userId: 'a' }] as never);
-      vi.mocked(db.duesPayment.createManyAndReturn).mockResolvedValue([{ id: 'new' }] as never);
+      vi.mocked(db.duesPayment.createManyAndReturn).mockResolvedValue([{ id: 'new', userId: 'b' }] as never);
       const result = await financeService.assignDues({
         duesPlanId: 'plan-1',
         chapterId: testChapterId,
         userIds: ['a', 'b'],
         amount: 100,
         dueDate: new Date('2027-01-15T18:30:00Z'),
-      });
+      }, actor);
       expect(result.skipped).toBe(1);
       const { data } = vi.mocked(db.duesPayment.createManyAndReturn).mock.calls[0][0] as { data: { userId: string }[] };
       expect(data.map((row) => row.userId)).toEqual(['b']);
     });
 
     it('takes the ledger row away with deleted dues', async () => {
-      await financeService.deleteDuesPayment('dues-1', testChapterId);
+      vi.mocked(db.duesPayment.delete).mockResolvedValue({ ...due, status: 'PAID', dueDate: new Date() } as never);
+      await financeService.deleteDuesPayment('dues-1', testChapterId, actor);
       expect(mockDb.transaction.deleteMany).toHaveBeenCalledWith({
         where: { duesPaymentId: 'dues-1', chapterId: testChapterId },
       });
       expect(db.duesPayment.delete).toHaveBeenCalled();
+    });
+  });
+
+  describe('change history', () => {
+    const due = {
+      id: 'dues-1', amount: 285, status: DuesStatus.PENDING, paidAt: null, notes: null, chapterId: testChapterId,
+      dueDate: new Date('2027-01-15T12:00:00Z'),
+      user: { name: 'John Doe', email: 'john@example.com' },
+      duesPlan: { name: 'Fall Dues' },
+    };
+    const setStatus = (status: DuesStatus, notes?: string, by: Parameters<typeof financeService.setDuesStatus>[4] = actor) => {
+      mockDb.duesPayment.findFirst.mockResolvedValue(due as never);
+      vi.mocked(db.duesPayment.update).mockResolvedValue({ ...due, status } as never);
+      return financeService.setDuesStatus('dues-1', testChapterId, status, notes, by);
+    };
+
+    it('says who marked whose dues paid, and what they were before', async () => {
+      await setStatus(DuesStatus.PAID, 'Zelle 1234');
+      expect(lastEntry()).toMatchObject({
+        chapterId: testChapterId,
+        action: 'dues.status',
+        recordId: 'dues-1',
+        actorId: 'officer-1',
+        actorName: 'Dana Officer',
+        summary: "Marked John Doe's Fall Dues ($285.00) as paid",
+        changes: [{ field: 'Status', from: 'Pending', to: 'Paid' }],
+        note: 'Zelle 1234',
+      });
+    });
+
+    it('names Stripe when nobody was signed in', async () => {
+      await setStatus(DuesStatus.PAID, undefined, { system: 'Stripe' });
+      expect(lastEntry()).toMatchObject({ actorId: null, actorName: 'Stripe' });
+    });
+
+    it('adds nothing when nothing changed', async () => {
+      await setStatus(DuesStatus.PENDING);
+      await financeService.updateBudget('budget-1', testChapterId, { name: 'Old Budget' }, actor);
+      expect(db.changeRecord.create).not.toHaveBeenCalled();
+    });
+
+    it("doesn't save the change when the history can't be written", async () => {
+      vi.mocked(db.changeRecord.create).mockRejectedValue(new Error('down'));
+      // The real database undoes everything in a transaction that throws
+      await expect(setStatus(DuesStatus.PAID)).rejects.toThrow('down');
+    });
+
+    it('keeps the name and status of deleted dues', async () => {
+      vi.mocked(db.duesPayment.delete).mockResolvedValue({ ...due, status: DuesStatus.PAID } as never);
+      await financeService.deleteDuesPayment('dues-1', testChapterId, actor);
+      expect(lastEntry()).toMatchObject({
+        summary: "Deleted John Doe's Fall Dues ($285.00)",
+        changes: [{ field: 'Status', from: 'Paid', to: null }, { field: 'Due date', from: 'Jan 15, 2027', to: null }],
+      });
+    });
+
+    it('shows an old and a new amount', async () => {
+      mockDb.budget.update.mockResolvedValue({ id: 'budget-1', name: 'Old Budget', amount: 250 } as never);
+      await financeService.updateBudget('budget-1', testChapterId, { amount: 250 }, actor);
+      expect(lastEntry()).toMatchObject({
+        summary: 'Changed budget "Old Budget"',
+        changes: [{ field: 'Amount', from: '$100.00', to: '$250.00' }],
+      });
     });
   });
 
@@ -656,8 +748,8 @@ describe('financeService', () => {
   describe('Tenant Isolation', () => {
     it('should always include chapterId in where clauses for security', async () => {
       await financeService.getBudget('budget-1', testChapterId);
-      await financeService.updateBudget('budget-1', testChapterId, { name: 'Updated' });
-      await financeService.deleteBudget('budget-1', testChapterId);
+      await financeService.updateBudget('budget-1', testChapterId, { name: 'Updated' }, actor);
+      await financeService.deleteBudget('budget-1', testChapterId, actor);
       
       // Verify all calls include chapterId for tenant isolation
       expect(mockDb.budget.findFirst).toHaveBeenCalledWith(

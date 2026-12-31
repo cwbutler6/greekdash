@@ -107,7 +107,7 @@ export async function POST(
     };
     
     // Create expense
-    const expense = await financeService.createExpense(expenseData);
+    const expense = await financeService.createExpense(expenseData, { userId: membership.userId });
 
     return NextResponse.json(expense, { status: 201 });
   } catch (error) {

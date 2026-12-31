@@ -56,6 +56,7 @@ import { EventStatus } from '@/generated/prisma';
 import { apiRequest } from '@/lib/api-client';
 import { toCsv } from '@/lib/utils/csv';
 import { currentEventStatus, eventStatusColors, eventStatusLabels } from '@/lib/event-status';
+import { TicketsTab } from './tickets-tab';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 // Type definitions
@@ -184,7 +185,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
         body: { status: canceled ? 'CANCELED' : 'UPCOMING' },
       });
       setEvent((prev) => prev && { ...prev, status: updated.status });
-      toast.success(canceled ? 'Event canceled. Members are not emailed about it.' : 'Event is back on');
+      toast.success(canceled ? 'Event canceled. Nobody is emailed about it.' : 'Event is back on');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update the event');
     } finally {
@@ -201,14 +202,15 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
       });
       
       if (!response.ok) {
-        throw new Error('Failed to delete event');
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || 'Failed to delete event');
       }
       
       toast.success('Event deleted successfully');
       router.push(`/${chapterSlug}/admin/events`);
       router.refresh();
     } catch (error) {
-      toast.error('Failed to delete event');
+      toast.error(error instanceof Error ? error.message : 'Failed to delete event');
       console.error(error);
     } finally {
       setIsDeleting(false);
@@ -347,7 +349,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete the event and all associated RSVPs.
+                  This will permanently delete the event with its RSVPs and tickets.
                   This action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -383,7 +385,7 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="details">Details</TabsTrigger>
           <TabsTrigger value="rsvps">
             RSVPs
@@ -391,7 +393,12 @@ export function EventDetailClient({ chapterSlug, eventId }: EventDetailClientPro
               {rsvps.length}
             </Badge>
           </TabsTrigger>
+          <TabsTrigger value="tickets">Tickets</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="tickets">
+          <TicketsTab chapterSlug={chapterSlug} eventId={eventId} rsvpCount={rsvps.length} />
+        </TabsContent>
         
         <TabsContent value="details" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

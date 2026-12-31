@@ -20,6 +20,7 @@ interface EventWithRSVP {
   status: string;
   isPublic: boolean;
   chapterId: string;
+  _count: { ticketTypes: number };
   rsvps: Array<{
     id: string;
     status: string;
@@ -74,6 +75,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
         },
         take: 1,
       },
+      _count: { select: { ticketTypes: true } },
     },
     orderBy: {
       startDate: 'asc',
@@ -199,7 +201,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
                       <span className="truncate">{event.location}</span>
                     </div>
                     <div className="flex items-center mt-2">
-                      {event.rsvps.length > 0 && (
+                      {event.rsvps.length > 0 && event._count.ticketTypes === 0 && (
                         <Badge variant="outline" className="mr-2">
                           {event.rsvps[0].status === 'GOING' 
                             ? 'You\'re going'
@@ -211,9 +213,12 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
                     </div>
                   </CardContent>
                   <CardFooter>
-                    <Link href={`/${chapterSlug}/portal/events`} className="w-full">
+                    <Link
+                      href={event._count.ticketTypes > 0 ? `/${chapterSlug}/events/${event.id}` : `/${chapterSlug}/portal/events`}
+                      className="w-full"
+                    >
                       <Button className="w-full" variant="outline">
-                        {event.rsvps.length > 0 ? 'Update RSVP' : 'RSVP Now'}
+                        {event._count.ticketTypes > 0 ? 'Get tickets' : event.rsvps.length > 0 ? 'Update RSVP' : 'RSVP Now'}
                       </Button>
                     </Link>
                   </CardFooter>

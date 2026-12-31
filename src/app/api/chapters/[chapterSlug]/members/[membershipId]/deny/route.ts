@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isChapterAdmin } from "@/lib/chapter-access";
+import { personName, recordChange } from "@/lib/change-history";
 
 // POST: Deny a pending membership request
 export async function POST(
@@ -85,8 +86,15 @@ export async function POST(
     };
     
     // Delete the membership record
-    await prisma.membership.delete({
-      where: { id: membershipId },
+    await prisma.$transaction(async (tx) => {
+      await tx.membership.delete({ where: { id: membershipId } });
+      await recordChange(tx, {
+        chapterId: chapter.id,
+        actor: { userId: session.user.id },
+        action: "role.denied",
+        recordId: membershipId,
+        summary: `Turned down ${personName(userInfo)}'s request to join`,
+      });
     });
     
     // In a real implementation, you might send an email notification to the user
