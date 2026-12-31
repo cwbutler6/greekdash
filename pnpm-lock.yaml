@@ -153,8 +153,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       stripe:
-        specifier: 18.1.0
-        version: 18.1.0(@types/node@20.19.2)
+        specifier: 23.4.0
+        version: 23.4.0(@types/node@20.19.2)
       tailwind-merge:
         specifier: ^3.3.0
         version: 3.3.1
@@ -4761,11 +4761,11 @@ packages:
   strip-literal@3.0.0:
     resolution: {integrity: sha512-TcccoMhJOM3OebGhSBEmp3UZ2SfDMZUEBdRA/9ynfLi8yYajyWX3JiXArcJt4Umh4vISpspkQIY8ZZoCqjbviA==}
 
-  stripe@18.1.0:
-    resolution: {integrity: sha512-MLDiniPTHqcfIT3anyBPmOEcaiDhYa7/jRaNypQ3Rt2SJnayQZBvVbFghIziUCZdltGAndm/ZxVOSw6uuSCDig==}
-    engines: {node: '>=12.*'}
+  stripe@23.4.0:
+    resolution: {integrity: sha512-9TCSxe0M1pQheiq1CwF0at7AOLZn3FWQma5KOk3k239jNZRMbknTsMeNPQO2xCxXEzDAoYn9LNznScfroZq91A==}
+    engines: {node: '>=20'}
     peerDependencies:
-      '@types/node': '>=12.x.x'
+      '@types/node': '>=20'
     peerDependenciesMeta:
       '@types/node':
         optional: true
@@ -9986,9 +9986,7 @@ snapshots:
     dependencies:
       js-tokens: 9.0.1
 
-  stripe@18.1.0(@types/node@20.19.2):
-    dependencies:
-      qs: 6.17.2
+  stripe@23.4.0(@types/node@20.19.2):
     optionalDependencies:
       '@types/node': 20.19.2
 

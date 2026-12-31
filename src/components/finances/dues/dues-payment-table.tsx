@@ -193,13 +193,12 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
       return response.json();
     },
     onSuccess: (data) => {
-      toast.success('Payment link created');
       router.refresh();
       
       // Copy link to clipboard
       navigator.clipboard.writeText(data.checkoutUrl)
-        .then(() => toast.success('Payment link copied to clipboard'))
-        .catch(() => toast.error('Failed to copy link to clipboard'));
+        .then(() => toast.success('Payment link copied. It works for 24 hours.'))
+        .catch(() => toast.error('The link was made, but copying it failed. Please try again.'));
     },
     onError: (error: Error) => {
       toast.error(error.message);

@@ -68,12 +68,6 @@ export const bulkDuesPaymentSchema = z.object({
   duesPlanId: z.string().cuid("Invalid dues plan ID").optional(), // Make it optional to allow default plan lookup
 });
 
-// Schema for making a payment via Stripe
-export const stripePaymentSchema = z.object({
-  duesPaymentId: z.string().cuid("Invalid dues payment ID"),
-  chapterId: z.string().cuid("Invalid chapter ID"),
-});
-
 // Schema for filtering transactions
 export const transactionFilterSchema = z.object({
   startDate: z.coerce.date().optional(),
