@@ -92,6 +92,25 @@ model Chapter {
   // Donation relations
   donations      Donation[]     // One chapter has many donations
   donationCampaigns DonationCampaign[] // One chapter has many donation campaigns
+  website        ChapterWebsite? // The chapter's public website, once an officer starts one
+}
+
+// A chapter's public website. Officers edit the draft; visitors only ever see
+// the published copy. The shape of both is in src/lib/chapter-site/content.ts.
+model ChapterWebsite {
+  id          String    @id @default(cuid())
+  draft       Json
+  published   Json?     // Empty until an officer publishes, and again after they take the site down
+  publishedAt DateTime?
+  version     Int       @default(1) // Goes up on every save, so two officers can't overwrite each other
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Foreign key
+  chapterId   String    @unique
+
+  // Relation
+  chapter     Chapter   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
 }
 
 model User {

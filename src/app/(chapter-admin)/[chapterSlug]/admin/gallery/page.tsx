@@ -44,7 +44,7 @@ export default async function GalleryPage({ params }: GalleryPageProps) {
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Gallery Management</h1>
         <p className="text-muted-foreground mt-2">
-          Upload and manage images for your chapter&apos;s public gallery.
+          Upload photos here, then choose which ones to show under Website.
         </p>
       </div>
       <GalleryClient chapterSlug={chapterSlug} />

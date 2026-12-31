@@ -5,35 +5,24 @@ import Link from 'next/link';
 
 interface AdminLinkButtonProps {
   chapterSlug: string;
-  primaryColor: string;
+  href?: string;
+  label?: string;
 }
 
-export function AdminLinkButton({ chapterSlug }: AdminLinkButtonProps) {
-  const { data: session, status } = useSession();
+/** A link only this chapter's own admins see */
+export function AdminLinkButton({ chapterSlug, href = `/${chapterSlug}/admin`, label = 'Admin Dashboard' }: AdminLinkButtonProps) {
+  const { data: session } = useSession();
 
-  // Don't render anything while loading or if not authenticated
-  if (status === 'loading' || status === 'unauthenticated' || !session?.user) {
-    return null;
-  }
-
-  // Check if user has admin access to this specific chapter
-  const hasAdminAccess = session.user.memberships?.some(
+  const hasAdminAccess = session?.user?.memberships?.some(
     (membership) => 
       membership.chapterSlug === chapterSlug && 
       (membership.role === 'ADMIN' || membership.role === 'OWNER')
   );
-
-  // Only render the admin link if user has admin access
-  if (!hasAdminAccess) {
-    return null;
-  }
+  if (!hasAdminAccess) return null;
 
   return (
-    <Link
-      href={`/${chapterSlug}/admin`}
-      className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-    >
-      Admin Dashboard
+    <Link href={href} className="font-semibold underline-offset-4 hover:underline">
+      {label}
     </Link>
   );
 }

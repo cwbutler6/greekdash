@@ -19,6 +19,8 @@ export type AuditAction =
   // Chapter related
   | 'chapter.settings_updated'
   | 'chapter.subscription_changed'
+  | 'website.published'
+  | 'website.unpublished'
   
   // Events related
   | 'event.created'

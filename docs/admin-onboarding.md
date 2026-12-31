@@ -45,7 +45,11 @@ All admin features are located under `/[your-chapter]/admin/` routes. These incl
 3. **Chapter Information**:
    - Chapter name and Greek letters
    - Contact information
-   - Chapter description for public page
+
+4. **Website**: Admin → Website
+   - Build your public pages: home, about, officers, events, photos, contact and pages of your own
+   - Nothing is public until you press Publish. "Take the website down" hides it again
+   - Officers appear only if you type them in. Ask each person first
 
 ### Security Settings
 - **Join Code Management**: Regenerate codes periodically for security

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { ONLINE_PAYMENTS_ENABLED } from '@/lib/payments-flag';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, CreditCard, FileText, Settings, Users, Images, DollarSign, PiggyBank, Receipt, ArrowLeftRight } from 'lucide-react';
+import { Calendar, CreditCard, FileText, Settings, Users, Images, DollarSign, PiggyBank, Receipt, ArrowLeftRight, Globe } from 'lucide-react';
 import { MobileSidebarToggle } from '@/components/ui/mobile-sidebar-toggle';
 import { UserDropdown } from '@/components/ui/user-dropdown';
 import { Logo } from '@/components/ui/logo';
@@ -167,6 +167,12 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
             <Images size={18} className="flex-shrink-0" />
             <span>Gallery</span>
           </SidebarLink>
+
+          <SidebarLink href={`/${chapterSlug}/admin/website`}>
+            <Globe size={18} className="flex-shrink-0" />
+            <span>Website</span>
+          </SidebarLink>
+
           <SidebarLink 
             href={`/${chapterSlug}/admin/audit-logs`}
           >
