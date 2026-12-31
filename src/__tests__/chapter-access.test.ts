@@ -9,7 +9,9 @@ const { getServerSession, getToken, requireAccess, db, service } = vi.hoisted(()
     $transaction: vi.fn(),
     $queryRaw: vi.fn(),
     chapter: { findFirst: vi.fn() },
-    membership: { findFirst: vi.fn(), findFirstOrThrow: vi.fn(), findUnique: vi.fn(), count: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    membership: { findFirst: vi.fn(), findFirstOrThrow: vi.fn(), findUnique: vi.fn(), count: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    user: { findUnique: vi.fn() },
+    changeRecord: { create: vi.fn() },
     event: { findMany: vi.fn(), count: vi.fn() },
   },
   service: { getUserDuesPayments: vi.fn(), getDuesPayments: vi.fn(), getExpenses: vi.fn() },
@@ -130,7 +132,7 @@ describe("changing roles", () => {
 
   it("stops an admin making themselves owner", async () => {
     requireAccess.mockResolvedValue({ membership: { id: "m", role: "ADMIN" } });
-    db.membership.findUnique.mockResolvedValue({ id: "m", role: "ADMIN", chapterId: "c", chapter: { slug: "abc" } });
+    db.membership.findUnique.mockResolvedValue({ id: "m", role: "ADMIN", chapterId: "c", chapter: { slug: "abc" }, user: { name: "Mia" } });
     db.membership.findFirst.mockResolvedValue({ role: "ADMIN" });
     db.membership.findFirstOrThrow.mockResolvedValue({ role: "ADMIN" });
     db.membership.count.mockResolvedValue(1);
@@ -140,7 +142,7 @@ describe("changing roles", () => {
 
   it("goes by the roles as they are once it is this change's turn", async () => {
     requireAccess.mockResolvedValue({ membership: { id: "m", role: "OWNER" } });
-    db.membership.findUnique.mockResolvedValue({ id: "n", role: "OWNER", chapterId: "c", chapter: { slug: "abc" } });
+    db.membership.findUnique.mockResolvedValue({ id: "n", role: "OWNER", chapterId: "c", chapter: { slug: "abc" }, user: { name: "Mia" } });
     db.membership.findFirst.mockResolvedValue({ role: "MEMBER" });
     db.membership.findFirstOrThrow.mockResolvedValue({ role: "OWNER" });
     db.membership.count.mockResolvedValue(0);
@@ -153,18 +155,32 @@ describe("changing roles", () => {
 
   it("logs the role the member had when this change ran", async () => {
     requireAccess.mockResolvedValue({ membership: { id: "m", role: "OWNER" } });
-    db.membership.findUnique.mockResolvedValue({ id: "n", role: "MEMBER", chapterId: "c", chapter: { slug: "abc" } });
+    db.membership.findUnique.mockResolvedValue({ id: "n", role: "MEMBER", chapterId: "c", chapter: { slug: "abc" }, user: { name: "Mia" } });
     db.membership.findFirst.mockResolvedValue({ role: "OWNER" });
     db.membership.findFirstOrThrow.mockResolvedValue({ role: "ADMIN" });
     db.membership.count.mockResolvedValue(1);
+    db.membership.update.mockResolvedValue({ role: "OWNER" });
     expect((await sendRole("n", "OWNER")).status).toBe(200);
+    expect(db.changeRecord.create.mock.calls[0][0].data).toMatchObject({
+      action: "role.changed",
+      changes: [{ field: "Role", from: "Admin", to: "Owner" }],
+    });
     expect(vi.mocked(logAuditEntry).mock.calls[0][0].metadata).toMatchObject({ from: "ADMIN", to: "OWNER" });
+  });
+
+  it("won't make someone an admin before they can sign in", async () => {
+    requireAccess.mockResolvedValue({ membership: { id: "m", role: "OWNER" } });
+    db.membership.findUnique.mockResolvedValue({
+      id: "n", role: "MEMBER", chapterId: "c", chapter: { slug: "abc" }, user: { name: "Mia", rosterChapterId: "c" },
+    });
+    expect((await sendRole("n", "ADMIN")).status).toBe(403);
+    expect(db.membership.update).not.toHaveBeenCalled();
   });
 
   it("won't deactivate an owner, but can bring one back", async () => {
     requireAccess.mockResolvedValue({ user: { id: "me" }, membership: { id: "m", role: "ADMIN" } });
     db.membership.findFirst.mockResolvedValue({ id: "o", role: "OWNER", chapterId: "c", user: {}, chapter: {} });
-    db.membership.update.mockResolvedValue({ id: "o" });
+    db.membership.update.mockResolvedValue({ id: "o", role: "OWNER" });
     const send = (action: string) => {
       const body = new FormData();
       body.set("memberId", "o");
@@ -190,6 +206,16 @@ describe("changing roles", () => {
     expect(db.membership.updateMany).not.toHaveBeenCalled();
     db.membership.count.mockResolvedValue(0);
     db.membership.updateMany.mockResolvedValue({ count: 1 });
+    db.membership.findMany.mockResolvedValue([
+      { id: "m1", role: "MEMBER", user: { name: "Jordan Lee" } },
+      { id: "m2", role: "ADMIN", user: { name: "Sam Hall" } },
+    ]);
     expect((await send("deactivate")).status).toBe(200);
+    // Only people whose role really changed are named
+    expect((await send("updateRole", { role: "ADMIN" })).status).toBe(200);
+    expect(db.changeRecord.create.mock.lastCall?.[0].data).toMatchObject({
+      summary: "Changed the role of 1 member",
+      changes: [{ field: "Jordan Lee", from: "Member", to: "Admin" }],
+    });
   });
 });

@@ -54,6 +54,12 @@ All admin features are located under `/[your-chapter]/admin/` routes. These incl
 
 ## Member Management
 
+### Adding People Before They Sign Up
+- **One person**: Go to Admin → Members → Add member. Only a name is needed.
+- **A whole list**: Go to Admin → Members → Import list, and pick an Excel or CSV file or paste the rows. You see what will happen to each row before anything is saved.
+- Nobody is emailed. You can assign dues to these people and mark them paid right away.
+- When someone signs up with an invite or join code, their record becomes part of their account. If they used a different email, pick who they are on the Pending Members page, or choose "They already signed up" on the member list.
+
 ### Invitation Process
 1. **Send Invitations**:
    - Go to Admin → Members → Invite New Member

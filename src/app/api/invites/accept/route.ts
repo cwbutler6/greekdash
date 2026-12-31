@@ -7,6 +7,9 @@ import { authOptions } from "@/lib/auth-options";
 import { z } from "zod";
 import { findUserIdByEmail, normalizeEmail } from "@/lib/user-lookup";
 import { giveNewMemberDues } from "@/lib/new-member-dues";
+import { existingMembershipMessage } from "@/lib/membership-messages";
+import { findRosterPerson, linkRosterPerson } from "@/lib/roster";
+import { personName, recordChange, sentenceCase } from "@/lib/change-history";
 
 // Validation schema for accepting an invite
 const acceptInviteSchema = z.object({
@@ -92,6 +95,15 @@ export async function POST(request: Request) {
       );
     }
     
+    // An officer may have added this person to the member list already
+    const listed = await findRosterPerson(prisma, invite.chapterId, invite.email);
+    if (listed?.memberships[0] && !listed.memberships[0].isActive) {
+      return NextResponse.json(
+        { message: existingMembershipMessage(listed.memberships[0]) },
+        { status: 403 }
+      );
+    }
+
     // An invite link alone must not open someone else's account
     if (user) {
       const session = await getServerSession(authOptions);
@@ -138,7 +150,14 @@ export async function POST(request: Request) {
       }
       
       // Create membership with the role specified in the invite
-      const membership = await tx.membership.create({
+      const person = await findRosterPerson(tx, invite.chapterId, invite.email);
+      const link = person && await linkRosterPerson(tx, {
+        rosterUserId: person.id,
+        userId: user!.id,
+        chapterId: invite.chapterId,
+        newRole: invite.role,
+      });
+      const membership = link?.membership ?? await tx.membership.create({
         data: {
           userId: user!.id,
           chapterId: invite.chapterId,
@@ -156,7 +175,18 @@ export async function POST(request: Request) {
         },
       });
       
-      return { user, membership, updatedInvite };
+      const inviter = invite.createdById
+        ? await tx.user.findUnique({ where: { id: invite.createdById }, select: { name: true, email: true } })
+        : null;
+      await recordChange(tx, {
+        chapterId: invite.chapterId,
+        actor: { userId: user!.id },
+        action: "role.joined",
+        recordId: membership.id,
+        summary: `Joined as ${sentenceCase(membership.role)}${inviter ? `, invited by ${personName(inviter)}` : ""}`,
+      });
+      
+      return { user, membership, updatedInvite, wasOnList: Boolean(link?.wasOnList) };
     });
     
     // The user object must exist at this point due to the transaction logic
@@ -167,7 +197,8 @@ export async function POST(request: Request) {
       );
     }
 
-    await giveNewMemberDues(invite.chapterId, result.user.id);
+    // Officers have already set the dues of anyone on their list
+    if (!result.wasOnList) await giveNewMemberDues(invite.chapterId, result.user.id);
 
     return NextResponse.json({
       message: "Invite successfully accepted",

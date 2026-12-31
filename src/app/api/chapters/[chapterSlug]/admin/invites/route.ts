@@ -9,6 +9,7 @@ import { findUserIdByEmail } from "@/lib/user-lookup";
 import { sendEmail } from "@/lib/mail";
 import { getInviteLink } from "@/lib/invites";
 import { isChapterAdmin } from "@/lib/chapter-access";
+import { findRosterPerson } from "@/lib/roster";
 
 // Schema for creating invites
 const createInviteSchema = z.object({
@@ -154,6 +155,14 @@ export async function POST(
       );
     }
     
+    const listed = await findRosterPerson(prisma, chapter.id, email);
+    if (listed?.memberships[0]?.isActive === false) {
+      return NextResponse.json(
+        { message: "This person is on your member list, but deactivated. Reactivate them first." },
+        { status: 400 }
+      );
+    }
+
     // Check if there's already a pending invite for this email
     const existingInvite = await prisma.invite.findFirst({
       where: {

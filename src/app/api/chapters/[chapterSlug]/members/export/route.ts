@@ -4,6 +4,7 @@ import { requireChapterAdmin } from "@/lib/auth";
 import { APPROVED_ROLES } from "@/lib/chapter-access";
 import { logAuditEntry } from "@/lib/audit";
 import { toCsv } from "@/lib/utils/csv";
+import { hasAccount, memberEmail } from "@/lib/roster";
 
 // API route to export member data as CSV
 export async function GET(
@@ -76,11 +77,12 @@ export async function GET(
         'Graduation Year',
         'Deactivated Date',
         'Deactivated By',
+        'Signed Up',
       ];
 
       const csvRows = members.map(member => [
         member.user.name || '',
-        member.user.email || '',
+        memberEmail(member.user) || '',
         member.role,
         member.isActive ? 'Active' : 'Inactive',
         member.createdAt ? new Date(member.createdAt).toLocaleDateString() : '',
@@ -89,6 +91,7 @@ export async function GET(
         member.profile?.gradYear?.toString() || '',
         member.deactivatedAt ? new Date(member.deactivatedAt).toLocaleDateString() : '',
         member.deactivatedByUser?.name || '',
+        hasAccount(member.user) ? 'Yes' : 'No',
       ]);
 
       const csvContent = toCsv([csvHeaders, ...csvRows]);
@@ -112,7 +115,8 @@ export async function GET(
       members: members.map(member => ({
         id: member.id,
         name: member.user.name,
-        email: member.user.email,
+        email: memberEmail(member.user),
+        signedUp: hasAccount(member.user),
         role: member.role,
         status: member.isActive ? 'Active' : 'Inactive',
         joinDate: member.createdAt,

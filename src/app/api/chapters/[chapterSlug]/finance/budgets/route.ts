@@ -47,7 +47,7 @@ export async function POST(
     
     // Use our finance access check utility to verify tenant access and feature availability
     // For creating budgets, we require ADMIN access to ensure proper financial controls
-    const { chapter } = await requireFinanceAccess(chapterSlug, FinanceAccessRole.ADMIN);
+    const { chapter, membership } = await requireFinanceAccess(chapterSlug, FinanceAccessRole.ADMIN);
 
     // Parse and validate request body
     const body = await request.json();
@@ -55,7 +55,7 @@ export async function POST(
     const budgetData = { ...budgetInputSchema.parse(body), chapterId: chapter.id };
     
     // Create budget
-    const budget = await financeService.createBudget(budgetData);
+    const budget = await financeService.createBudget(budgetData, { userId: membership.userId });
 
     return NextResponse.json(budget, { status: 201 });
   } catch (error) {

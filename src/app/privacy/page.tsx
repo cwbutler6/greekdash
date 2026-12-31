@@ -22,6 +22,10 @@ export default function PrivacyPage() {
         <li>Your name, email address and picture from Google, if you sign in with Google.</li>
         <li>Profile details you or your chapter add, such as phone number, photo, school, major, graduation year and initiation date.</li>
         <li>What you do in your chapter: memberships, RSVPs, files, pictures, messages, dues and expense records.</li>
+        <li>
+          What a chapter&apos;s officers add about their members, such as a name, email, phone number and dues records.
+          They can do this before a member signs up.
+        </li>
         <li>What you type into a chapter&apos;s contact form.</li>
         <li>An address for your phone, if you turn on notifications in the GreekDash app. We delete it when you turn them off or sign out.</li>
         <li>Basic page visit counts and error reports. We use these to find and fix problems.</li>

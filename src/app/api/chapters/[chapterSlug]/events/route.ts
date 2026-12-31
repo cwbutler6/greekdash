@@ -82,8 +82,14 @@ export async function GET(
               where: { userId: session.user.id },
               select: { id: true, status: true },
             },
+            orders: {
+              where: { userId: session.user.id, canceledAt: null },
+              select: { token: true, _count: { select: { tickets: true } } },
+            },
             _count: {
               select: {
+                ticketTypes: true,
+                tickets: { where: { canceledAt: null } },
                 rsvps: {
                   where: {
                     status: "GOING",
@@ -112,7 +118,11 @@ export async function GET(
 
     // Return the successfully fetched events
     return NextResponse.json({
-      events: events.map(({ rsvps, ...event }) => ({ ...event, userRsvp: rsvps[0] ?? null })),
+      events: events.map(({ rsvps, orders, ...event }) => ({
+        ...event,
+        userRsvp: rsvps[0] ?? null,
+        userTickets: orders.map(({ token, _count }) => ({ token, count: _count.tickets })),
+      })),
       pagination: {
         total: totalEvents,
         pages: Math.ceil(totalEvents / limit),
