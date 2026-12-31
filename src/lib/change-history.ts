@@ -1,16 +1,7 @@
 import { Prisma } from "@/generated/prisma";
+import { prisma } from "@/lib/db";
+import { CHANGE_AREAS, type ChangeArea } from "@/lib/change-areas";
 import { formatCurrency, formatDay } from "@/lib/utils/format";
-
-/** What a change was about. An action is "area.what", such as "dues.status". */
-export const CHANGE_AREAS = {
-  dues: "Dues",
-  expense: "Expenses",
-  budget: "Budgets",
-  donation: "Donations",
-  ledger: "Other money",
-  role: "Roles and access",
-} as const;
-export type ChangeArea = keyof typeof CHANGE_AREAS;
 
 /** The signed-in person who made a change, or the system that made it by itself */
 export type Actor = { userId: string } | { system: "Stripe" | "GreekDash" };
@@ -92,4 +83,48 @@ export function listChanges<T extends object>(
     if (from !== to) changes.push({ field: label, from, to });
   }
   return changes;
+}
+
+export function isChangeArea(value: unknown): value is ChangeArea {
+  return typeof value === "string" && Object.hasOwn(CHANGE_AREAS, value);
+}
+
+/** One page of a chapter's history, newest first. `search` also looks through names in the details. */
+export async function getChangeHistory(filters: {
+  chapterId: string;
+  area?: ChangeArea;
+  search?: string;
+  from?: Date;
+  to?: Date;
+  page: number;
+  pageSize: number;
+}) {
+  const { chapterId, area, search, from, to, pageSize } = filters;
+  let matchingIds: string[] | undefined;
+  if (search) {
+    const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+    const matches = await prisma.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "ChangeRecord"
+      WHERE "chapterId" = ${chapterId}
+        AND concat_ws(' ', "summary", "actorName", "note", "changes"::text) ILIKE ${pattern}
+      ORDER BY "createdAt" DESC
+      LIMIT 5000`;
+    matchingIds = matches.map((match) => match.id);
+  }
+  const where: Prisma.ChangeRecordWhereInput = {
+    chapterId,
+    ...(area && { action: { startsWith: `${area}.` } }),
+    ...(matchingIds && { id: { in: matchingIds } }),
+    createdAt: { gte: from, lte: to },
+  };
+  const total = await prisma.changeRecord.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(1, filters.page), totalPages);
+  const entries = await prisma.changeRecord.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+  });
+  return { entries, total, page, totalPages };
 }
