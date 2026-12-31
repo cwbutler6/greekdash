@@ -95,7 +95,7 @@ function Screens() {
           <Stack.Screen name="profile" options={{ title: "Your Profile" }} />
         </Stack.Protected>
         <Stack.Protected guard={!!session && !inChapter}>
-          <Stack.Screen name="no-chapter" options={{ headerShown: false }} />
+          <Stack.Screen name="no-chapter" options={{ headerShown: false, statusBarStyle: "auto" }} />
         </Stack.Protected>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />

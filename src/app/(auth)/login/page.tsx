@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Logo } from "@/components/ui/logo";
 import { safePath } from "@/lib/safe-path";
+import { TOO_MANY_TRIES } from "@greekdash/shared/sign-in";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -135,7 +136,7 @@ function LoginForm() {
         // This is just the OAuth flow starting, not an actual error
         // Continue with the flow
       } else if (!result?.ok || result?.error) {
-        setError("Invalid email or password");
+        setError(result?.error === TOO_MANY_TRIES ? TOO_MANY_TRIES : "Invalid email or password");
         setIsLoading(false);
         return;
       }
