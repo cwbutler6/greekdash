@@ -35,13 +35,13 @@ export function HistoryFilters() {
     <form
       key={searchParams.toString()}
       onSubmit={apply}
-      className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]"
+      className="grid grid-cols-2 items-end gap-3 lg:gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]"
     >
-      <div className="space-y-2">
+      <div className="col-span-2 space-y-2 lg:col-span-1">
         <Label htmlFor="history-q">Search</Label>
         <Input id="history-q" name="q" maxLength={100} placeholder="A name, plan or expense" defaultValue={searchParams.get("q") ?? ""} />
       </div>
-      <div className="space-y-2">
+      <div className="col-span-2 space-y-2 lg:col-span-1">
         <Label htmlFor="history-area">About</Label>
         <select
           id="history-area"

@@ -31,6 +31,7 @@ export const updateEventSchema = eventFields
     description: z.string().max(5000, "Description cannot exceed 5000 characters"),
     isPublic: z.boolean(),
     status: z.enum(["UPCOMING", "CANCELED"]),
+    paymentInstructions: z.string().trim().max(500, "Use 500 characters or fewer").nullable(),
   })
   .partial();
 

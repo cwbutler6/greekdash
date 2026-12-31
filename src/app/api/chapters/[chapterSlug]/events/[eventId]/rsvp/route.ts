@@ -43,6 +43,7 @@ export async function POST(
         id: eventId,
         chapterId: chapter.id
       },
+      include: { _count: { select: { ticketTypes: true } } },
     });
 
     if (!event) {
@@ -55,6 +56,10 @@ export async function POST(
         { error: status === "CANCELED" ? "This event was canceled" : "This event is over" },
         { status: 400 }
       );
+    }
+
+    if (event._count.ticketTypes > 0) {
+      return NextResponse.json({ error: "This event uses tickets. Refresh the page to get one." }, { status: 400 });
     }
 
     // Check if event has capacity limits for "GOING" RSVPs

@@ -151,7 +151,7 @@ async function syncExpenseLedger(
 /** Money in and money out, for all time or between two dates */
 async function getIncomeAndExpenses(chapterId: string, range?: DateRange) {
   const between = range && { gte: range.from, lte: range.to };
-  const [dues, donations, expenses] = await Promise.all([
+  const [dues, donations, tickets, expenses] = await Promise.all([
     db.duesPayment.aggregate({
       where: { chapterId, ...DUES_COLLECTED, ...(between && { paidAt: between }) },
       _sum: { amount: true },
@@ -162,6 +162,11 @@ async function getIncomeAndExpenses(chapterId: string, range?: DateRange) {
       _sum: { amount: true },
       _count: true,
     }),
+    db.eventOrder.aggregate({
+      where: { chapterId, paymentStatus: "PAID", ...(between && { paidAt: between }) },
+      _sum: { totalCents: true },
+      _count: true,
+    }),
     db.expense.aggregate({
       where: { chapterId, status: "PAID", ...(between && { paidAt: between }) },
       _sum: { amount: true },
@@ -169,11 +174,11 @@ async function getIncomeAndExpenses(chapterId: string, range?: DateRange) {
     }),
   ]);
   const totalDonations = donations._sum.amount || 0;
-  const income = (dues._sum.amount || 0) + totalDonations;
+  const income = (dues._sum.amount || 0) + totalDonations + (tickets._sum.totalCents || 0) / 100;
   const spent = expenses._sum.amount || 0;
   return {
     income,
-    incomeCount: dues._count + donations._count,
+    incomeCount: dues._count + donations._count + tickets._count,
     expenses: spent,
     expensesCount: expenses._count,
     balance: income - spent,

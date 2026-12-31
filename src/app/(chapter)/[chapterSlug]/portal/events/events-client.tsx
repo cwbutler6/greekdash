@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { format } from 'date-fns';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, CalendarDays, MapPin, Users } from 'lucide-react';
@@ -12,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { EventStatus } from '@/generated/prisma';
 import { currentEventStatus, eventStatusColors, eventStatusLabels } from '@/lib/event-status';
+import { ticketCount } from '@/lib/events/ticket-rules';
 import { EventRsvpForm } from './event-rsvp-form';
 
 interface Event {
@@ -24,7 +26,8 @@ interface Event {
   status: EventStatus;
   capacity: number | null;
   userRsvp: { id: string; status: 'GOING' | 'NOT_GOING' | 'MAYBE' } | null;
-  _count: { rsvps: number };
+  userTickets: { token: string; count: number }[];
+  _count: { rsvps: number; tickets: number; ticketTypes: number };
 }
 
 type EventTab = 'upcoming' | 'past' | 'all';
@@ -58,7 +61,12 @@ function EventBadges({ event }: { event: Event }) {
       <Badge className={eventStatusColors[status]} variant="secondary">
         {eventStatusLabels[status]}
       </Badge>
-      {event.userRsvp && (
+      {event.userTickets.length > 0 && (
+        <Badge className={rsvpBadges.GOING.color} variant="secondary">
+          You have {ticketCount(event.userTickets.reduce((sum, { count }) => sum + count, 0))}
+        </Badge>
+      )}
+      {event.userRsvp && event._count.ticketTypes === 0 && (
         <Badge className={rsvpBadges[event.userRsvp.status].color} variant="secondary">
           {rsvpBadges[event.userRsvp.status].label}
         </Badge>
@@ -80,7 +88,7 @@ function EventFacts({ event }: { event: Event }) {
       </span>
       <span className="flex items-center">
         <Users className="mr-1 h-4 w-4 shrink-0" />
-        {event._count.rsvps} going{event.capacity ? `, room for ${event.capacity}` : ''}
+        {event._count.ticketTypes > 0 ? event._count.tickets : event._count.rsvps} going{event.capacity ? `, room for ${event.capacity}` : ''}
       </span>
     </div>
   );
@@ -192,7 +200,21 @@ export default function PortalEventsClient({ chapterSlug }: { chapterSlug: strin
             <EventBadges event={selected} />
             <EventFacts event={selected} />
             {selected.description && <p className="whitespace-pre-line break-words">{selected.description}</p>}
-            {selectedStatus !== 'CANCELED' && selectedStatus !== 'COMPLETED' && (
+            {selected.userTickets.map(({ token, count }) => (
+              <Button key={token} asChild variant="outline">
+                <Link href={`/${chapterSlug}/tickets/${token}`} prefetch={false}>
+                  Show my {ticketCount(count)}
+                </Link>
+              </Button>
+            ))}
+            {selectedStatus !== 'CANCELED' && selectedStatus !== 'COMPLETED' && selected._count.ticketTypes > 0 && (
+              <Button asChild>
+                <Link href={`/${chapterSlug}/events/${selected.id}`}>
+                  {selected.userTickets.length > 0 ? 'Get more tickets' : 'Get tickets'}
+                </Link>
+              </Button>
+            )}
+            {selectedStatus !== 'CANCELED' && selectedStatus !== 'COMPLETED' && selected._count.ticketTypes === 0 && (
               <div className="border-t pt-4">
                 <h3 className="mb-3 text-sm font-medium">Your RSVP</h3>
                 <EventRsvpForm

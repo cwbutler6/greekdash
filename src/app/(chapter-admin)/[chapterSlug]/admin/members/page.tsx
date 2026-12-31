@@ -3,6 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import MembersClient from './members-client';
 import { requireChapterAdmin } from '@/lib/auth';
 import BulkMemberOperationsClient from './bulk-operations-client';
+import { getNewMemberPlanNames } from '@/lib/new-member-dues';
 
 interface MembersPageProps {
   params: Promise<{ chapterSlug: string }>;
@@ -14,6 +15,7 @@ export default async function MembersPage({ params, searchParams }: MembersPageP
   // The invites page links here with the email of the person to show
   const { highlight } = await searchParams;
   const { membership } = await requireChapterAdmin(chapterSlug);
+  const newMemberPlans = await getNewMemberPlanNames(membership.chapterId);
 
   return (
     <div className="container mx-auto py-6">
@@ -36,6 +38,7 @@ export default async function MembersPage({ params, searchParams }: MembersPageP
               chapterSlug={chapterSlug}
               viewerIsOwner={membership.role === 'OWNER'}
               viewerMembershipId={membership.id}
+              newMemberPlans={newMemberPlans}
               initialSearch={typeof highlight === 'string' ? highlight : ''}
             />
           </Suspense>

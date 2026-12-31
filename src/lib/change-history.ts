@@ -100,31 +100,30 @@ export async function getChangeHistory(filters: {
   pageSize: number;
 }) {
   const { chapterId, area, search, from, to, pageSize } = filters;
-  let matchingIds: string[] | undefined;
+  const conditions = [Prisma.sql`"chapterId" = ${chapterId}`];
+  if (area) conditions.push(Prisma.sql`"action" LIKE ${`${area}.%`}`);
+  // createdAt holds UTC without a time zone, so compare in UTC whatever the database session uses.
+  if (from) conditions.push(Prisma.sql`"createdAt" >= ${from.toISOString()}::timestamptz AT TIME ZONE 'UTC'`);
+  if (to) conditions.push(Prisma.sql`"createdAt" <= ${to.toISOString()}::timestamptz AT TIME ZONE 'UTC'`);
   if (search) {
     const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
-    const matches = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "ChangeRecord"
-      WHERE "chapterId" = ${chapterId}
-        AND concat_ws(' ', "summary", "actorName", "note", "changes"::text) ILIKE ${pattern}
-      ORDER BY "createdAt" DESC
-      LIMIT 5000`;
-    matchingIds = matches.map((match) => match.id);
+    conditions.push(
+      Prisma.sql`concat_ws(' ', "summary", "actorName", "note", "changes"::text) ILIKE ${pattern}`
+    );
   }
-  const where: Prisma.ChangeRecordWhereInput = {
-    chapterId,
-    ...(area && { action: { startsWith: `${area}.` } }),
-    ...(matchingIds && { id: { in: matchingIds } }),
-    createdAt: { gte: from, lte: to },
-  };
-  const total = await prisma.changeRecord.count({ where });
+  const where = Prisma.join(conditions, " AND ");
+
+  const [{ total }] = await prisma.$queryRaw<{ total: number }[]>`
+    SELECT count(*)::int AS "total" FROM "ChangeRecord" WHERE ${where}`;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(Math.max(1, filters.page), totalPages);
+  const ids = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "ChangeRecord" WHERE ${where}
+    ORDER BY "createdAt" DESC, "id" DESC
+    LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`;
   const entries = await prisma.changeRecord.findMany({
-    where,
+    where: { id: { in: ids.map(({ id }) => id) } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    skip: (page - 1) * pageSize,
-    take: pageSize,
   });
   return { entries, total, page, totalPages };
 }
