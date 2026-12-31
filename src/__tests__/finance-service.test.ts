@@ -509,6 +509,7 @@ describe('financeService', () => {
             customAmount: null,
             stripePaymentIntentId: null,
             stripeCheckoutUrl: null,
+            stripeCheckoutSessionId: null,
             receiptSentAt: null,
             user: { id: testUserId, name: 'John Doe', email: 'john@example.com', image: null },
           },
@@ -556,6 +557,7 @@ describe('financeService', () => {
             customAmount: null,
             stripePaymentIntentId: null,
             stripeCheckoutUrl: null,
+            stripeCheckoutSessionId: null,
             receiptSentAt: null,
           },
         ];
@@ -772,5 +774,21 @@ describe('financeService', () => {
         })
       );
     });
+  });
+});
+
+describe('a change that depends on what the dues are now', () => {
+  it('decides on the locked dues, and can leave them alone', async () => {
+    vi.mocked(db.$transaction).mockImplementation((async (run: (tx: typeof db) => unknown) => run(db)) as never);
+    vi.mocked(db.duesPayment.findFirst).mockResolvedValue({ id: 'd', status: 'PENDING' } as never);
+    vi.mocked(db.duesPayment.update).mockClear();
+    vi.mocked(db.$queryRaw).mockClear();
+    const decide = vi.fn(() => {
+      expect(db.$queryRaw).toHaveBeenCalled();
+      return null;
+    });
+    await financeService.changeDuesStatus('d', 'c', { system: 'Stripe' }, decide);
+    expect(decide).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING' }));
+    expect(db.duesPayment.update).not.toHaveBeenCalled();
   });
 });

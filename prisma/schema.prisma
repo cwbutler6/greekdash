@@ -57,7 +57,8 @@ model Chapter {
   stripeAvailableBalance    Int?      @default(0)     // Available balance in cents
   stripePendingBalance      Int?      @default(0)     // Pending balance in cents
   stripeBalanceLastUpdated  DateTime? // Last time balance was fetched
-  stripeConnectAccountId    String?   // For future Connect implementation
+  stripeConnectAccountId    String?   @unique // The chapter's own Stripe account, paid directly
+  stripeConnectReady        Boolean   @default(false) // Whether that account can take cards
   
   // Automatic dues emails. Off until an officer turns them on.
   duesRemindersEnabled      Boolean  @default(false)
@@ -648,6 +649,7 @@ model DuesPayment {
   // Stripe integration
   stripePaymentIntentId String?
   stripeCheckoutUrl     String?
+  stripeCheckoutSessionId String?
   
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt

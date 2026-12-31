@@ -1,4 +1,5 @@
-import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
+import { canPayOnline } from "@/lib/stripe-connect";
+import { recordReturningPayment } from "@/lib/dues-checkout";
 import { requireChapterAccess } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { redirect } from 'next/navigation';
@@ -6,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MemberDuesPayments } from '@/components/finances/dues/member-dues-payments';
 import { DuesStatusLabel } from '@/components/ui/dues-status';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
 // Since the payment-history component seems to be missing a type declaration file,
@@ -63,10 +65,13 @@ function PaymentHistory({ payments }: { payments: PaymentRecord[] }) {
 
 export default async function MemberDuesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ chapterSlug: string }>;
+  searchParams: Promise<{ payment?: string; dues?: string }>;
 }) {
   const { chapterSlug } = await params;
+  const { payment: paymentResult, dues: paidDuesId } = await searchParams;
   
   // Server-side auth check
   const { membership, user } = await requireChapterAccess(chapterSlug);
@@ -78,6 +83,14 @@ export default async function MemberDuesPage({
   });
 
   if (!chapter) redirect('/login');
+
+  // Back from paying: don't make them wait for Stripe's message to see it
+  const justPaid = paymentResult === 'success' && typeof paidDuesId === 'string';
+  if (justPaid) {
+    await recordReturningPayment(paidDuesId, chapter.id, user.id).catch((error) =>
+      console.error('Could not check a returning payment:', error)
+    );
+  }
 
   // Fetch outstanding dues
   const outstandingDues = await prisma.duesPayment.findMany({
@@ -131,16 +144,28 @@ export default async function MemberDuesPage({
   });
 
   // Check if chapter has payment enabled
-  const hasPaymentEnabled = ONLINE_PAYMENTS_ENABLED && Boolean(chapter.stripeCustomerId);
+  const hasPaymentEnabled = canPayOnline(chapter);
+  const stillClearing = justPaid && outstandingDues.some((due) => due.id === paidDuesId);
 
   return (
     <div className="container py-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Chapter Dues</h1>
         <p className="text-muted-foreground">
-          {ONLINE_PAYMENTS_ENABLED ? "View and pay your chapter dues" : "View your chapter dues"}
+          {hasPaymentEnabled ? "View and pay your chapter dues" : "View your chapter dues"}
         </p>
       </div>
+
+      {justPaid && (
+        <Alert>
+          <AlertTitle>Thank you</AlertTitle>
+          <AlertDescription>
+            {stillClearing
+              ? "Your payment is being processed. Card payments show here in a minute or two, and bank payments can take a few days. You don't need to pay again."
+              : "Your payment went through. You can see it under Payment History."}
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Tabs defaultValue="dues">
         <TabsList>
