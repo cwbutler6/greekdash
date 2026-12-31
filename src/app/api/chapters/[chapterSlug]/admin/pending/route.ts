@@ -4,7 +4,9 @@ import { MembershipRole } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
 import { isChapterAdmin } from "@/lib/chapter-access";
-import { giveNewMemberDues } from "@/lib/new-member-dues";
+import { personName, recordChange } from "@/lib/change-history";
+import { approveMember, readRosterChoice } from "@/lib/approve-member";
+import { RosterPersonGoneError } from "@/lib/roster";
 
 /**
  * GET: List all pending membership requests for a chapter
@@ -71,7 +73,14 @@ export async function GET(
       },
     });
     
-    return NextResponse.json({ pendingMembers });
+    // People officers added who haven't signed up. One of them may be asking to join.
+    const listed = await prisma.user.findMany({
+      where: { rosterChapterId: chapter.id },
+      select: { id: true, name: true, contactEmail: true },
+      orderBy: { name: "asc" },
+    });
+    
+    return NextResponse.json({ pendingMembers, listed });
   } catch (error) {
     console.error("Error fetching pending membership requests:", error);
     return NextResponse.json(
@@ -125,7 +134,8 @@ export async function PATCH(
     }
     
     // Parse request body
-    const { memberId, action } = await request.json();
+    const body = await request.json();
+    const { memberId, action } = body;
     
     if (!memberId) {
       return NextResponse.json(
@@ -158,30 +168,33 @@ export async function PATCH(
     }
     
     if (action === "approve") {
-      // Update membership role to MEMBER
-      const updatedMembership = await prisma.membership.update({
-        where: { id: memberId },
-        data: { role: MembershipRole.MEMBER },
-        include: {
-          user: {
-            select: {
-              name: true,
-              email: true,
-            },
-          },
-        },
+      const { membership: updatedMembership, linked, repeatedPlans } = await approveMember({
+        chapterId: chapter.id,
+        membershipId: memberId,
+        approvedById: session.user.id,
+        rosterUserId: readRosterChoice(body),
       });
-      
-      await giveNewMemberDues(chapter.id, updatedMembership.userId);
 
       return NextResponse.json({
         message: "Membership request approved",
         membership: updatedMembership,
+        linked,
+        repeatedPlans,
       });
     } else {
       // Delete the membership request
-      await prisma.membership.delete({
-        where: { id: memberId },
+      await prisma.$transaction(async (tx) => {
+        const denied = await tx.membership.delete({
+          where: { id: memberId },
+          include: { user: { select: { name: true, email: true } } },
+        });
+        await recordChange(tx, {
+          chapterId: chapter.id,
+          actor: { userId: session.user.id },
+          action: "role.denied",
+          recordId: memberId,
+          summary: `Turned down ${personName(denied.user)}'s request to join`,
+        });
       });
       
       return NextResponse.json({
@@ -189,6 +202,9 @@ export async function PATCH(
       });
     }
   } catch (error) {
+    if (error instanceof RosterPersonGoneError) {
+      return NextResponse.json({ message: error.message }, { status: 409 });
+    }
     console.error("Error processing membership request:", error);
     return NextResponse.json(
       { message: "Failed to process membership request" },

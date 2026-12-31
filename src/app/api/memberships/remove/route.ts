@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
 import { MembershipRole } from "@/generated/prisma";
+import { hasAccount } from "@/lib/roster";
+import { personName, recordChange, sentenceCase } from "@/lib/change-history";
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,7 +35,10 @@ export async function POST(request: NextRequest) {
     // Verify the target member belongs to the same chapter
     const targetMembership = await prisma.membership.findUnique({
       where: { id: memberId },
-      include: { chapter: true }
+      include: {
+        chapter: true,
+        user: { select: { name: true, email: true, contactEmail: true, rosterChapterId: true } },
+      }
     });
 
     if (!targetMembership) {
@@ -67,9 +72,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Delete the membership
-    await prisma.membership.delete({
-      where: { id: memberId }
+    const { userId, chapterId, user } = targetMembership;
+    await prisma.$transaction(async (tx) => {
+      const removed = await tx.membership.delete({ where: { id: memberId } });
+      await recordChange(tx, {
+        chapterId,
+        actor: { userId: adminMembership.userId },
+        action: "role.removed",
+        recordId: memberId,
+        summary: `Removed ${personName(user)} from the chapter`,
+        changes: [{ field: "Role", from: sentenceCase(removed.role), to: null }],
+      });
+      if (hasAccount(user)) return;
+
+      // An invite sent earlier must not bring them back
+      if (user.contactEmail) {
+        await tx.invite.deleteMany({ where: { chapterId, email: user.contactEmail, accepted: false } });
+      }
+      // Dues stay in the chapter's records. With none, nothing is left to keep.
+      await tx.user.deleteMany({
+        where: { id: userId, rosterChapterId: chapterId, duesPayments: { none: {} }, duesPlanAssignments: { none: {} } },
+      });
     });
 
     return NextResponse.json({ success: true });

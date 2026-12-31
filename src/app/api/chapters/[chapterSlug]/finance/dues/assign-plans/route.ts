@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requireChapterAdmin } from '@/lib/auth';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
+import { personName, recordChange } from "@/lib/change-history";
 
 const assignPlansSchema = z.object({
   duesPlanId: z.string(),
@@ -28,6 +29,14 @@ export async function POST(
 
     const validatedData = assignPlansSchema.parse(body);
     const { duesPlanId, assignmentType, memberIds, roles, notes } = validatedData;
+
+    const plan = await prisma.duesPlan.findFirst({
+      where: { id: duesPlanId, chapterId: membership.chapterId },
+      select: { name: true },
+    });
+    if (!plan) {
+      return NextResponse.json({ error: 'Dues plan not found' }, { status: 404 });
+    }
 
     // Get target members based on assignment type
     let targetMembers;
@@ -58,31 +67,41 @@ export async function POST(
     }
 
     // Create plan assignments
-    const assignments = await Promise.all(
-      targetMembers.map(member =>
-        prisma.duesPlanAssignment.upsert({
-          where: {
-            duesPlanId_userId_chapterId: {
-              duesPlanId,
-              userId: member.userId,
-              chapterId: membership.chapterId,
-            },
-          },
-          update: {
-            isActive: true,
-            assignedBy: membership.userId,
-            notes,
-          },
-          create: {
-            duesPlanId,
-            userId: member.userId,
-            chapterId: membership.chapterId,
-            assignedBy: membership.userId,
-            notes,
-          },
-        })
-      )
-    );
+    const assignments = await prisma.$transaction(async (tx) => {
+      // Two writes however many members there are, so a big chapter can't run out of time
+      const where = {
+        duesPlanId,
+        chapterId: membership.chapterId,
+        userId: { in: targetMembers.map((member) => member.userId) },
+      };
+      await tx.duesPlanAssignment.updateMany({
+        where,
+        data: { isActive: true, assignedBy: membership.userId, notes },
+      });
+      await tx.duesPlanAssignment.createMany({
+        data: targetMembers.map((member) => ({
+          duesPlanId,
+          userId: member.userId,
+          chapterId: membership.chapterId,
+          assignedBy: membership.userId,
+          notes,
+        })),
+        skipDuplicates: true,
+      });
+      const saved = await tx.duesPlanAssignment.findMany({ where });
+      if (saved.length > 0) {
+        await recordChange(tx, {
+          chapterId: membership.chapterId,
+          actor: { userId: membership.userId },
+          action: "dues.plan_assigned",
+          recordId: duesPlanId,
+          summary: `Put ${saved.length} ${saved.length === 1 ? "member" : "members"} on dues plan "${plan.name}"`,
+          changes: [{ field: "Members", from: null, to: targetMembers.map((member) => personName(member.user)).join(", ") }],
+          note: notes,
+        });
+      }
+      return saved;
+    });
 
     return NextResponse.json({
       success: true,

@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { z } from 'zod';
 import { DonationCampaignStatus } from '@/generated/prisma';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
+import { recordChange } from "@/lib/change-history";
 
 const createCampaignSchema = z.object({
   title: z.string().min(1).max(100),
@@ -58,15 +59,25 @@ export async function POST(
     const body = await request.json();
     const validatedData = createCampaignSchema.parse(body);
 
-    const campaign = await prisma.donationCampaign.create({
-      data: {
-        title: validatedData.title,
-        description: validatedData.description || '',
-        goalAmount: validatedData.goalAmount,
-        status: validatedData.status,
-        chapterId: access.chapter!.id,
-        createdById: access.user.id,
-      },
+    const campaign = await prisma.$transaction(async (tx) => {
+      const created = await tx.donationCampaign.create({
+        data: {
+          title: validatedData.title,
+          description: validatedData.description || '',
+          goalAmount: validatedData.goalAmount,
+          status: validatedData.status,
+          chapterId: access.chapter!.id,
+          createdById: access.user.id,
+        },
+      });
+      await recordChange(tx, {
+        chapterId: created.chapterId,
+        actor: { userId: access.user.id },
+        action: "donation.campaign_created",
+        recordId: created.id,
+        summary: `Created donation campaign "${created.title}"`,
+      });
+      return created;
     });
 
     return NextResponse.json(campaign);

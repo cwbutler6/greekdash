@@ -211,7 +211,7 @@ export async function POST(
       const duesPayments = await financeService.createBulkDuesPayments({
         ...validatedData,
         duesPlanId,
-      });
+      }, { userId: session.user.id });
       return NextResponse.json(duesPayments, { status: 201 });
     } else {
       // Validate with single schema
@@ -240,7 +240,7 @@ export async function POST(
       }
       
       // Create single dues payment
-      const duesPayment = await financeService.createDuesPayment(validatedData);
+      const duesPayment = await financeService.createDuesPayment(validatedData, { userId: session.user.id });
       return NextResponse.json(duesPayment, { status: 201 });
     }
   } catch (error) {

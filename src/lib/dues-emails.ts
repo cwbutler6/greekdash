@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { sendEmail } from '@/lib/mail';
 import { ACTIVE_MEMBER } from '@/lib/chapter-access';
+import { memberEmail } from '@/lib/roster';
 import { DUES_OWED } from '@/lib/services/finance-service';
 import { formatCurrency, formatDate } from '@/lib/utils/format';
 import type { DuesReminderStage } from '@/generated/prisma';
@@ -35,11 +36,6 @@ export function reminderStage(dueDate: Date, now: Date) {
   const daysLate = utcDay(now) - utcDay(dueDate);
   const match = STAGES.find(({ day }) => daysLate >= day && daysLate < day + CATCH_UP_DAYS);
   return match ? { stage: match.stage, waited: daysLate - match.day } : null;
-}
-
-/** Members without an account have the address an officer typed in contactEmail */
-export function memberEmail(user: { email: string | null; contactEmail?: string | null }) {
-  return user.email ?? user.contactEmail ?? null;
 }
 
 function describeDueDate(dueDate: Date, now: Date) {

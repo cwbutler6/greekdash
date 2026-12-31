@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
 import { sendEmail } from '@/lib/mail';
-import { memberEmail } from '@/lib/dues-emails';
+import { memberEmail } from '@/lib/roster';
 import { formatCurrency, formatDate } from '@/lib/utils/format';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 

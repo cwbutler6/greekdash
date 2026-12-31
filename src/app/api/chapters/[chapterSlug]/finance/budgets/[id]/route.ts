@@ -96,7 +96,8 @@ export async function PATCH(
     const budget = await financeService.updateBudget(
       id,
       chapter.id,
-      validatedData
+      validatedData,
+      { userId: session.user.id }
     );
 
     return NextResponse.json(budget);
@@ -148,7 +149,7 @@ export async function DELETE(
     }
     
     // Delete budget
-    await financeService.deleteBudget(id, chapter.id);
+    await financeService.deleteBudget(id, chapter.id, { userId: session.user.id });
 
     return NextResponse.json({ success: true });
   } catch (error) {
