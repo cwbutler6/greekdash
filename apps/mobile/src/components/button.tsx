@@ -9,9 +9,22 @@ interface ButtonProps {
   busy?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** What a screen reader says, when the words on the button aren't enough */
+  accessibilityLabel?: string;
+  /** For a button that opens something under it */
+  expanded?: boolean;
 }
 
-export function Button({ label, onPress, kind = "primary", busy = false, disabled = false, style }: ButtonProps) {
+export function Button({
+  label,
+  onPress,
+  kind = "primary",
+  busy = false,
+  disabled = false,
+  style,
+  accessibilityLabel = label,
+  expanded,
+}: ButtonProps) {
   const theme = useTheme();
   const [fill, text] = {
     primary: [theme.primary, theme.primaryForeground],
@@ -25,8 +38,8 @@ export function Button({ label, onPress, kind = "primary", busy = false, disable
       onPress={onPress}
       disabled={disabled || busy}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: disabled || busy, busy }}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: disabled || busy, busy, expanded }}
       style={({ pressed }) => [
         {
           minHeight: 44,

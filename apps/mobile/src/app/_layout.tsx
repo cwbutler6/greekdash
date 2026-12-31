@@ -81,7 +81,8 @@ function Screens() {
         }}
       >
         <Stack.Protected guard={inChapter}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          {/* Screen readers read this title on the back button */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Back" }} />
           <Stack.Screen name="event/[id]" options={{ title: "Event" }} />
           <Stack.Screen name="event/form" options={{ presentation: "modal", title: "Event" }} />
           <Stack.Screen name="requests" options={{ title: "Pending Requests" }} />
