@@ -4,6 +4,7 @@ import { chapterImageSrc, LOGO_TYPES, IMAGE_TYPES_ERROR } from '@/lib/chapter-im
 import { useState, useRef, ChangeEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api-client';
+import { sendFile } from '@/lib/storage/send-file';
 import { toast } from 'sonner';
 import { Upload, X, Image as ImageIcon } from 'lucide-react';
 import Image from 'next/image';
@@ -42,9 +43,8 @@ export function LogoUpload({
   // Upload mutation
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append('file', file);
-      return apiRequest(`/api/chapters/${chapterSlug}/logo`, { body: formData });
+      const uploadId = await sendFile(chapterSlug, file, 'logo');
+      return apiRequest(`/api/chapters/${chapterSlug}/logo`, { body: { uploadId, fileName: file.name } });
     },
     onSuccess: (data) => {
       handleCancel();

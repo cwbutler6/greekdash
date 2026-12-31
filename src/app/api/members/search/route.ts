@@ -5,6 +5,7 @@ import { Prisma } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
 import { authOptions } from '@/lib/auth-options';
 import { ACTIVE_MEMBER } from '@/lib/chapter-access';
+import { withProfileImageSrc } from '@/lib/profile-images';
 
 const searchRequestSchema = z.object({
   chapterSlug: z.string().min(1),
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     ]);
 
     return NextResponse.json({
-      members,
+      members: members.map(withProfileImageSrc),
       pagination: { page, limit, totalCount, totalPages: Math.ceil(totalCount / limit) },
     });
   } catch (error) {

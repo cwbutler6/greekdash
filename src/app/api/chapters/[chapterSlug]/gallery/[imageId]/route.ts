@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { MembershipRole } from '@/generated/prisma';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
-import { deleteChapterImageFile } from "@/lib/supabase/server/chapter-image-files";
+import { deleteChapterImageFile } from "@/lib/storage/chapter-image-files";
 
 /**
  * PUT handler for updating gallery images
