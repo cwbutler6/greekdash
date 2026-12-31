@@ -48,6 +48,7 @@ export default withAuth(
       pathname === "/reset-password" ||
       pathname === "/api/auth" ||
       pathname === "/api/feedback" || // The feedback button is on the public pages too
+      pathname.startsWith("/api/cron/") || // The scheduler has no login; each job checks its own secret
       isChapterPublicPage ||
       isOAuthFlow;
       

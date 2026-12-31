@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
 import { financeService } from '@/lib/services/finance-service';
+import { sendDuesReceipt } from '@/lib/dues-emails';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
 // Schema for updating payment status
@@ -85,6 +86,9 @@ export async function PATCH(
       return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
     }
 
+    if (status === 'PAID') {
+      return NextResponse.json({ ...updatedPayment, receipt: await sendDuesReceipt(paymentId) });
+    }
     return NextResponse.json(updatedPayment);
   } catch (error) {
     console.error('Error updating payment status:', error);
