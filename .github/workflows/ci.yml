@@ -65,6 +65,39 @@ jobs:
       - name: Run unit tests
         run: pnpm test
 
+  phone-app:
+    name: Phone App
+    runs-on: ubuntu-latest
+    env:
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PNPM
+        uses: pnpm/action-setup@v5
+        with:
+          version: 9
+
+      # Expo needs a newer Node.js than the site uses
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm --filter "./packages/*" --filter "./apps/*" typecheck
+
+      - name: Bundle for iPhone and Android
+        run: pnpm mobile bundle
+
+      # Finds fonts, icons and settings a store build would stop on
+      - name: Make the iPhone and Android projects
+        run: pnpm mobile native-check
+
   e2e-tests:
     name: Build & Browser Tests
     # The locked Playwright version cannot install a browser on Ubuntu 26.04,

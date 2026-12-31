@@ -112,7 +112,7 @@ describe("people without an account", () => {
   // it to this list.
   it("moves every record a person without an account can have", () => {
     const needsAnAccount = [
-      "Account.userId", "Session.userId", "AuditLog.userId", "EventRSVP.userId", "Event.createdById",
+      "Account.userId", "Session.userId", "PushDevice.userId", "AuditLog.userId", "EventRSVP.userId", "Event.createdById",
       "Invite.acceptedById", "Invite.createdById", "Membership.deactivatedBy", "Expense.submittedById",
       "Expense.approvedById", "FeedbackRequest.userId", "File.uploaderId", "DuesPlanAssignment.assignedBy",
       "DonationCampaign.createdById", "Donation.userId", "EventOrder.userId",

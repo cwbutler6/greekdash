@@ -88,6 +88,12 @@ export const joinFormLimiter = new RateLimiter({
   keyGenerator: (ip) => `join_${ip}`,
 });
 
+export const signInLimiter = new RateLimiter({
+  maxRequests: 10,
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  keyGenerator: (ipAndEmail) => `sign_in_${ipAndEmail}`,
+});
+
 export const ticketOrderLimiter = new RateLimiter({
   maxRequests: 30, // Guests at one house or on one campus often share a network
   windowMs: 15 * 60 * 1000, // 15 minutes

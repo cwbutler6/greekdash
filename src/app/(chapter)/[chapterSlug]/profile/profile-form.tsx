@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getContrastTextColor, getTextColorOnLight } from '@/lib/utils/colors';
-import { profileSchema, type ProfileFormValues } from '@/lib/validations/profile';
+import { profileFieldLabels, profileSchema, type ProfileFormValues } from '@/lib/validations/profile';
 import { profileImageSrc } from '@/lib/profile-images';
 import { ProfileImageUpload } from '@/components/profile/profile-image-upload';
 
@@ -168,7 +168,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Full Name */}
           <div className="space-y-2">
-            <Label htmlFor="name">Full Name</Label>
+            <Label htmlFor="name">{profileFieldLabels.name}</Label>
             <Input
               id="name"
               {...register('name')}
@@ -194,7 +194,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           
           {/* Phone Number */}
           <div className="space-y-2">
-            <Label htmlFor="phone">Phone Number</Label>
+            <Label htmlFor="phone">{profileFieldLabels.phone}</Label>
             <Input
               id="phone"
               {...register('phone')}
@@ -207,7 +207,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           
           {/* School Name */}
           <div className="space-y-2">
-            <Label htmlFor="schoolName">School/University</Label>
+            <Label htmlFor="schoolName">{profileFieldLabels.schoolName}</Label>
             <Input
               id="schoolName"
               {...register('schoolName')}
@@ -220,7 +220,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           
           {/* Major */}
           <div className="space-y-2">
-            <Label htmlFor="major">Major</Label>
+            <Label htmlFor="major">{profileFieldLabels.major}</Label>
             <Input
               id="major"
               {...register('major')}
@@ -233,7 +233,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           
           {/* Discipline */}
           <div className="space-y-2">
-            <Label htmlFor="discipline">Discipline/Field of Study</Label>
+            <Label htmlFor="discipline">{profileFieldLabels.discipline}</Label>
             <Input
               id="discipline"
               {...register('discipline')}
@@ -246,7 +246,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           
           {/* Graduation Year */}
           <div className="space-y-2">
-            <Label htmlFor="gradYear">Graduation Year</Label>
+            <Label htmlFor="gradYear">{profileFieldLabels.gradYear}</Label>
             <Input
               id="gradYear"
               {...register('gradYear')}
@@ -259,7 +259,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           
           {/* Line Name */}
           <div className="space-y-2">
-            <Label htmlFor="lineName">Line Name</Label>
+            <Label htmlFor="lineName">{profileFieldLabels.lineName}</Label>
             <Input
               id="lineName"
               {...register('lineName')}
@@ -272,7 +272,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           
           {/* Line Group */}
           <div className="space-y-2">
-            <Label htmlFor="lineGroup">Line Group</Label>
+            <Label htmlFor="lineGroup">{profileFieldLabels.lineGroup}</Label>
             <Input
               id="lineGroup"
               {...register('lineGroup')}
@@ -285,7 +285,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
           
           {/* Crossing Date */}
           <div className="space-y-2">
-            <Label htmlFor="crossingDate">Crossing/Initiation Date</Label>
+            <Label htmlFor="crossingDate">{profileFieldLabels.crossingDate}</Label>
             <Input
               id="crossingDate"
               type="date"
@@ -299,7 +299,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
         
         {/* Bio */}
         <div className="space-y-2">
-          <Label htmlFor="bio">Bio</Label>
+          <Label htmlFor="bio">{profileFieldLabels.bio}</Label>
           <textarea
             id="bio"
             {...register('bio')}

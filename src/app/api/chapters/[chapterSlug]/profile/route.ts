@@ -2,7 +2,50 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth-options";
-import { profileSchema } from "@/lib/validations/profile";
+import { ACTIVE_MEMBER } from "@/lib/chapter-access";
+import { profileSchema, type ProfileFormValues } from "@/lib/validations/profile";
+
+// GET: What the signed-in member's profile form starts with
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ chapterSlug: string }> }
+) {
+  try {
+    const { chapterSlug } = await params;
+    const session = await getServerSession(authOptions);
+    if (!session?.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const membership = await prisma.membership.findFirst({
+      where: { userId: session.user.id, chapter: { slug: chapterSlug }, ...ACTIVE_MEMBER },
+      select: {
+        user: { select: { name: true } },
+        profile: {
+          select: {
+            phone: true, major: true, discipline: true, schoolName: true, gradYear: true,
+            lineName: true, lineGroup: true, crossingDate: true, bio: true,
+          },
+        },
+      },
+    });
+    if (!membership) {
+      return NextResponse.json({ error: "You are not a member of this chapter" }, { status: 403 });
+    }
+
+    const { user, profile } = membership;
+    const values: ProfileFormValues = {
+      ...profile,
+      name: user.name ?? "",
+      gradYear: profile?.gradYear?.toString() ?? null,
+      crossingDate: profile?.crossingDate?.toISOString().slice(0, 10) ?? null,
+    };
+    return NextResponse.json({ profile: values });
+  } catch (error) {
+    console.error("Error reading profile:", error);
+    return NextResponse.json({ error: "Could not load your profile" }, { status: 500 });
+  }
+}
 
 // PUT: Update user profile for specific chapter context
 export async function PUT(

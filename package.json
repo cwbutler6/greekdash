@@ -20,10 +20,12 @@
     "db:reset": "prisma migrate reset --force",
     "db:reset:seed": "prisma migrate reset --force && pnpm db:seed",
     "supabase:dashboard": "open http://localhost:54323",
-    "supabase:start": "pnpm dlx supabase start"
+    "supabase:start": "pnpm dlx supabase start",
+    "mobile": "pnpm --filter @greekdash/mobile"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
+    "@greekdash/shared": "workspace:*",
     "@hookform/resolvers": "^5.0.1",
     "@prisma/client": "^6.7.0",
     "@radix-ui/react-alert-dialog": "^1.1.13",
@@ -87,7 +89,7 @@
     "@types/bcrypt": "^5.0.2",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "^19",
+    "@types/react": "^19.3.0",
     "@types/react-dom": "^19",
     "@types/sanitize-html": "^2.16.2",
     "@types/supertest": "^6.0.2",

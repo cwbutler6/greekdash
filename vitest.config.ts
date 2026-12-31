@@ -5,7 +5,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['**/__tests__/**/*.test.{ts,tsx}', '**/*.test.{ts,tsx}'],
-    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/.next/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/.next/**', 'apps/**'],
     globals: true,
     coverage: {
       provider: 'v8',

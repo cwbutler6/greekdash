@@ -8,4 +8,4 @@ export const broadcastAudience = {
   members: { isActive: true, role: MembershipRole.MEMBER },
 };
 
-export type BroadcastFilter = keyof typeof broadcastAudience;
+export type { BroadcastFilter } from "@greekdash/shared/validations/broadcast";

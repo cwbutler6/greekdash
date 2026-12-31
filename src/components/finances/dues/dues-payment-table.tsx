@@ -37,7 +37,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { formatDay } from '@/lib/utils/format';
-import { isPastDue } from '@/lib/dues-dates';
+import { currentDuesStatus } from '@greekdash/shared/dues';
 import { useSingleRun } from '@/hooks/use-single-run';
 import { MoreHorizontal, CheckCircle, XCircle, CreditCard, Clock, Trash2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -315,11 +315,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled, receiptsEnabled 
                 </TableCell>
                 <TableCell data-label="Status">
                   <DuesStatusLabel
-                    status={
-                      payment.status === 'PENDING' && isPastDue(payment.dueDate)
-                        ? 'OVERDUE'
-                        : payment.status
-                    }
+                    status={currentDuesStatus(payment)}
                   />
                 </TableCell>
                 <TableCell data-label="Payment Date">
