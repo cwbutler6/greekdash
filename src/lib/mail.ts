@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 let resend: Resend | undefined;
 
 // Define email template types for type safety
-export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'duesReminder' | 'chapterBroadcast' | 'donationConfirmation' | 'adminNotice' | 'memberMessage';
+export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'duesReminder' | 'chapterBroadcast' | 'donationConfirmation' | 'adminNotice' | 'memberMessage' | 'eventTickets';
 
 // Names are typed by users, so they can't go into an HTML email as they are
 const escapeHtml = (value: string) =>
@@ -182,6 +182,39 @@ You get this email because you are an admin of ${chapterName} on GreekDash.
 `
   }),
 
+  // Tickets for somebody who may have no account
+  eventTickets: (ticket: { name: string; chapterName: string; eventTitle: string; eventTime: string; eventLocation: string; ticketCount: string; paymentNote: string; link: string }) => ({
+    subject: `Your tickets for ${ticket.eventTitle}`,
+    react: null,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        ${logo}
+        <h2 style="color: #0b3038;">You're on the list</h2>
+        <p>Hello ${escapeHtml(ticket.name)},</p>
+        <p>You have ${ticket.ticketCount} for this event from <strong>${escapeHtml(ticket.chapterName)}</strong>:</p>
+        <p><strong>${escapeHtml(ticket.eventTitle)}</strong><br>${ticket.eventTime}<br>${escapeHtml(ticket.eventLocation)}</p>
+        ${ticket.paymentNote ? `<p style="border-left: 4px solid #f4732a; padding-left: 15px; white-space: pre-line;">${escapeHtml(ticket.paymentNote)}</p>` : ''}
+        <p style="margin: 30px 0;"><a href="${ticket.link}" style="background-color: #0b3038; color: white; padding: 12px 24px; text-decoration: none; border-radius: 0 0 0 12px; font-weight: bold;">Show my tickets</a></p>
+        <p>Open them at the door so an officer can check you in. If you can't come, you can cancel on the same page.</p>
+        <p style="font-size: 12px; color: #666;">Anyone with this link can use your tickets, so only share it with your guests. Didn't sign up? Someone may have typed your address by mistake. Open the link to cancel.</p>
+      </div>
+    `,
+    text: `You're on the list
+
+Hello ${ticket.name},
+
+You have ${ticket.ticketCount} for this event from ${ticket.chapterName}:
+
+${ticket.eventTitle}
+${ticket.eventTime}
+${ticket.eventLocation}
+${ticket.paymentNote ? `\n${ticket.paymentNote}\n` : ''}
+Show your tickets at the door, or cancel them: ${ticket.link}
+
+Anyone with this link can use your tickets, so only share it with your guests. Didn't sign up? Someone may have typed your address by mistake. Open the link to cancel.
+`
+  }),
+
   // One member writing to another from the directory
   memberMessage: (chapterName: string, subject: string, message: string, senderName: string) => ({
     subject,
@@ -314,6 +347,13 @@ interface EmailData {
   message?: string;
   senderName?: string;
   
+  // For event tickets
+  eventTitle?: string;
+  eventTime?: string;
+  eventLocation?: string;
+  ticketCount?: string;
+  paymentNote?: string;
+  
   // For donation confirmation
   donorName?: string;
   amount?: number;
@@ -382,6 +422,18 @@ export async function sendEmail(
           data.message || '',
           data.senderName || 'A member'
         );
+        break;
+      case 'eventTickets':
+        emailContent = emailTemplates.eventTickets({
+          name: data.name || 'there',
+          chapterName: data.chapterName || '',
+          eventTitle: data.eventTitle || '',
+          eventTime: data.eventTime || '',
+          eventLocation: data.eventLocation || '',
+          ticketCount: data.ticketCount || '',
+          paymentNote: data.paymentNote || '',
+          link: data.link || '',
+        });
         break;
       case 'adminNotice':
         emailContent = emailTemplates.adminNotice(

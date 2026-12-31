@@ -75,6 +75,7 @@ model Chapter {
   subscription   Subscription?  // One chapter has one subscription
   invites        Invite[]       // One chapter has many invites
   events         Event[]        // One chapter has many events
+  eventOrders    EventOrder[]   // Ticket orders for this chapter's events
   auditLogs      AuditLog[]     // Audit logs for this chapter
   changeRecords  ChangeRecord[] // Who changed money records and roles
   galleryImages  GalleryImage[] // One chapter has many gallery images
@@ -123,6 +124,7 @@ model User {
   createdInvites  Invite[]    @relation("createdInvites")  // Invites created by this user
   createdEvents  Event[]      @relation("createdEvents")   // Events created by this user
   rsvps          EventRSVP[]   // RSVPs to events
+  eventOrders    EventOrder[]  // Tickets this user got while signed in
   auditLogs      AuditLog[]   // Audit logs created by this user
   deactivatedMemberships Membership[] @relation("DeactivatedMemberships") // Memberships deactivated by this user
   
@@ -307,6 +309,7 @@ model Event {
   capacity       Int?
   isPublic       Boolean      @default(true)
   status         EventStatus  @default(UPCOMING)
+  paymentInstructions String? @db.Text // How to pay for a ticket by hand
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   
@@ -318,6 +321,9 @@ model Event {
   chapter        Chapter      @relation(fields: [chapterId], references: [id], onDelete: Cascade)
   createdBy      User         @relation("createdEvents", fields: [createdById], references: [id])
   rsvps          EventRSVP[]  // All RSVPs for this event
+  ticketTypes    EventTicketType[] // An event with any on sale takes tickets instead of RSVPs
+  orders         EventOrder[]
+  tickets        EventTicket[]
   
   @@index([chapterId])
   @@index([createdById])
@@ -343,6 +349,91 @@ model EventRSVP {
   @@index([eventId])
   @@index([userId])
   @@index([status])
+}
+
+enum TicketAudience {
+  EVERYONE
+  MEMBERS
+}
+
+enum TicketPaymentStatus {
+  FREE
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+// A kind of ticket, such as "Member" or "Guest"
+model EventTicketType {
+  id           String         @id @default(cuid())
+  name         String
+  description  String?
+  priceCents   Int            @default(0)
+  quantity     Int?           // Empty means no limit of its own
+  maxPerPerson Int            @default(10)
+  audience     TicketAudience @default(EVERYONE)
+  isOnSale     Boolean        @default(true)
+  salesEndAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  eventId      String
+  event        Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tickets      EventTicket[]
+
+  @@index([eventId])
+}
+
+// One person's tickets for one event. The person may have no account.
+model EventOrder {
+  id            String              @id @default(cuid())
+  token         String              @unique // Opens the ticket page without signing in
+  buyerName     String
+  buyerEmail    String?             // Empty when an officer added a guest without one
+  totalCents    Int
+  paymentStatus TicketPaymentStatus
+  paymentMethod String?             // How it was paid by hand, such as "Cash"
+  paidAt        DateTime?
+  canceledAt    DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  eventId       String
+  chapterId     String
+  userId        String?             // Only when a signed-in member got the tickets
+
+  event         Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  chapter       Chapter             @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  user          User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tickets       EventTicket[]
+  transaction   Transaction?        @relation("eventOrderTransaction")
+
+  @@index([eventId])
+  @@index([chapterId, paidAt])
+  @@index([userId])
+}
+
+// One seat. It has its own code so each guest can arrive separately.
+model EventTicket {
+  id           String          @id @default(cuid())
+  code         String          @unique // Shown on the ticket and in its QR code
+  attendeeName String
+  priceCents   Int             // What it cost when it was ordered
+  canceledAt   DateTime?       // Set along with its order, so seats can be counted from this table alone
+  checkedInAt  DateTime?
+  createdAt    DateTime        @default(now())
+
+  eventId      String
+  orderId      String
+  ticketTypeId String
+
+  event        Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  order        EventOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketType   EventTicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, canceledAt])
+  @@index([orderId])
+  @@index([ticketTypeId])
 }
 
 model AuditLog {
@@ -446,6 +537,7 @@ enum TransactionType {
   TREASURY_DEPOSIT
   TREASURY_WITHDRAWAL
   TREASURY_YIELD
+  EVENT_TICKET
 }
 
 model Budget {
@@ -587,12 +679,14 @@ model Transaction {
   expenseId       String?         @unique
   duesPaymentId   String?         @unique
   donationId      String?         @unique
+  eventOrderId    String?         @unique
   
   // Relations
   chapter         Chapter         @relation(fields: [chapterId], references: [id], onDelete: Cascade)
   expense         Expense?        @relation("expenseTransaction", fields: [expenseId], references: [id])
   duesPayment     DuesPayment?    @relation("duesTransaction", fields: [duesPaymentId], references: [id])
   donation        Donation?       @relation("donationTransaction", fields: [donationId], references: [id])
+  eventOrder      EventOrder?     @relation("eventOrderTransaction", fields: [eventOrderId], references: [id])
   
   @@index([chapterId, createdAt])
   @@index([type])

@@ -36,6 +36,7 @@ vi.mock('@/lib/db', () => {
       createManyAndReturn: vi.fn(),
     },
     donation: { aggregate: vi.fn() },
+    eventOrder: { aggregate: vi.fn() },
     duesPlan: { findUnique: vi.fn() },
     user: { findUnique: vi.fn(), findMany: vi.fn() },
     changeRecord: { create: vi.fn() },
@@ -610,19 +611,24 @@ describe('financeService', () => {
       }
     );
 
-    it('counts only dues that were really paid', async () => {
+    it('counts only dues and tickets that were really paid', async () => {
       const empty = { _sum: { amount: 0 }, _count: 0 } as never;
       vi.mocked(db.duesPayment.aggregate).mockResolvedValue({ _sum: { amount: 300 }, _count: 3 } as never);
       vi.mocked(db.donation.aggregate).mockResolvedValue(empty);
+      vi.mocked(db.eventOrder.aggregate).mockResolvedValue({ _sum: { totalCents: 4050 }, _count: 1 } as never);
       Object.assign(db.expense, { aggregate: vi.fn().mockResolvedValue({ _sum: { amount: 50 }, _count: 1 }) });
       expect(await financeService.getIncomeAndExpenses(testChapterId)).toMatchObject({
-        income: 300,
+        income: 340.5,
         expenses: 50,
-        balance: 250,
+        balance: 290.5,
       });
       expect(vi.mocked(db.duesPayment.aggregate).mock.calls[0][0].where).toEqual({
         chapterId: testChapterId,
         status: 'PAID',
+      });
+      expect(vi.mocked(db.eventOrder.aggregate).mock.calls[0][0].where).toEqual({
+        chapterId: testChapterId,
+        paymentStatus: 'PAID',
       });
     });
 

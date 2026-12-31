@@ -282,7 +282,9 @@ export default async function PublicChapterPage({ params }: PublicChapterPagePro
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                       <div className="flex-1">
                         <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                          {event.title}
+                          <Link href={`/${chapter.slug}/events/${event.id}`} className="underline underline-offset-4">
+                            {event.title}
+                          </Link>
                         </h3>
                         {event.description && (
                           <p className="text-gray-600 mb-3">{event.description}</p>
