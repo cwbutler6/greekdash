@@ -168,7 +168,7 @@ export async function PATCH(
     }
     
     if (action === "approve") {
-      const { membership: updatedMembership, linked } = await approveMember({
+      const { membership: updatedMembership, linked, repeatedPlans } = await approveMember({
         chapterId: chapter.id,
         membershipId: memberId,
         approvedById: session.user.id,
@@ -179,6 +179,7 @@ export async function PATCH(
         message: "Membership request approved",
         membership: updatedMembership,
         linked,
+        repeatedPlans,
       });
     } else {
       // Delete the membership request

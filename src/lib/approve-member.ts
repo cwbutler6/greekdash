@@ -69,5 +69,5 @@ export async function approveMember(request: {
       metadata: { targetUserName: membership.user.name, listedName: link.listedName },
     });
   }
-  return { membership, linked: Boolean(link) };
+  return { membership, linked: Boolean(link), repeatedPlans: link?.repeatedPlans ?? [] };
 }

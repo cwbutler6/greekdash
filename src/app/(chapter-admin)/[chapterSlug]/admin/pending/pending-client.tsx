@@ -1,5 +1,6 @@
 "use client";
 
+import { warnAboutRepeatedDues } from "@/components/members/repeated-dues-warning";
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -141,6 +142,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
           ? "Approved. Their dues and details from your member list are now part of their account."
           : "Membership request approved successfully"
       );
+      warnAboutRepeatedDues(data.repeatedPlans);
       await fetchPendingRequests();
       router.refresh(); // Updates the count in the menu
     } catch (err: unknown) {

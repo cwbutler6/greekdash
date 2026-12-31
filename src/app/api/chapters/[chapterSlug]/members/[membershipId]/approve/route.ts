@@ -80,7 +80,7 @@ export async function POST(
       );
     }
     
-    const { membership: updatedMembership, linked } = await approveMember({
+    const { membership: updatedMembership, linked, repeatedPlans } = await approveMember({
       chapterId: chapter.id,
       membershipId,
       approvedById: session.user.id,
@@ -100,6 +100,7 @@ export async function POST(
       message: "Membership request approved successfully",
       membership: updatedMembership,
       linked,
+      repeatedPlans,
     });
     
   } catch (error) {

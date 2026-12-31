@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { warnAboutRepeatedDues } from './repeated-dues-warning';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -50,12 +51,7 @@ export function LinkAccountDialog({
         return;
       }
       toast.success(`${name}'s record is now linked to their account`);
-      if (data.repeatedPlans?.length > 0) {
-        toast.warning(
-          `They now have more than one due for ${data.repeatedPlans.join(', ')}. Check the Dues page and delete any you don't need.`,
-          { duration: 15000 }
-        );
-      }
+      warnAboutRepeatedDues(data.repeatedPlans);
       onLinked();
     } catch {
       setError('Could not link them. Check your connection and try again.');
