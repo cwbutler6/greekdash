@@ -7,7 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { duesPaymentSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
 import { ACTIVE_ADMIN, ACTIVE_MEMBER, isAdminRole } from "@/lib/chapter-access";
-import { closeDuesCheckout } from "@/lib/dues-checkout";
+import { closeDuesCheckout, closeLateCheckout } from "@/lib/dues-checkout";
 
 // GET /api/chapters/[chapterSlug]/finance/dues/[id] - Get a dues payment by ID
 export async function GET(
@@ -113,6 +113,8 @@ export async function PATCH(
       { userId: session.user.id }
     );
 
+    await closeLateCheckout(duesPayment);
+
     return NextResponse.json(duesPayment);
   } catch (error) {
     console.error("Error updating dues payment:", error);
@@ -166,7 +168,8 @@ export async function DELETE(
     if (mustWait) return NextResponse.json({ error: mustWait }, { status: 409 });
 
     // Delete dues payment
-    await financeService.deleteDuesPayment(id, membership.chapter.id, { userId: session.user.id });
+    const deleted = await financeService.deleteDuesPayment(id, membership.chapter.id, { userId: session.user.id });
+    await closeLateCheckout(deleted);
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -15,7 +15,7 @@ const { getServerSession, getToken, db, service, stripeCalls } = vi.hoisted(() =
       chapter: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
       membership: { findFirst: vi.fn() },
       user: { findUnique: vi.fn() },
-      duesPayment: { findFirst: vi.fn(), update: vi.fn() },
+      duesPayment: { findFirst: vi.fn(), updateMany: vi.fn() },
       webhookEvent: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
       subscription: { findFirst: vi.fn(), create: vi.fn() },
       changeRecord: { create: vi.fn() },
@@ -68,7 +68,7 @@ import { POST as connectWebhook } from "@/app/api/webhooks/stripe/connect/route"
 import { POST as platformWebhook } from "@/app/api/webhooks/stripe/route";
 import { POST as startCheckout } from "@/app/api/chapters/[chapterSlug]/finance/dues/payments/[paymentId]/checkout/route";
 import { PATCH as setStatus } from "@/app/api/chapters/[chapterSlug]/finance/dues/payments/[paymentId]/status/route";
-import { DELETE as deleteDues } from "@/app/api/chapters/[chapterSlug]/finance/dues/[id]/route";
+import { DELETE as deleteDues, PATCH as editDues } from "@/app/api/chapters/[chapterSlug]/finance/dues/[id]/route";
 import { GET as resumeSetup, POST as connect } from "@/app/api/chapters/[chapterSlug]/finance/stripe-connect/route";
 
 const signer = new Stripe("sk_test_x").webhooks;
@@ -78,7 +78,7 @@ const chapter = {
 };
 const dues = {
   id: "d1", chapterId: "c1", userId: "u1", amount: 285.5, status: "PENDING", notes: null as string | null,
-  dueDate: new Date("2027-01-15T00:00:00Z"), stripePaymentIntentId: null as string | null,
+  dueDate: new Date("2027-01-15T00:00:00Z"), updatedAt: new Date("2026-12-31T00:00:00Z"), stripePaymentIntentId: null as string | null,
   stripeCheckoutSessionId: null as string | null,
   user: { email: "m@example.com" }, duesPlan: { name: "Spring dues" }, chapter,
 };
@@ -122,6 +122,7 @@ beforeEach(() => {
   db.chapter.findUnique.mockImplementation(async ({ where }: { where: Record<string, string> }) =>
     where.stripeConnectAccountId === "acct_1" || where.slug === "abc" || where.id === "c1" ? chapter : null);
   db.chapter.updateMany.mockResolvedValue({ count: 1 });
+  db.duesPayment.updateMany.mockResolvedValue({ count: 1 });
   db.duesPayment.findFirst.mockImplementation(async ({ where }: { where: Record<string, string> }) =>
     where.chapterId === "c1" && (!where.id || where.id === "d1") ? { ...dues } : null);
   service.setDuesStatus.mockResolvedValue({ id: "d1" });
@@ -188,7 +189,24 @@ describe("messages about a chapter's own Stripe account", () => {
     db.duesPayment.findFirst.mockResolvedValue({ ...dues, stripePaymentIntentId: "pi_1" });
     await send(connectWebhook, event("checkout.session.completed", paidSession), "whsec_connect");
     expect(service.setDuesStatus).not.toHaveBeenCalled();
-    expect(db.duesPayment.update).not.toHaveBeenCalled();
+  });
+
+  it("asks Stripe to send a refund again when it arrives before its payment", async () => {
+    const early = { object: "charge", payment_intent: "pi_1", refunded: true, amount_refunded: 28550, metadata: { duesPaymentId: "d1" } };
+    const refundBeforePayment = (found: object | null) =>
+      db.duesPayment.findFirst.mockImplementation(async ({ where }: { where: Record<string, string> }) =>
+        where.stripePaymentIntentId ? null : found);
+    const send1 = (charge: object) => send(connectWebhook, event("charge.refunded", charge), "whsec_connect");
+
+    refundBeforePayment({ ...dues });
+    expect((await send1(early)).status).toBe(500);
+    expect(service.setDuesStatus).not.toHaveBeenCalled();
+    // Nothing to wait for: the payment was only noted, the dues are gone, or it's the chapter's own sale
+    refundBeforePayment({ ...dues, notes: "Check it in Stripe (pi_1)." });
+    expect((await send1(early)).status).toBe(200);
+    refundBeforePayment(null);
+    expect((await send1(early)).status).toBe(200);
+    expect((await send1({ ...early, metadata: {} })).status).toBe(200);
   });
 
   it("marks dues owed again after a full refund, and only notes a partial one", async () => {
@@ -241,7 +259,19 @@ describe("paying dues", () => {
     expect(body.metadata).toEqual({ duesPaymentId: "d1" });
     expect(body.payment_intent_data?.application_fee_amount).toBeUndefined();
     expect(body.success_url).toBe("https://www.example.com/abc/portal/finance/dues?payment=success&dues=d1");
-    expect(db.duesPayment.update.mock.calls[0][0].data.stripeCheckoutSessionId).toBe("cs_new");
+    expect(body.payment_intent_data.metadata).toEqual({ duesPaymentId: "d1" });
+    expect(db.duesPayment.updateMany.mock.calls[0][0].data.stripeCheckoutSessionId).toBe("cs_new");
+  });
+
+  it("closes the new page if an officer changed the dues while it was opening", async () => {
+    signedInAs("u1", "MEMBER");
+    db.duesPayment.updateMany.mockResolvedValue({ count: 0 });
+    const res = await startCheckout(post(), params());
+    expect(res.status).toBe(409);
+    expect(await res.json()).not.toHaveProperty("checkoutUrl");
+    expect(stripeCalls.expireSession).toHaveBeenCalledWith("cs_new", {}, { stripeAccount: "acct_1" });
+    // It only counts as unchanged if what is owed and whether it is owed are the same
+    expect(db.duesPayment.updateMany.mock.calls[0][0].where).toMatchObject({ id: "d1", status: "PENDING", amount: 285.5 });
   });
 
   it("won't open one for somebody else's dues, unless you run the chapter", async () => {
@@ -313,6 +343,19 @@ describe("an officer changing dues while a payment page is open", () => {
     const res = await deleteDues(new NextRequest("https://www.example.com/x", { method: "DELETE" }), params());
     expect(res.status).toBe(409);
     expect(service.deleteDuesPayment).not.toHaveBeenCalled();
+  });
+
+  it("closes a page that opened just before the change was saved", async () => {
+    signedInAs("a1", "ADMIN");
+    const saved = { id: "d1", chapterId: "c1", stripeCheckoutSessionId: "cs_late" };
+    stripeCalls.retrieveSession.mockResolvedValue({ ...paidSession, id: "cs_late", status: "open", payment_status: "unpaid" });
+    service.setDuesStatus.mockResolvedValue(saved);
+    expect((await patchPaid()).status).toBe(200);
+    service.deleteDuesPayment.mockResolvedValue(saved);
+    await deleteDues(new NextRequest("https://www.example.com/x", { method: "DELETE" }), params());
+    service.updateDuesPayment.mockResolvedValue(saved);
+    await editDues(new NextRequest("https://www.example.com/x", { method: "PATCH", body: JSON.stringify({ amount: 10 }) }), params());
+    expect(stripeCalls.expireSession.mock.calls.map(([id]) => id)).toEqual(["cs_late", "cs_late", "cs_late"]);
   });
 
   it("doesn't ask Stripe about dues that never had a payment page", async () => {

@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
 import { financeService } from '@/lib/services/finance-service';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
-import { closeDuesCheckout } from "@/lib/dues-checkout";
+import { closeDuesCheckout, closeLateCheckout } from "@/lib/dues-checkout";
 
 // Schema for updating payment status
 const updateStatusSchema = z.object({
@@ -88,6 +88,8 @@ export async function PATCH(
     if (!updatedPayment) {
       return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
     }
+
+    await closeLateCheckout(updatedPayment);
 
     return NextResponse.json(updatedPayment);
   } catch (error) {

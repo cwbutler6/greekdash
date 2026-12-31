@@ -56,15 +56,26 @@ export async function openDuesCheckout(duesPaymentId: string, chapterId: string)
       successUrl: appUrl(`/${chapter.slug}/portal/finance/dues?payment=success&dues=${dues.id}`),
       cancelUrl: appUrl(`/${chapter.slug}/portal/finance/dues`),
     },
-    // Two clicks at once get the same page
-    `dues-${dues.id}-${inCents(dues.amount)}-${dues.stripeCheckoutSessionId ?? "first"}`
+    // Two clicks at once get the same page, but any change to the dues gets a new one
+    `dues-${dues.id}-${dues.updatedAt.getTime()}`
   );
   if (!session.url) throw new Error("Stripe did not return a payment page");
 
-  await prisma.duesPayment.update({
-    where: { id: dues.id },
+  // An officer may have settled, edited or deleted the dues while Stripe answered
+  const saved = await prisma.duesPayment.updateMany({
+    where: {
+      id: dues.id,
+      chapterId,
+      status: dues.status,
+      amount: dues.amount,
+      OR: [{ stripeCheckoutSessionId: dues.stripeCheckoutSessionId }, { stripeCheckoutSessionId: session.id }],
+    },
     data: { stripeCheckoutSessionId: session.id, stripeCheckoutUrl: session.url },
   });
+  if (saved.count === 0) {
+    await stripe.checkout.sessions.expire(session.id, {}, { stripeAccount });
+    return { problem: "These dues just changed. Refresh the page and try again." };
+  }
   return { url: session.url };
 }
 
@@ -87,6 +98,27 @@ export async function closeDuesCheckout(duesPaymentId: string, chapterId: string
     return null;
   }
   return session?.status === "complete" ? checkFinishedSession(session, chapterId) : null;
+}
+
+/**
+ * Call after the officer's change is saved, with the saved dues. Closes a page
+ * that opened between closeDuesCheckout and the save. A page saved later than
+ * that is closed by openDuesCheckout. The change stands even if this fails: a
+ * payment that slips through gets a note on the dues when it arrives.
+ */
+export async function closeLateCheckout(
+  dues: { id: string; chapterId: string; stripeCheckoutSessionId: string | null } | null
+) {
+  if (!dues?.stripeCheckoutSessionId) return;
+  try {
+    const chapter = await prisma.chapter.findUnique({ where: { id: dues.chapterId } });
+    if (!chapter?.stripeConnectAccountId) return;
+    const stripeAccount = chapter.stripeConnectAccountId;
+    const session = await getSession(dues.stripeCheckoutSessionId, stripeAccount);
+    if (session?.status === "open") await stripe.checkout.sessions.expire(session.id, {}, { stripeAccount });
+  } catch (error) {
+    console.error(`Could not close the payment page for dues ${dues.id}:`, error);
+  }
 }
 
 /** Records a payment as soon as the member comes back, in case Stripe's message is slow */
@@ -170,7 +202,18 @@ export async function recordDuesRefund(charge: Stripe.Charge, chapterId: string)
   const paymentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
   if (!paymentId) return;
   const dues = await prisma.duesPayment.findFirst({ where: { chapterId, stripePaymentIntentId: paymentId } });
-  if (!dues || dues.status !== "PAID") return;
+  if (!dues) {
+    // Stripe doesn't promise an order. If this payment is for dues but hasn't
+    // been recorded yet, fail so that Stripe sends the refund again later.
+    const duesPaymentId = charge.metadata?.duesPaymentId;
+    const unrecorded = duesPaymentId
+      && await prisma.duesPayment.findFirst({ where: { id: duesPaymentId, chapterId } });
+    if (unrecorded && !unrecorded.notes?.includes(paymentId)) {
+      throw new Error(`Refund of ${paymentId} arrived before its payment`);
+    }
+    return;
+  }
+  if (dues.status !== "PAID") return;
 
   if (charge.refunded) {
     await financeService.setDuesStatus(dues.id, chapterId, "PENDING", "Refunded online", STRIPE);

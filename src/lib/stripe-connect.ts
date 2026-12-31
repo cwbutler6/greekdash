@@ -119,6 +119,8 @@ export function createChapterCheckout(
         quantity,
       })),
       metadata: page.metadata,
+      // Also on the charge, so a refund can be matched to its record
+      payment_intent_data: { metadata: page.metadata },
       success_url: page.successUrl,
       cancel_url: page.cancelUrl,
       expires_at: page.expiresAt && Math.floor(page.expiresAt.getTime() / 1000),
