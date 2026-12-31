@@ -55,7 +55,7 @@ export const POST = withApiLogging(async (
     });
   }
 
-  const { addedCount, duesGiven } = await addPeople(chapterId, rows, { giveDues });
+  const { addedCount, duesGiven } = await addPeople(chapterId, rows, { giveDues, actorId: user.id });
   if (addedCount > 0) {
     await logAuditEntry({
       userId: user.id,

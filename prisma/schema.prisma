@@ -76,6 +76,7 @@ model Chapter {
   invites        Invite[]       // One chapter has many invites
   events         Event[]        // One chapter has many events
   auditLogs      AuditLog[]     // Audit logs for this chapter
+  changeRecords  ChangeRecord[] // Who changed money records and roles
   galleryImages  GalleryImage[] // One chapter has many gallery images
   contactMessages ContactMessage[] // One chapter has many contact messages
   messageLogs    MessageLog[]   // One chapter has many message logs
@@ -365,6 +366,28 @@ model AuditLog {
   @@index([action])
   @@index([targetType])
   @@index([createdAt])
+}
+
+// Who changed a money record or a member's role, what it was before, and when.
+// Written by recordChange in src/lib/change-history.ts and never edited or
+// deleted by the app. Names are copied in as text, with no link to User or to
+// the changed record, so an entry still reads the same after either is gone.
+model ChangeRecord {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  action     String   // "area.what", such as "dues.status"
+  summary    String   @db.Text // The sentence officers read
+  changes    Json?    // [{ field, from, to }], as shown to officers
+  note       String?  @db.Text
+  recordId   String?  // Id of the changed record
+  actorId    String?  // Null when GreekDash or Stripe made the change
+  actorName  String
+  chapterId  String
+
+  chapter    Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@index([chapterId, createdAt])
+  @@index([recordId])
 }
 
 model GalleryImage {

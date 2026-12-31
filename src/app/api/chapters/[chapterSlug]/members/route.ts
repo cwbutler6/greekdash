@@ -63,7 +63,7 @@ export const POST = withApiLogging(async (
   const { reviewed: [row], membershipIds, addedCount, duesGiven } = await addPeople(
     membership.chapterId,
     [{ line: 1, person: body.person, allowSameName: body.allowSameName === true }],
-    { giveDues: body.giveDues === true }
+    { giveDues: body.giveDues === true, actorId: user.id }
   );
   if (addedCount === 0) {
     return NextResponse.json({ error: row.reason, sameName: row.status === "check" }, { status: 409 });

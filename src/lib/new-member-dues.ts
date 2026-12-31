@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import type { Actor } from "@/lib/change-history";
 import { financeService } from "@/lib/services/finance-service";
 
 export const NEW_MEMBER_DUES_DAYS = 30;
@@ -24,7 +25,11 @@ function newMemberDueDate() {
  * The same for people an officer adds to the member list. Returns false if any
  * dues could not be given, so the officer can be told.
  */
-export async function giveNewMemberDuesToMany(chapterId: string, userIds: string[]): Promise<boolean> {
+export async function giveNewMemberDuesToMany(
+  chapterId: string,
+  userIds: string[],
+  actor: Actor
+): Promise<boolean> {
   try {
     const plans = await prisma.duesPlan.findMany({
       where: { chapterId, isActive: true, applyToNewMembers: true },
@@ -39,7 +44,7 @@ export async function giveNewMemberDuesToMany(chapterId: string, userIds: string
       const alreadyHave = new Set(duesPayments.map(({ userId }) => userId));
       const toGive = userIds.filter((userId) => !alreadyHave.has(userId));
       if (toGive.length > 0) {
-        await financeService.assignDues({ duesPlanId: id, chapterId, userIds: toGive, amount, dueDate });
+        await financeService.assignDues({ duesPlanId: id, chapterId, userIds: toGive, amount, dueDate }, actor);
       }
     }
     return true;
@@ -75,7 +80,7 @@ export async function giveNewMemberDues(chapterId: string, userId: string) {
         userIds: [userId],
         amount: plan.amount,
         dueDate,
-      });
+      }, { system: "GreekDash" });
     }
   } catch (error) {
     console.error("Could not give a new member their dues:", error);

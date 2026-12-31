@@ -31,7 +31,7 @@ export async function getKnownMembers(db: Db, chapterId: string): Promise<KnownM
 export async function addPeople(
   chapterId: string,
   rows: (SheetRow & { allowSameName?: boolean })[],
-  options: { giveDues: boolean }
+  options: { giveDues: boolean; actorId: string }
 ) {
   const { reviewed, userIds, membershipIds } = await prisma.$transaction(
     async (tx) => {
@@ -91,7 +91,7 @@ export async function addPeople(
     { timeout: 30_000, maxWait: 10_000 }
   );
 
-  const duesGiven = !options.giveDues || (await giveNewMemberDuesToMany(chapterId, userIds));
+  const duesGiven = !options.giveDues || (await giveNewMemberDuesToMany(chapterId, userIds, { userId: options.actorId }));
   return { reviewed, membershipIds, addedCount: userIds.length, duesGiven };
 }
 

@@ -4,6 +4,7 @@ import { MembershipRole } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
 import { isChapterAdmin } from "@/lib/chapter-access";
+import { personName, recordChange } from "@/lib/change-history";
 import { approveMember, readRosterChoice } from "@/lib/approve-member";
 import { RosterPersonGoneError } from "@/lib/roster";
 
@@ -181,8 +182,18 @@ export async function PATCH(
       });
     } else {
       // Delete the membership request
-      await prisma.membership.delete({
-        where: { id: memberId },
+      await prisma.$transaction(async (tx) => {
+        const denied = await tx.membership.delete({
+          where: { id: memberId },
+          include: { user: { select: { name: true, email: true } } },
+        });
+        await recordChange(tx, {
+          chapterId: chapter.id,
+          actor: { userId: session.user.id },
+          action: "role.denied",
+          recordId: memberId,
+          summary: `Turned down ${personName(denied.user)}'s request to join`,
+        });
       });
       
       return NextResponse.json({

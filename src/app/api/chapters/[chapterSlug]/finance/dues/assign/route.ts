@@ -113,7 +113,7 @@ export async function POST(
       amount: useCustomAmount && customAmount !== undefined ? customAmount : duesPlan.amount,
       dueDate: new Date(dueDate),
       notes,
-    });
+    }, { userId: user.id });
 
     return NextResponse.json({
       success: true,

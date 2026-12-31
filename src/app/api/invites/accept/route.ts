@@ -9,6 +9,7 @@ import { findUserIdByEmail, normalizeEmail } from "@/lib/user-lookup";
 import { giveNewMemberDues } from "@/lib/new-member-dues";
 import { existingMembershipMessage } from "@/lib/membership-messages";
 import { findRosterPerson, linkRosterPerson } from "@/lib/roster";
+import { personName, recordChange, sentenceCase } from "@/lib/change-history";
 
 // Validation schema for accepting an invite
 const acceptInviteSchema = z.object({
@@ -172,6 +173,17 @@ export async function POST(request: Request) {
           acceptedAt: new Date(),
           acceptedById: user!.id,
         },
+      });
+      
+      const inviter = invite.createdById
+        ? await tx.user.findUnique({ where: { id: invite.createdById }, select: { name: true, email: true } })
+        : null;
+      await recordChange(tx, {
+        chapterId: invite.chapterId,
+        actor: { userId: user!.id },
+        action: "role.joined",
+        recordId: membership.id,
+        summary: `Joined as ${sentenceCase(membership.role)}${inviter ? `, invited by ${personName(inviter)}` : ""}`,
       });
       
       return { user, membership, updatedInvite, wasOnList: Boolean(link?.wasOnList) };

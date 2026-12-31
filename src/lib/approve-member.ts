@@ -3,6 +3,7 @@ import { MembershipRole } from '@/generated/prisma';
 import { giveNewMemberDues } from '@/lib/new-member-dues';
 import { findRosterPerson, linkRosterPerson } from '@/lib/roster';
 import { logAuditEntry } from '@/lib/audit';
+import { personName, recordChange } from '@/lib/change-history';
 
 /**
  * Reads who the officer says is asking to join: someone on the member list, or
@@ -31,6 +32,14 @@ export async function approveMember(request: {
       where: { id: membershipId, chapterId, role: MembershipRole.PENDING_MEMBER },
       data: { role: MembershipRole.MEMBER },
       include: { user: { select: { id: true, name: true, email: true } } },
+    });
+    await recordChange(tx, {
+      chapterId,
+      actor: { userId: approvedById },
+      action: 'role.approved',
+      recordId: membershipId,
+      summary: `Approved ${personName(membership.user)} to join`,
+      changes: [{ field: 'Role', from: 'Pending member', to: 'Member' }],
     });
     const rosterUserId =
       request.rosterUserId === undefined
