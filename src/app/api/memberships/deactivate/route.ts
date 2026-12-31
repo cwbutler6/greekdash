@@ -71,13 +71,16 @@ export async function POST(request: NextRequest) {
           profile: true,
         },
       });
-      await recordChange(tx, {
-        chapterId: targetMembership.chapterId,
-        actor: { userId: adminUser.id },
-        action: `role.${action}d`,
-        recordId: memberId,
-        summary: `${action === 'deactivate' ? 'Deactivated' : 'Reactivated'} ${personName(targetMembership.user)} (${sentenceCase(updated.role)})`,
-      });
+      // A second click changes nothing, so it adds nothing
+      if (targetMembership.isActive !== updated.isActive) {
+        await recordChange(tx, {
+          chapterId: targetMembership.chapterId,
+          actor: { userId: adminUser.id },
+          action: `role.${action}d`,
+          recordId: memberId,
+          summary: `${action === 'deactivate' ? 'Deactivated' : 'Reactivated'} ${personName(targetMembership.user)} (${sentenceCase(updated.role)})`,
+        });
+      }
       return updated;
     });
 
