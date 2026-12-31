@@ -20,7 +20,7 @@ export default function NoChapter() {
   return (
     <Screen {...pull}>
       <View style={{ paddingTop: top + space.xl, gap: space.l }}>
-        <Logo size={64} />
+        <Logo />
         <Text variant="title" accessibilityRole="header">
           {waitingFor ? "Waiting for approval" : "You aren't in a chapter yet"}
         </Text>

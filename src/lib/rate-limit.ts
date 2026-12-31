@@ -106,15 +106,10 @@ export const generalApiLimiter = new RateLimiter({
   keyGenerator: (ip) => `api_${ip}`,
 });
 
-// Utility to extract client IP from request
-export function getClientIP(request: Request): string {
+// Where a request came from. Only reads headers that Vercel sets itself: a caller can make up any other.
+export function getClientIP(request: { headers: Headers }): string {
   const forwarded = request.headers.get('x-forwarded-for');
   const realIP = request.headers.get('x-real-ip');
-  const cfConnectingIP = request.headers.get('cf-connecting-ip');
-  
-  if (cfConnectingIP) {
-    return cfConnectingIP;
-  }
   
   if (forwarded) {
     return forwarded.split(',')[0].trim();

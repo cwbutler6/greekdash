@@ -7,7 +7,7 @@ import { MembershipRole } from "@/generated/prisma";
 
 import { prisma } from "@/lib/db";
 import { createComponentLogger } from "@/lib/logger";
-import { checkPassword } from "@/lib/check-password";
+import { signInWithPassword } from "@/lib/check-password";
 import { profileImageSrc } from "@/lib/profile-images";
 
 // Extend the built-in next-auth types
@@ -57,8 +57,11 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
-        const user = await checkPassword(credentials?.email, credentials?.password);
+      async authorize(credentials, request) {
+        const user =
+          credentials?.email && credentials.password
+            ? await signInWithPassword(credentials.email, credentials.password, new Headers(request.headers))
+            : null;
         if (!user) {
           throw new Error("Invalid credentials");
         }

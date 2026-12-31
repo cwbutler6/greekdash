@@ -5,6 +5,7 @@ import { checkPassword } from "@/lib/check-password";
 import { deleteAccount } from "@/lib/delete-account";
 import { mobileSession } from "@/lib/mobile-session";
 import { signInLimiter } from "@/lib/rate-limit";
+import { TOO_MANY_TRIES } from "@greekdash/shared/sign-in";
 
 const signedOut = () => NextResponse.json({ error: "Please sign in again" }, { status: 401 });
 
@@ -26,7 +27,7 @@ export async function DELETE(request: Request) {
     if (!session?.user?.id || !session.user.email) return signedOut();
 
     if (!signInLimiter.check(`delete_${session.user.id}`).allowed) {
-      return NextResponse.json({ error: "Too many tries. Wait 15 minutes and try again." }, { status: 429 });
+      return NextResponse.json({ error: TOO_MANY_TRIES }, { status: 429 });
     }
     const { password } = (await request.json().catch(() => null)) ?? {};
     const user = typeof password === "string" ? await checkPassword(session.user.email, password) : null;
