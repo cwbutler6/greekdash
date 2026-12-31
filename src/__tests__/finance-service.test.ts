@@ -768,3 +768,12 @@ describe('financeService', () => {
     });
   });
 });
+describe('one online payment reported twice', () => {
+  it('is saved once, even if the dues were refunded in between', async () => {
+    vi.mocked(db.$transaction).mockImplementation((async (run: (tx: typeof db) => unknown) => run(db)) as never);
+    vi.mocked(db.duesPayment.findFirst).mockResolvedValue({ id: 'd', status: 'PENDING', stripePaymentIntentId: 'pi_1' } as never);
+    vi.mocked(db.duesPayment.update).mockClear();
+    await financeService.setDuesStatus('d', 'c', DuesStatus.PAID, 'Paid online', { system: 'Stripe' }, 'pi_1');
+    expect(db.duesPayment.update).not.toHaveBeenCalled();
+  });
+});
