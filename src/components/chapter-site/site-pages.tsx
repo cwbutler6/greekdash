@@ -98,7 +98,7 @@ function HomePage({ site }: { site: ChapterSite }) {
             <h2 className="mb-6 text-3xl font-bold">Coming up</h2>
             <ul className="border-b">
               {nextEvents.map((event) => (
-                <EventItem key={event.id} event={event} />
+                <EventItem key={event.id} event={event} chapterSlug={chapter.slug} />
               ))}
             </ul>
             {events.length > nextEvents.length && (
@@ -221,7 +221,7 @@ function pageBody(site: ChapterSite, page: SitePageKey): ReactNode {
       return site.events.length > 0 ? (
         <ul className="border-b">
           {site.events.map((event) => (
-            <EventItem key={event.id} event={event} />
+            <EventItem key={event.id} event={event} chapterSlug={site.chapter.slug} />
           ))}
         </ul>
       ) : (

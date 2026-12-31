@@ -39,6 +39,9 @@ export default withAuth(
       isJoinRoute ||
       /^\/[a-zA-Z0-9-]+\/donations$/.test(pathname) ||
       isChapterSiteSubpage(pathname) ||
+      // Event pages and tickets, for guests without an account. The pages check who may see what.
+      /^\/[a-zA-Z0-9-]+\/(events|tickets)\/[a-zA-Z0-9_-]+$/.test(pathname) ||
+      pathname.startsWith("/api/event-tickets/") ||
       pathname === "/" || 
       pathname === "/login" || 
       pathname === "/signup" || 

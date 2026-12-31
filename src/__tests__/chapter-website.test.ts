@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const { db, user } = vi.hoisted(() => ({
   user: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock("@/lib/notify-admins", () => ({ notifyChapterAdmins: vi.fn() }));
 
 import { DELETE, PUT } from "@/app/api/chapters/[chapterSlug]/website/route";
 import { POST as sendMessage } from "@/app/api/contact/route";
+import { renderSitePage } from "@/components/chapter-site/site-pages";
 import { firstDraft, readContent, sameContent, siteContentSchema } from "@/lib/chapter-site/content";
 import { loadDraftSite, loadPublishedSite } from "@/lib/chapter-site/load";
 import { siteMetadata } from "@/lib/chapter-site/metadata";
@@ -134,6 +136,15 @@ describe("what visitors see", () => {
     };
     expect(await describe(true)).toBe("Our story");
     expect(await describe(false)).not.toContain("Our story");
+  });
+
+  it("links each public event to its own page", async () => {
+    db.chapter.findUnique.mockResolvedValue({ id: "c1", name: "Test", slug: "abc", website: { published: content({ show: { events: true } }) } });
+    db.event.findMany.mockResolvedValue([{ id: "e1", title: "Gala", description: "", location: "Hall", startDate: new Date() }]);
+    const site = (await loadPublishedSite("abc"))!;
+    for (const path of [[], ["events"]]) {
+      expect(renderToStaticMarkup(renderSitePage(site, path))).toContain('href="/abc/events/e1"');
+    }
   });
 
   it("opens website pages to everyone and nothing else", () => {

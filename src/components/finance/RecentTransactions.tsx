@@ -23,6 +23,7 @@ const transactionTypeColors: Record<TransactionType, string> = {
   TREASURY_DEPOSIT: 'bg-secondary text-secondary-foreground',
   TREASURY_WITHDRAWAL: 'bg-orange-100 text-orange-800 dark:bg-orange-800 dark:text-orange-100',
   TREASURY_YIELD: 'bg-secondary text-secondary-foreground',
+  EVENT_TICKET: 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100',
 };
 
 const transactionTypeIcons: Record<TransactionType, React.ReactNode> = {
@@ -33,6 +34,7 @@ const transactionTypeIcons: Record<TransactionType, React.ReactNode> = {
   TREASURY_DEPOSIT: <ChevronUp className="h-4 w-4 text-primary" />,
   TREASURY_WITHDRAWAL: <ChevronDown className="h-4 w-4 text-orange-600" />,
   TREASURY_YIELD: <ChevronUp className="h-4 w-4 text-primary" />,
+  EVENT_TICKET: <ChevronUp className="h-4 w-4 text-green-600" />,
 };
 
 export function RecentTransactions({ chapterSlug, limit = 5 }: RecentTransactionsProps) {
@@ -160,6 +162,8 @@ function getTransactionDescription(transaction: Transaction): string {
       return 'Expense payment';
     case TransactionType.DUES_PAYMENT:
       return 'Dues payment';
+    case TransactionType.EVENT_TICKET:
+      return 'Event tickets';
     default:
       // Default description based on transaction type
       return (transaction.type as string).replace('_', ' ');

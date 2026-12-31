@@ -16,14 +16,16 @@ const PAGE_SIZE = 50;
 const people = {
   duesPayment: { select: { user: { select: { name: true, email: true } } } },
   donation: { select: { donorName: true, donorEmail: true, isAnonymous: true } },
+  eventOrder: { select: { buyerName: true } },
   expense: { select: { submittedBy: { select: { name: true, email: true } } } },
 } satisfies Prisma.TransactionInclude;
 
 /** Null when the ledger never knew, such as for rows whose dues were deleted long ago */
 function whoPaid(transaction: Prisma.TransactionGetPayload<{ include: typeof people }>) {
-  const { duesPayment, donation, expense } = transaction;
+  const { duesPayment, donation, eventOrder, expense } = transaction;
   if (duesPayment) return personName(duesPayment.user);
   if (donation) return donation.isAnonymous ? "Anonymous donor" : donation.donorName || donation.donorEmail || "Unnamed donor";
+  if (eventOrder) return eventOrder.buyerName;
   if (expense) return `Chapter, for ${personName(expense.submittedBy)}`;
   return null;
 }
@@ -51,7 +53,7 @@ export default async function TransactionsPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Transactions" description="Every dues payment, expense and donation recorded for your chapter.">
+      <PageHeader title="Transactions" description="Every dues payment, ticket order, expense and donation recorded for your chapter.">
         <Button asChild variant="outline">
           <Link href={`/${chapterSlug}/admin/history`}>Change history</Link>
         </Button>
