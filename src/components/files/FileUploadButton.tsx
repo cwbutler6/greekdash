@@ -9,6 +9,8 @@ import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatBytes } from '@/lib/utils/formatters';
+import { sendFile } from '@/lib/storage/send-file';
+import { UPLOAD_RULES } from '@/lib/storage/upload-rules';
 import { useQueryClient } from '@tanstack/react-query';
 
 interface FileUploadButtonProps {
@@ -28,8 +30,6 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
   const router = useRouter();
   const [folder] = useCurrentFolder();
 
-  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -44,7 +44,7 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
   const validateFile = (file: File): boolean => {
     setError(null);
     
-    if (file.size > MAX_FILE_SIZE) {
+    if (file.size > UPLOAD_RULES.file.maxSize) {
       toast.error(`${file.name} is ${(file.size / (1024 * 1024)).toFixed(1)}MB. Files can be up to 10MB.`);
       return false;
     }
@@ -93,57 +93,32 @@ export function FileUploadButton({ chapterSlug, className }: FileUploadButtonPro
     setError(null);
     
     try {
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-      formData.append('folderPath', folder);
-      
-      const xhr = new XMLHttpRequest();
-      
-      xhr.open('POST', `/api/chapters/${chapterSlug}/files/upload`);
-      
-      xhr.upload.addEventListener('progress', (event) => {
-        if (event.lengthComputable) {
-          const progress = Math.round((event.loaded / event.total) * 100);
-          setUploadProgress(progress);
-        }
+      const uploadId = await sendFile(chapterSlug, selectedFile, 'file', setUploadProgress);
+      const response = await fetch(`/api/chapters/${chapterSlug}/files/upload`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uploadId, fileName: selectedFile.name, folderPath: folder }),
       });
+      if (!response.ok) {
+        const errorResponse = await response.json().catch(() => null);
+        throw new Error(errorResponse?.error || 'Upload failed. Please try again.');
+      }
       
-      xhr.onload = function() {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          toast.success(`${selectedFile.name} has been uploaded successfully`);
-          
-          // Reset state
-          setSelectedFile(null);
-          setIsUploading(false);
-          setShowDialog(false);
-          
-          // Refresh file list
-          queryClient.invalidateQueries({ queryKey: ['files', chapterSlug] });
-          queryClient.invalidateQueries({ queryKey: ['admin-files', chapterSlug] });
-          router.refresh(); // Updates the storage used
-        } else {
-          if (xhr.status === 413) {
-            setError('This file is too big to upload. Try a smaller one.');
-          } else try {
-            const errorResponse = JSON.parse(xhr.responseText);
-            setError(errorResponse.error || 'Upload failed');
-          } catch {
-            setError('Upload failed. Please try again.');
-          }
-          setIsUploading(false);
-        }
-      };
+      toast.success(`${selectedFile.name} has been uploaded successfully`);
       
-      xhr.onerror = function() {
-        setError('Network error occurred');
-        setIsUploading(false);
-      };
+      // Reset state
+      setSelectedFile(null);
+      setShowDialog(false);
       
-      xhr.send(formData);
-      
+      // Refresh file list
+      queryClient.invalidateQueries({ queryKey: ['files', chapterSlug] });
+      queryClient.invalidateQueries({ queryKey: ['admin-files', chapterSlug] });
+      router.refresh(); // Updates the storage used
     } catch (err) {
       console.error('Upload error:', err);
-      setError('An unexpected error occurred');
+      // fetch throws a TypeError when it can't reach the server
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'Network error occurred');
+    } finally {
       setIsUploading(false);
     }
   };

@@ -88,8 +88,6 @@ jobs:
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/greekdash_test
       NEXTAUTH_URL: http://localhost:3000
       NEXTAUTH_SECRET: ci-placeholder
-      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
-      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
       # The build fails when these are empty, but nothing is sent with them
       STRIPE_SECRET_KEY: sk_test_ci_placeholder
       STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder

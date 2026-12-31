@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAdmin } from "@/lib/auth";
+import { withProfileImageSrc } from "@/lib/profile-images";
 import { MembershipRole } from "@/generated/prisma";
 import { logAuditEntry } from "@/lib/audit";
 import { personName, recordChange, sentenceCase } from "@/lib/change-history";
@@ -100,7 +101,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       message: `Member ${action === 'deactivate' ? 'deactivated' : 'reactivated'} successfully`,
-      membership: updatedMembership,
+      membership: withProfileImageSrc(updatedMembership),
     });
   } catch (error) {
     console.error('Error updating membership status:', error);
