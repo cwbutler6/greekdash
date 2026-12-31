@@ -134,9 +134,9 @@ export default async function MemberDuesPage({
   const hasPaymentEnabled = ONLINE_PAYMENTS_ENABLED && Boolean(chapter.stripeCustomerId);
 
   return (
-    <div className="container py-6 space-y-6">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Chapter Dues</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Chapter Dues</h1>
         <p className="text-muted-foreground">
           {ONLINE_PAYMENTS_ENABLED ? "View and pay your chapter dues" : "View your chapter dues"}
         </p>

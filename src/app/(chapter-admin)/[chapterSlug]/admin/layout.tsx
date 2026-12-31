@@ -61,9 +61,10 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
 
   return (
     <div className="flex min-h-screen">
-      {/* Sidebar Navigation - Hidden by default on mobile, visible on desktop */}
-      <aside id={`mobile-sidebar-${chapterSlug}`} className="hidden md:block w-64 shrink-0 bg-sidebar text-sidebar-foreground p-3 pb-8 space-y-1 fixed md:sticky z-30 left-0 top-16 md:top-0 h-[calc(100dvh-4rem)] md:h-dvh overflow-y-auto">
-          <Link href={`/${chapterSlug}/admin`} className="hidden md:flex px-3 pt-3 pb-5">
+      {/* The menu is a drawer on phones and tablets. The column carries its color down to the end of a long page. */}
+      <div data-sidebar-column className="lg:w-64 lg:shrink-0 lg:bg-sidebar">
+      <aside id={`mobile-sidebar-${chapterSlug}`} className="hidden lg:block w-64 bg-sidebar text-sidebar-foreground p-3 pb-8 space-y-1 fixed lg:sticky z-30 left-0 top-16 lg:top-0 h-[calc(100dvh-4rem)] lg:h-dvh overflow-y-auto">
+          <Link href={`/${chapterSlug}/admin`} className="hidden lg:flex px-3 pt-3 pb-5">
             <Logo tone="dark" />
           </Link>
           <SidebarLink
@@ -204,27 +205,28 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
             </SidebarLink>
           )}
           {/* The header has no room for these on a phone */}
-          <div className="md:hidden pt-4 space-y-1">
+          <div className="lg:hidden pt-4 space-y-1">
             <SidebarLink href={`/${chapterSlug}`} exactMatch>Public Website</SidebarLink>
             <SidebarLink href={`/${chapterSlug}/portal`} exactMatch>Member Portal</SidebarLink>
           </div>
       </aside>
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 border-b bg-card">
           <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6">
             <div className="flex min-w-0 items-center gap-2">
               <MobileSidebarToggle chapterSlug={chapterSlug} />
-              <Link href={`/${chapterSlug}/admin`} className="flex md:hidden">
+              <Link href={`/${chapterSlug}/admin`} className="flex lg:hidden">
                 <Logo className="text-xl" />
               </Link>
-              <span className="hidden truncate font-bold md:block">{chapter.name}</span>
+              <span className="hidden truncate font-bold lg:block">{chapter.name}</span>
             </div>
             <div className="flex shrink-0 items-center gap-6 text-sm font-semibold">
-              <Link href={`/${chapterSlug}`} className="hidden md:block underline-offset-4 hover:underline">
+              <Link href={`/${chapterSlug}`} className="hidden lg:block underline-offset-4 hover:underline">
                 Public Website
               </Link>
-              <Link href={`/${chapterSlug}/portal`} className="hidden md:block underline-offset-4 hover:underline">
+              <Link href={`/${chapterSlug}/portal`} className="hidden lg:block underline-offset-4 hover:underline">
                 Member Portal
               </Link>
               <UserDropdown user={user} chapterSlug={chapterSlug} />
@@ -233,7 +235,7 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-4 pb-24 md:p-6">
+        <main className="flex-1 p-4 pb-24 md:p-6 md:pb-24">
           <div className="space-y-6 max-w-5xl mx-auto">
             {children}
           </div>
