@@ -73,7 +73,7 @@ export default async function AuditLogsPage({
   };
 
   return (
-    <div className="container py-6 space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Audit Logs"
         description="Monitor activity within your chapter"

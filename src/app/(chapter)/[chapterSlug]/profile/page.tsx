@@ -102,7 +102,7 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
+    <div className="max-w-3xl mx-auto">
       <div className="mb-6">
         <Link 
           href={`/${chapterSlug}/portal`}

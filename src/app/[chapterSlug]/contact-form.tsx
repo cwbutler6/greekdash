@@ -23,9 +23,11 @@ type ContactFormData = z.infer<typeof contactSchema>;
 type ContactFormProps = {
   chapterSlug: string;
   primaryColor: string;
+  /** In an officer's preview the form is there to look at, not to send */
+  preview?: boolean;
 };
 
-export default function ContactForm({ chapterSlug, primaryColor }: ContactFormProps) {
+export default function ContactForm({ chapterSlug, primaryColor, preview = false }: ContactFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -92,7 +94,7 @@ export default function ContactForm({ chapterSlug, primaryColor }: ContactFormPr
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
+    <div>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
           <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
@@ -138,7 +140,7 @@ export default function ContactForm({ chapterSlug, primaryColor }: ContactFormPr
             {...register('message')}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:border-transparent"
             style={{ '--focus-ring-color': primaryColor } as React.CSSProperties}
-            placeholder="Tell us about your interest in joining our chapter..."
+            placeholder="Write your message"
           />
           {errors.message && (
             <p className="mt-1 text-sm text-red-600">{errors.message.message}</p>
@@ -165,11 +167,11 @@ export default function ContactForm({ chapterSlug, primaryColor }: ContactFormPr
 
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || preview}
           className="w-full py-3 px-4 rounded-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           style={{ backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) }}
         >
-          {isSubmitting ? 'Sending...' : 'Send Message'}
+          {preview ? 'Works once your website is published' : isSubmitting ? 'Sending...' : 'Send Message'}
         </button>
 
         {submitStatus === 'success' && (

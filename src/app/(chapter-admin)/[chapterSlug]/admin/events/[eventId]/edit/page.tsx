@@ -14,16 +14,18 @@ export default async function EditEventPage({ params }: PageProps) {
   
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Edit Event</h1>
-      <p className="text-muted-foreground">
-        Update the details of your event
-      </p>
-      
-      <EventFormClient 
-        chapterSlug={chapterSlug} 
-        mode="edit"
-        eventId={eventId}
-      />
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Edit Event</h1>
+        <p className="text-muted-foreground">Update the details of your event</p>
+      </div>
+
+      <div className="rounded-lg border bg-card p-4 shadow-sm md:p-6">
+        <EventFormClient 
+          chapterSlug={chapterSlug} 
+          mode="edit"
+          eventId={eventId}
+        />
+      </div>
     </div>
   );
 }

@@ -45,7 +45,7 @@ function SocialSignupContent() {
   // If still loading or redirecting, show loading state
   if (status === 'loading' || status === 'unauthenticated') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="flex flex-col items-center px-4 sm:px-0">
         <div className="w-full max-w-md space-y-8 text-center">
           <div className="flex flex-col items-center justify-center">
             <Logo className="text-3xl" />
@@ -59,7 +59,7 @@ function SocialSignupContent() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="flex flex-col items-center px-4 sm:px-0">
       <div className="w-full max-w-md space-y-8">
         <div className="flex flex-col items-center justify-center">
           <Link href="/">
@@ -82,7 +82,7 @@ function SocialSignupContent() {
 export default function SocialSignupPage() {
   return (
     <Suspense fallback={
-      <div className="flex min-h-screen flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="flex flex-col items-center px-4 sm:px-0">
         <div className="w-full max-w-md space-y-8 text-center">
           <div className="flex flex-col items-center justify-center">
             <Logo className="text-3xl" />

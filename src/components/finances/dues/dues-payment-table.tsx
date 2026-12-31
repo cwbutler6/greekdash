@@ -274,7 +274,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled, receiptsEnabled 
   };
 
   return (
-    <div className="rounded-md border">
+    <div className="rounded-md border bg-card">
       {payments.length === 0 ? (
         <div className="flex flex-col items-center justify-center p-8 text-center">
           <h3 className="text-lg font-medium">No dues payments found</h3>

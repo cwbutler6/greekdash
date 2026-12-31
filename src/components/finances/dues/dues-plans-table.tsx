@@ -122,7 +122,7 @@ export function DuesPlansTable({ plans }: DuesPlansTableProps) {
   };
 
   return (
-    <div className="rounded-md border">
+    <div className="rounded-md border bg-card">
       {plans.length === 0 ? (
         <div className="flex flex-col items-center justify-center p-8 text-center">
           <h3 className="text-lg font-medium">No dues plans found</h3>

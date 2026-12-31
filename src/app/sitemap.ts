@@ -7,14 +7,15 @@ export const dynamic = 'force-dynamic';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://greekdash.com';
   
-  // Get all chapters for the sitemap
-  const chapters = await prisma.chapter.findMany({
+  // Only chapters that chose to publish a website
+  const websites = await prisma.chapterWebsite.findMany({
+    where: { publishedAt: { not: null } },
     select: {
-      slug: true,
-      updatedAt: true,
+      publishedAt: true,
+      chapter: { select: { slug: true } },
     },
     orderBy: {
-      updatedAt: 'desc',
+      publishedAt: 'desc',
     },
   });
 
@@ -41,9 +42,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   // Dynamic chapter pages
-  const chapterPages: MetadataRoute.Sitemap = chapters.map((chapter) => ({
+  const chapterPages: MetadataRoute.Sitemap = websites.map(({ chapter, publishedAt }) => ({
     url: `${baseUrl}/${chapter.slug}`,
-    lastModified: chapter.updatedAt,
+    lastModified: publishedAt ?? undefined,
     changeFrequency: 'weekly' as const,
     priority: 0.9,
   }));

@@ -1,5 +1,6 @@
 import { PrismaClient } from '@/generated/prisma'
 import bcrypt from 'bcrypt'
+import { siteContentSchema } from '@/lib/chapter-site/content'
 
 const prisma = new PrismaClient()
 
@@ -14,6 +15,15 @@ async function main() {
       schoolName: 'Test University',
       primaryColor: '#1e40af'
     }
+  })
+
+  // A published website, so the chapter's public pages can be tested
+  const website = siteContentSchema.parse({
+    headline: 'Test chapter for beta testing',
+    about: '<p>Test chapter for beta testing</p>',
+  })
+  await prisma.chapterWebsite.create({
+    data: { chapterId: testChapter.id, draft: website, published: website, publishedAt: new Date() }
   })
 
   // Create test admin user

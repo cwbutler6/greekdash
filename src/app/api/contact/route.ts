@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
+import { readContent } from '@/lib/chapter-site/content';
 import { notifyChapterAdmins } from '@/lib/notify-admins';
 
 // Rate limiting store (in production, use Redis or similar)
@@ -137,13 +138,22 @@ export async function POST(request: NextRequest) {
     // Find the chapter by slug
     const chapter = await prisma.chapter.findUnique({
       where: { slug: sanitizedData.chapterSlug },
-      select: { id: true, name: true }
+      select: { id: true, name: true, website: { select: { published: true } } }
     });
     
     if (!chapter) {
       return NextResponse.json(
         { error: 'Chapter not found' },
         { status: 404 }
+      );
+    }
+    
+    // Only a published website with its contact page switched on takes messages
+    const site = readContent(chapter.website?.published);
+    if (!site?.show.contact || !site.contact.form) {
+      return NextResponse.json(
+        { error: 'This chapter is not taking messages here right now' },
+        { status: 403 }
       );
     }
     

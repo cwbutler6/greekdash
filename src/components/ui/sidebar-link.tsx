@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 interface SidebarLinkProps {
@@ -28,8 +28,15 @@ export function SidebarLink({
     ? pathname === href
     : pathname.startsWith(href) && !except?.some((path) => pathname.startsWith(path));
   
+  // On a short screen the current page can be below the fold of the menu
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (isActive) linkRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [isActive]);
+  
   return (
     <Link 
+      ref={linkRef}
       href={href} 
       aria-current={isActive ? 'page' : undefined}
       className={cn(

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { NextRequestWithAuth, withAuth } from "next-auth/middleware";
+import { isChapterSiteSubpage } from "@/lib/chapter-site/paths";
 
 // This middleware handles chapter-based routing and authentication
 // IMPORTANT: Don't use Prisma or direct database access in Edge Middleware
@@ -37,6 +38,7 @@ export default withAuth(
     const isPublicRoute = 
       isJoinRoute ||
       /^\/[a-zA-Z0-9-]+\/donations$/.test(pathname) ||
+      isChapterSiteSubpage(pathname) ||
       // Event pages and tickets, for guests without an account. The pages check who may see what.
       /^\/[a-zA-Z0-9-]+\/(events|tickets)\/[a-zA-Z0-9_-]+$/.test(pathname) ||
       pathname.startsWith("/api/event-tickets/") ||

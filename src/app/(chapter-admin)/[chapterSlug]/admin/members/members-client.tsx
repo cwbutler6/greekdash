@@ -454,10 +454,10 @@ export default function MembersClient({
                   ) : (
                     filteredMembers.map((member) => (
                       <TableRow key={member.id} className={!member.isActive ? 'opacity-60' : ''}>
-                        <TableCell className="font-medium">
+                        <TableCell className="font-medium whitespace-normal">
                           {member.user.name || 'Unknown'}
                         </TableCell>
-                        <TableCell data-label="Email">{memberEmail(member.user) || 'No email'}</TableCell>
+                        <TableCell data-label="Email" className="md:max-w-40 md:truncate xl:max-w-64" title={memberEmail(member.user) || undefined}>{memberEmail(member.user) || 'No email'}</TableCell>
                         <TableCell data-label="Status">
                           <Badge variant={member.isActive ? "default" : "secondary"}>
                             {member.isActive ? 'Active' : 'Inactive'}

@@ -129,7 +129,7 @@ export default async function DonationsAdminPage({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {hasPaymentEnabled ? '✅' : '❌'}
+              {hasPaymentEnabled ? 'On' : 'Off'}
             </div>
             <p className="text-xs text-muted-foreground">
               {hasPaymentEnabled ? 'Stripe enabled' : 'Payments disabled'}

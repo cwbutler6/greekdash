@@ -85,7 +85,7 @@ export default async function TransactionsPage({
                     <TableRow key={transaction.id}>
                       <TableCell><LocalTime date={transaction.createdAt} show="date" /></TableCell>
                       <TableCell data-label="Description" className="font-medium">{transaction.description || type}</TableCell>
-                      <TableCell data-label="Who paid">{whoPaid(transaction) ?? "Not recorded"}</TableCell>
+                      <TableCell data-label="Who paid" className="whitespace-normal">{whoPaid(transaction) ?? "Not recorded"}</TableCell>
                       <TableCell data-label="Type" className="capitalize">{type}</TableCell>
                       <TableCell data-label="Amount" className="text-right">{formatCurrency(transaction.amount)}</TableCell>
                     </TableRow>

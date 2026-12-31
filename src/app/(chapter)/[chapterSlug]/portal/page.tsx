@@ -100,7 +100,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
               </div>
             )}
             <div>
-              <h1 className="text-2xl font-bold">Member Portal - {chapter.name}</h1>
+              <h1 className="text-2xl font-bold tracking-tight">Member Portal - {chapter.name}</h1>
             </div>
           </div>
         </div>
@@ -122,7 +122,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
             <CardContent className="pb-2">
               <p className="text-sm text-gray-500">Search and communicate with other members of your chapter.</p>
             </CardContent>
-            <CardFooter>
+            <CardFooter className="mt-auto">
               <Link href={`/${chapterSlug}/portal/members`} className="w-full">
                 <Button className="w-full" variant="outline">
                   View Directory <ArrowRight className="ml-2 h-4 w-4" />
@@ -139,7 +139,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
             <CardContent className="pb-2">
               <p className="text-sm text-gray-500">See upcoming events and manage your RSVPs.</p>
             </CardContent>
-            <CardFooter>
+            <CardFooter className="mt-auto">
               <Link href={`/${chapterSlug}/portal/events`} className="w-full">
                 <Button className="w-full" variant="outline">
                   View Events <ArrowRight className="ml-2 h-4 w-4" />
@@ -156,7 +156,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
             <CardContent className="pb-2">
               <p className="text-sm text-gray-500">View and download important chapter files and documents.</p>
             </CardContent>
-            <CardFooter>
+            <CardFooter className="mt-auto">
               <Link href={`/${chapterSlug}/portal/files`} className="w-full">
                 <Button className="w-full" variant="outline">
                   View Files <ArrowRight className="ml-2 h-4 w-4" />
@@ -212,7 +212,7 @@ export default async function PortalPage(props: { params: Promise<{ chapterSlug:
                       )}
                     </div>
                   </CardContent>
-                  <CardFooter>
+                  <CardFooter className="mt-auto">
                     <Link
                       href={event._count.ticketTypes > 0 ? `/${chapterSlug}/events/${event.id}` : `/${chapterSlug}/portal/events`}
                       className="w-full"
