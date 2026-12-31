@@ -115,7 +115,7 @@ describe("people without an account", () => {
       "Account.userId", "Session.userId", "AuditLog.userId", "EventRSVP.userId", "Event.createdById",
       "Invite.acceptedById", "Invite.createdById", "Membership.deactivatedBy", "Expense.submittedById",
       "Expense.approvedById", "FeedbackRequest.userId", "File.uploaderId", "DuesPlanAssignment.assignedBy",
-      "DonationCampaign.createdById", "Donation.userId",
+      "DonationCampaign.createdById", "Donation.userId", "EventOrder.userId",
     ];
     const pointsAtUser = Prisma.dmmf.datamodel.models.flatMap((model) =>
       model.fields.flatMap((field) =>
