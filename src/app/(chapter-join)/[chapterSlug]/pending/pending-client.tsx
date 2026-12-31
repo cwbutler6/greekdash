@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { logOut } from "@/lib/phone-app";
+import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { format } from "date-fns";
 
@@ -79,7 +79,7 @@ export default function PendingApprovalClient({ chapterSlug }: { chapterSlug: st
   }, [status, chapterSlug, router]);
 
   const handleSignOut = async () => {
-    await logOut("/");
+    await signOut({ callbackUrl: "/" });
   };
 
   // If loading, show spinner

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { formatCurrency, formatDay } from "@/lib/utils/format";
-import { isPastDue } from "@/lib/dues-dates";
+import { currentDuesStatus } from "@shared/dues";
 import { DuesStatusLabel, type DuesStatus } from "@/components/ui/dues-status";
 import { Progress } from '@/components/ui/progress';
 import Link from 'next/link';
@@ -140,7 +140,7 @@ export function DuesStats({ chapterSlug, expanded = false }: DuesStatsProps) {
                         <div className="flex items-center gap-4">
                           <div className="font-medium">{formatCurrency(payment.amount)}</div>
                           <DuesStatusLabel
-                            status={payment.status === 'PENDING' && isPastDue(payment.dueDate) ? 'OVERDUE' : payment.status}
+                            status={currentDuesStatus(payment)}
                           />
                         </div>
                       </div>

@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
+import { duesStatusLabels, type DuesStatus } from "@shared/dues";
 import { cn } from "@/lib/utils";
 
-const duesStatuses = {
+const duesStatuses: Record<DuesStatus, { color: string; icon: ReactNode }> = {
   PAID: {
-    label: "Paid",
     color: "text-foreground",
     icon: (
       <>
@@ -12,7 +13,6 @@ const duesStatuses = {
     ),
   },
   OVERDUE: {
-    label: "Overdue",
     color: "text-destructive",
     icon: (
       <>
@@ -22,12 +22,10 @@ const duesStatuses = {
     ),
   },
   PENDING: {
-    label: "Not paid",
     color: "text-muted-foreground",
     icon: <circle cx="10" cy="10" r="7.9" fill="none" stroke="currentColor" strokeWidth="2.2" />,
   },
   WAIVED: {
-    label: "Waived",
     color: "text-muted-foreground",
     icon: (
       <>
@@ -38,17 +36,17 @@ const duesStatuses = {
   },
 };
 
-export type DuesStatus = keyof typeof duesStatuses;
+export type { DuesStatus };
 
 /** A dues status as an icon and a word, so it never depends on color alone. */
 export function DuesStatusLabel({ status, className }: { status: DuesStatus; className?: string }) {
-  const { label, color, icon } = duesStatuses[status];
+  const { color, icon } = duesStatuses[status];
   return (
     <span className={cn("inline-flex items-center gap-2 whitespace-nowrap align-middle font-bold", color, className)}>
       <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5 shrink-0">
         {icon}
       </svg>
-      {label}
+      {duesStatusLabels[status]}
     </span>
   );
 }

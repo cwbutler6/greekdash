@@ -2,10 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { logOut } from '@/lib/phone-app';
+import { signOut } from 'next-auth/react';
 import { 
   LogOut, 
-  Smartphone,
   User, 
   ChevronDown 
 } from 'lucide-react';
@@ -32,7 +31,7 @@ export function UserDropdown({ user, chapterSlug }: UserDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   
   const handleSignOut = async () => {
-    await logOut('/');
+    await signOut({ callbackUrl: '/' });
   };
   
   // Create initials from user name
@@ -66,13 +65,6 @@ export function UserDropdown({ user, chapterSlug }: UserDropdownProps) {
           <Link href={`/${chapterSlug}/profile`} className="cursor-pointer flex items-center">
             <User className="mr-2 h-4 w-4" />
             <span>Profile</span>
-          </Link>
-        </DropdownMenuItem>
-        
-        <DropdownMenuItem asChild>
-          <Link href={`/${chapterSlug}/profile#phone-app`} className="cursor-pointer flex items-center">
-            <Smartphone className="mr-2 h-4 w-4" />
-            <span>Phone app</span>
           </Link>
         </DropdownMenuItem>
         

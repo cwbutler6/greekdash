@@ -1,1 +1,2 @@
-export const CONTACT_EMAIL = "hello@letsmakeitathing.com";
+// Shared with the phone app. Make changes in /shared.
+export { CONTACT_EMAIL } from "@shared/contact";

@@ -2,13 +2,12 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
-import { compare } from "bcrypt";
 
 import { MembershipRole } from "@/generated/prisma";
 
 import { prisma } from "@/lib/db";
 import { createComponentLogger } from "@/lib/logger";
-import { findUserIdByEmail } from "@/lib/user-lookup";
+import { checkPassword } from "@/lib/check-password";
 
 // Extend the built-in next-auth types
 declare module "next-auth" {
@@ -58,26 +57,8 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          throw new Error("Invalid credentials");
-        }
-
-        const userId = await findUserIdByEmail(credentials.email);
-        const user = userId === null ? null : await prisma.user.findUnique({
-          where: { id: userId },
-          omit: { password: false },
-        });
-
-        if (!user || !user.password) {
-          throw new Error("Invalid credentials");
-        }
-
-        const isCorrectPassword = await compare(
-          credentials.password,
-          user.password
-        );
-
-        if (!isCorrectPassword) {
+        const user = await checkPassword(credentials?.email, credentials?.password);
+        if (!user) {
           throw new Error("Invalid credentials");
         }
 

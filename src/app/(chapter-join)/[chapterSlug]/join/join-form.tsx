@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { signIn, useSession } from "next-auth/react";
-import { logOut as endSession } from "@/lib/phone-app";
+import { signIn, signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { joinChapterForSocialUser } from "@/app/actions/auth";
 
@@ -205,7 +204,7 @@ export default function JoinForm({ chapterSlug }: { chapterSlug: string }) {
   const logOut = async () => {
     setIsLoading(true);
     try {
-      await endSession(window.location.href);
+      await signOut({ callbackUrl: window.location.href });
     } catch {
       setError("We couldn't log you out. Please try again.");
       setIsLoading(false);

@@ -1,3 +1,4 @@
+import { logoPaths } from "@shared/brand";
 import { cn } from "@/lib/utils";
 
 interface LogoProps {
@@ -18,8 +19,8 @@ export function Logo({ className, tone = "light" }: LogoProps) {
   return (
     <span className={cn("inline-flex items-center gap-[0.36em] text-2xl", className)}>
       <svg aria-hidden="true" viewBox="0 0 64 64" className="size-[1.33em] shrink-0">
-        <path d="M4 12H20V24A12 12 0 0 0 32 36H40V60H4Z" className={outgoing} />
-        <path d="M24 4H60V52H44V32H32A8 8 0 0 1 24 24Z" className={incoming} />
+        <path d={logoPaths.outgoing} className={outgoing} />
+        <path d={logoPaths.incoming} className={incoming} />
       </svg>
       <span className="font-extrabold leading-none tracking-[-0.035em] [font-stretch:112%]">
         GreekDash

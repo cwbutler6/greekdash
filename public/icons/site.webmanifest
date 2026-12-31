@@ -1,11 +1,7 @@
 {
   "name": "GreekDash",
   "short_name": "GreekDash",
-  "id": "/",
-  "description": "One place to run your chapter.",
-  "lang": "en",
-  "scope": "/",
-  "start_url": "/login",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#F3F7F8",
   "theme_color": "#0B3038",

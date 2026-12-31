@@ -507,6 +507,7 @@ describe('financeService', () => {
                 image: true,
               },
             },
+            duesPlan: { select: { name: true } },
           },
         });
         expect(result).toEqual(mockDuesPayments);
@@ -546,6 +547,7 @@ describe('financeService', () => {
             chapterId: testChapterId,
           },
           orderBy: { dueDate: 'desc' },
+          include: { duesPlan: { select: { name: true } } },
         });
         expect(result).toEqual(mockUserDuesPayments);
       });

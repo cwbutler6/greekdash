@@ -295,6 +295,7 @@ export const financeService = {
         user: {
           select: userSelectFields,
         },
+        duesPlan: { select: { name: true } },
       },
     });
   },
@@ -306,6 +307,7 @@ export const financeService = {
         chapterId, // Ensure tenant isolation
       },
       orderBy: { dueDate: "desc" },
+      include: { duesPlan: { select: { name: true } } },
     });
   },
 

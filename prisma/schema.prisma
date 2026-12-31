@@ -135,16 +135,15 @@ model User {
   donations         Donation[]           // Donations made by this user
   createdCampaigns  DonationCampaign[]   @relation("CreatedCampaigns") // Campaigns created by this user
   
-  pushDevices       PushDevice[]         // Phones and browsers this user turned notifications on for
+  pushDevices       PushDevice[]         // Phones this user turned notifications on for
 }
 
-// A phone or browser that asked for notifications. Which chapters it hears from
+// A phone with the app that asked for notifications. Which chapters it hears from
 // is worked out from the user's memberships when a notification is sent.
 model PushDevice {
   id        String   @id @default(cuid())
-  endpoint  String   @unique // Address at Apple, Google, Mozilla or Microsoft
-  p256dh    String   // The device's public key, used to encrypt what we send
-  auth      String
+  token     String   @unique // The phone's address at Expo, which passes notifications to Apple and Google
+  receiptId String?  // Expo's number for the last send, used to find out if the app was removed
   createdAt DateTime @default(now())
   
   userId    String

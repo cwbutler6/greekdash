@@ -7,12 +7,12 @@ const storageUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://local
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   
-  // Chapter data must not stay on a phone after its owner logs out, so browsers
-  // may not keep copies of it.
+  // Chapter data must not stay on a phone after its owner logs out, so nothing
+  // may keep a copy of it.
   async headers() {
     return [
       {
-        source: '/api/chapters/:path*',
+        source: '/api/:area(chapters|members|mobile)/:path*',
         headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       },
     ];

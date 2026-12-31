@@ -46,9 +46,6 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
   },
   manifest: "/icons/site.webmanifest",
-  appleWebApp: { capable: true, title: "GreekDash", statusBarStyle: "default" },
-  // iPhones only open full screen on the older name for this setting
-  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {

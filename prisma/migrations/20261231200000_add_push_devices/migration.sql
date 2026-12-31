@@ -1,11 +1,8 @@
--- Phones and browsers that members turned notifications on for.
-
 -- CreateTable
 CREATE TABLE "PushDevice" (
     "id" TEXT NOT NULL,
-    "endpoint" TEXT NOT NULL,
-    "p256dh" TEXT NOT NULL,
-    "auth" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "receiptId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "userId" TEXT NOT NULL,
 
@@ -13,7 +10,7 @@ CREATE TABLE "PushDevice" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "PushDevice_endpoint_key" ON "PushDevice"("endpoint");
+CREATE UNIQUE INDEX "PushDevice_token_key" ON "PushDevice"("token");
 
 -- CreateIndex
 CREATE INDEX "PushDevice_userId_idx" ON "PushDevice"("userId");

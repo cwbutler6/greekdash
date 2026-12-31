@@ -4,8 +4,6 @@ import { prisma } from '@/lib/db';
 import { getChapterColors } from '@/lib/utils/colors';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { PhoneAppCard } from '@/components/phone-app/phone-app-card';
-import { pushPublicKey } from '@/lib/push';
 import ProfileForm from './profile-form';
 
 // Disable caching for this page to ensure we always get fresh data
@@ -140,8 +138,6 @@ export default async function ProfilePage(props: { params: Promise<{ chapterSlug
           />
         </div>
       </div>
-
-      <PhoneAppCard publicKey={pushPublicKey()} />
     </div>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useSession } from "next-auth/react";
-import { logOut } from "@/lib/phone-app";
+import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
 import { getContrastTextColor, getTextColorOnLight } from "@/lib/utils/colors";
@@ -155,26 +154,17 @@ export default function UserMenu({
               )}
               
               {session.user.memberships && session.user.memberships.length > 0 && (
-                <>
-                  <Link
-                    href={`/${chapterSlug ?? session.user.memberships[0].chapterSlug}/profile`}
-                    className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    Profile
-                  </Link>
-                  <Link
-                    href={`/${chapterSlug ?? session.user.memberships[0].chapterSlug}/profile#phone-app`}
-                    className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    Phone app
-                  </Link>
-                </>
+                <Link
+                  href={`/${chapterSlug ?? session.user.memberships[0].chapterSlug}/profile`}
+                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  onClick={() => setIsOpen(false)}
+                >
+                  Profile
+                </Link>
               )}
               
               <button
-                onClick={() => logOut("/")}
+                onClick={() => signOut({ callbackUrl: "/" })}
                 className="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-gray-100"
               >
                 Sign out

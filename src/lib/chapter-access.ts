@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { MembershipRole } from "@/generated/prisma";
+import { isAdminRole } from "@shared/roles";
 
 export const APPROVED_ROLES = [
   MembershipRole.MEMBER,
@@ -14,9 +15,7 @@ export const ADMIN_ROLES = [MembershipRole.ADMIN, MembershipRole.OWNER];
 export const ACTIVE_MEMBER = { isActive: true, role: { in: APPROVED_ROLES } };
 export const ACTIVE_ADMIN = { isActive: true, role: { in: ADMIN_ROLES } };
 
-export function isAdminRole(role?: string | null) {
-  return role === "ADMIN" || role === "OWNER";
-}
+export { isAdminRole };
 
 export async function isChapterAdmin(userId: string, chapterId: string) {
   const membership = await prisma.membership.findFirst({

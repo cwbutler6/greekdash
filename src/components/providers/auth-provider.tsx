@@ -3,7 +3,6 @@
 import { SessionProvider } from "next-auth/react";
 import { PropsWithChildren } from "react";
 import dynamic from "next/dynamic";
-import { PhoneAppSupport } from "@/components/phone-app/phone-app-support";
 
 // Dynamically import FeedbackBubble with no SSR to avoid hydration issues
 const FeedbackBubble = dynamic(
@@ -17,7 +16,6 @@ export default function AuthProvider({ children }: PropsWithChildren) {
     <SessionProvider>
       {children}
       <FeedbackBubble />
-      <PhoneAppSupport />
     </SessionProvider>
   );
 }
