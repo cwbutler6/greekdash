@@ -45,7 +45,13 @@ export async function GET(
         _count: {
           select: {
             rsvps: true,
+            ticketTypes: true,
+            tickets: { where: { canceledAt: null } },
           },
+        },
+        orders: {
+          where: { userId: user.id, canceledAt: null },
+          select: { token: true, _count: { select: { tickets: true } } },
         },
         // Include the current user's RSVP status if they have one
         rsvps: {
@@ -94,7 +100,9 @@ export async function GET(
     // Clean up response data by only keeping what we need
     const eventData = {
       ...event,
-      rsvps: undefined // Exclude rsvps from the response
+      rsvps: undefined, // Exclude rsvps from the response
+      orders: undefined,
+      userTickets: event.orders.map(({ token, _count }) => ({ token, count: _count.tickets })),
     };
 
     return NextResponse.json({ 

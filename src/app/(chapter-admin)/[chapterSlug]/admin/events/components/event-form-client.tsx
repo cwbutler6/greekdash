@@ -1,5 +1,6 @@
 'use client';
 
+import { eventFieldLabels } from "@greekdash/shared/events";
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -218,7 +219,7 @@ export function EventFormClient({
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Event Title</FormLabel>
+              <FormLabel>{eventFieldLabels.title}</FormLabel>
               <FormControl>
                 <Input placeholder="Chapter meeting" {...field} />
               </FormControl>
@@ -235,7 +236,7 @@ export function EventFormClient({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description (optional)</FormLabel>
+              <FormLabel>{eventFieldLabels.description}</FormLabel>
               <FormControl>
                 <Textarea 
                   placeholder="Details about the event..."
@@ -256,7 +257,7 @@ export function EventFormClient({
           name="location"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Location</FormLabel>
+              <FormLabel>{eventFieldLabels.location}</FormLabel>
               <FormControl>
                 <Input placeholder="Where it takes place" {...field} />
               </FormControl>
@@ -271,7 +272,7 @@ export function EventFormClient({
             name="startDate"
             render={({ field }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>Start Date & Time</FormLabel>
+                <FormLabel>{eventFieldLabels.startDate}</FormLabel>
                 <Popover>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -326,7 +327,7 @@ export function EventFormClient({
             name="endDate"
             render={({ field }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>End Date & Time</FormLabel>
+                <FormLabel>{eventFieldLabels.endDate}</FormLabel>
                 <Popover>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -382,7 +383,7 @@ export function EventFormClient({
           name="capacity"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Capacity (Optional)</FormLabel>
+              <FormLabel>{eventFieldLabels.capacity}</FormLabel>
               <FormControl>
                 <Input 
                   type="number" 
@@ -409,7 +410,7 @@ export function EventFormClient({
           render={({ field }) => (
             <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
               <div className="space-y-0.5">
-                <FormLabel className="text-base">Public Event</FormLabel>
+                <FormLabel className="text-base">{eventFieldLabels.isPublic}</FormLabel>
                 <FormDescription>
                   Also show it on your chapter&apos;s public page. Members always see it.
                 </FormDescription>

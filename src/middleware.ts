@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { NextRequestWithAuth, withAuth } from "next-auth/middleware";
 import { isChapterSiteSubpage } from "@/lib/chapter-site/paths";
 
 // This middleware handles chapter-based routing and authentication
 // IMPORTANT: Don't use Prisma or direct database access in Edge Middleware
-export default withAuth(
+const siteMiddleware = withAuth(
   async function middleware(request: NextRequestWithAuth) {
     const token = await getToken({ req: request });
     const isAuthenticated = !!token;
@@ -49,6 +49,7 @@ export default withAuth(
       pathname === "/forgot-password" ||
       pathname === "/reset-password" ||
       pathname === "/api/auth" ||
+      pathname === "/api/mobile/sign-in" ||
       pathname.startsWith("/api/webhooks/stripe") || // Stripe has no account here; each message is signed
       pathname === "/api/feedback" || // The feedback button is on the public pages too
       pathname.startsWith("/api/cron/") || // The scheduler has no login; each job checks its own secret
@@ -163,6 +164,31 @@ export default withAuth(
     },
   }
 );
+
+const SESSION_COOKIES = ["next-auth.session-token", "__Secure-next-auth.session-token"];
+
+/**
+ * The phone app has no cookies. It sends the token it got from /api/mobile/sign-in
+ * in the Authorization header. Hand it on as the session cookie, so every API
+ * route works the same for the app and the site.
+ */
+export default async function middleware(request: NextRequest, event: NextFetchEvent) {
+  const appToken = request.headers.get("authorization")?.match(/^Bearer ([\w.-]+)$/)?.[1];
+  if (!appToken || !request.nextUrl.pathname.startsWith("/api/")) {
+    return siteMiddleware(request as NextRequestWithAuth, event);
+  }
+
+  const headers = new Headers(request.headers);
+  headers.delete("authorization");
+  headers.set("cookie", SESSION_COOKIES.map((name) => `${name}=${appToken}`).join("; "));
+  const asSite = new NextRequest(request.url, { headers, method: request.method });
+  if (!(await getToken({ req: asSite }))) {
+    return NextResponse.json({ error: "Please sign in again" }, { status: 401 });
+  }
+
+  const response = await siteMiddleware(asSite as NextRequestWithAuth, event);
+  return response?.headers.get("x-middleware-next") ? NextResponse.next({ request: { headers } }) : response;
+}
 
 // Configure which paths require authentication
 export const config = {

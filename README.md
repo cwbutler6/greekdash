@@ -21,6 +21,16 @@ GreekDash is a multi-tenant SaaS platform designed for fraternity and sorority c
 
 ## 🗂️ Project Structure
 
+This is one repository with one install (a pnpm workspace):
+
+```
+.                     # The site
+apps/mobile           # The iPhone and Android app (see its README)
+packages/shared       # What both use: colors, labels, dates, rules, form checks, the list of server calls
+```
+
+Inside the site's `src`:
+
 ```
 /app                  # Next.js App Router structure
   /[chapterSlug]      # Dynamic route per chapter

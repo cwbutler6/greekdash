@@ -47,8 +47,6 @@ export function formatPrice(cents: number) {
   return cents === 0 ? "Free" : formatCents(cents);
 }
 
-export function ticketCount(count: number) {
-  return `${count} ${count === 1 ? "ticket" : "tickets"}`;
-}
+export { ticketCount } from "@greekdash/shared/events";
 
 export const DEFAULT_PAYMENT_INSTRUCTIONS = "Pay a chapter officer before the event or at the door.";

@@ -4,7 +4,19 @@ import { PrismaPlugin } from '@prisma/nextjs-monorepo-workaround-plugin';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  transpilePackages: ['@greekdash/shared'],
   
+  // Chapter data must not stay on a phone after its owner logs out, so nothing
+  // may keep a copy of it.
+  async headers() {
+    return [
+      {
+        source: '/api/:area(chapters|members|mobile)/:path*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
+    ];
+  },
+
   images: {
     // Only Google profile photos; our own pictures come from our own address.
     // Do not add a wildcard: it lets anyone run any file through our image processing.

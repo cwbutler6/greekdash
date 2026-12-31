@@ -63,7 +63,7 @@ export async function GET(
   } catch (error) {
     console.error('Download error:', error);
     return NextResponse.json(
-      { error: 'An error occurred while generating download link' },
+      { error: 'The file could not be opened. Please try again.' },
       { status: 500 }
     );
   }

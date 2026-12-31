@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api-client';
-import type { BroadcastFilter } from '@/lib/broadcast-audience';
+import { recipientOptions, type BroadcastFilter } from '@greekdash/shared/validations/broadcast';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,12 +44,6 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
-
-const recipientOptions: { value: BroadcastFilter; label: string }[] = [
-  { value: 'all', label: 'All Members' },
-  { value: 'admins', label: 'Administrators Only' },
-  { value: 'members', label: 'Regular Members Only' },
-];
 
 const people = (count: number) => `${count} ${count === 1 ? 'person' : 'people'}`;
 

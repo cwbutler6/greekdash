@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
@@ -27,6 +28,7 @@ export default function PrivacyPage() {
         </li>
         <li>The names and email address given when someone gets tickets to a chapter&apos;s event.</li>
         <li>What you type into a chapter&apos;s contact form.</li>
+        <li>An address for your phone, if you turn on notifications in the GreekDash app. We delete it when you turn them off or sign out.</li>
         <li>Basic page visit counts and error reports. We use these to find and fix problems.</li>
       </ul>
 
@@ -44,7 +46,8 @@ export default function PrivacyPage() {
         These companies handle some information for us: Vercel (hosting and visit
         counts), Supabase (database), Cloudflare (files), Resend (email),
         Sentry (error reports), Google (sign-in) and Stripe
-        (payments, when they are turned on).
+        (payments, when they are turned on). If you turn on phone notifications,
+        they go through Expo and then Apple or Google to reach your phone.
       </p>
       <p>
         If you pay a chapter online, you give your card details to Stripe, not
@@ -60,8 +63,9 @@ export default function PrivacyPage() {
 
       <h2>Keeping and deleting your information</h2>
       <p>
-        We keep your information while your account or chapter is active. To get a
-        copy, fix a mistake or have your account deleted, email{" "}
+        We keep your information while your account or chapter is active. You can{" "}
+        <Link href="/delete-account">delete your account</Link> yourself in the app. To get a
+        copy or fix a mistake, email{" "}
         <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Your chapter may
         need to keep some records, such as dues it has collected.
       </p>
