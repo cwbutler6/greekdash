@@ -68,32 +68,27 @@ export async function POST(
 
     // Create plan assignments
     const assignments = await prisma.$transaction(async (tx) => {
-      const saved = [];
-      for (const member of targetMembers) {
-        saved.push(
-          await tx.duesPlanAssignment.upsert({
-            where: {
-              duesPlanId_userId_chapterId: {
-                duesPlanId,
-                userId: member.userId,
-                chapterId: membership.chapterId,
-              },
-            },
-            update: {
-              isActive: true,
-              assignedBy: membership.userId,
-              notes,
-            },
-            create: {
-              duesPlanId,
-              userId: member.userId,
-              chapterId: membership.chapterId,
-              assignedBy: membership.userId,
-              notes,
-            },
-          })
-        );
-      }
+      // Two writes however many members there are, so a big chapter can't run out of time
+      const where = {
+        duesPlanId,
+        chapterId: membership.chapterId,
+        userId: { in: targetMembers.map((member) => member.userId) },
+      };
+      await tx.duesPlanAssignment.updateMany({
+        where,
+        data: { isActive: true, assignedBy: membership.userId, notes },
+      });
+      await tx.duesPlanAssignment.createMany({
+        data: targetMembers.map((member) => ({
+          duesPlanId,
+          userId: member.userId,
+          chapterId: membership.chapterId,
+          assignedBy: membership.userId,
+          notes,
+        })),
+        skipDuplicates: true,
+      });
+      const saved = await tx.duesPlanAssignment.findMany({ where });
       if (saved.length > 0) {
         await recordChange(tx, {
           chapterId: membership.chapterId,
