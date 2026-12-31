@@ -35,6 +35,8 @@ Do this in Stripe's test mode first, on a private copy of the site with its own 
    - `ONLINE_DUES_ENABLED="true"`
 4. Redeploy.
 
+The terms page and homepage read the same switch, so their wording changes with it.
+
 To turn it off, set `ONLINE_DUES_ENABLED` to `false` and redeploy. Payments already on their way are still recorded.
 
 ## GreekDash's own account

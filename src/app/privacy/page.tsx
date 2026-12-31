@@ -49,6 +49,11 @@ export default function PrivacyPage() {
         (payments, when they are turned on). If you turn on phone notifications,
         they go through Expo and then Apple or Google to reach your phone.
       </p>
+      <p>
+        If you pay a chapter online, you give your card details to Stripe, not
+        to us. We send Stripe your email address, what you are paying for and the
+        amount. The chapter can see your payment in its Stripe account.
+      </p>
 
       <h2>Texts and emails</h2>
       <p>
