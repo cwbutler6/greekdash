@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 29, 2026">
+    <LegalPage title="Privacy Policy" updated="December 31, 2026">
       <p>
         GreekDash is run by Make It a Thing. This page says what we collect, why
         we collect it, who can see it and how to have it deleted.
@@ -25,6 +25,7 @@ export default function PrivacyPage() {
           What a chapter&apos;s officers add about their members, such as a name, email, phone number and dues records.
           They can do this before a member signs up.
         </li>
+        <li>The names and email address given when someone gets tickets to a chapter&apos;s event.</li>
         <li>What you type into a chapter&apos;s contact form.</li>
         <li>Basic page visit counts and error reports. We use these to find and fix problems.</li>
       </ul>
