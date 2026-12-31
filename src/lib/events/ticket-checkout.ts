@@ -93,6 +93,7 @@ export async function openTicketCheckout(token: string): Promise<string> {
       id: order.id,
       paymentStatus: "UNPAID",
       canceledAt: null,
+      event: { status: { not: "CANCELED" } },
       OR: [{ stripeCheckoutSessionId: order.stripeCheckoutSessionId }, { stripeCheckoutSessionId: session.id }],
     },
     data: { stripeCheckoutSessionId: session.id },
@@ -120,6 +121,22 @@ export async function closeTicketCheckout(where: { id: string; eventId: string }
   if (session?.status === "open") session = await expire(sessionId, stripeAccount);
   if (session?.status === "complete") await refuseIfPaid(session, order.chapterId);
   return sessionId;
+}
+
+/** Closes every open payment page of an event that was just canceled */
+export async function closeEventCheckouts(eventId: string) {
+  const orders = await prisma.eventOrder.findMany({
+    where: { eventId, paymentStatus: "UNPAID", canceledAt: null, stripeCheckoutSessionId: { not: null } },
+    select: { id: true },
+  });
+  for (const { id } of orders) {
+    try {
+      await closeTicketCheckout({ id, eventId });
+    } catch (error) {
+      // The event stays canceled. Money that came in is on the guest list, so an officer can give it back.
+      console.error(`Could not close the payment page of ticket order ${id}:`, error);
+    }
+  }
 }
 
 /** changeOrder, after making sure the buyer can't still pay for what is being settled or canceled */

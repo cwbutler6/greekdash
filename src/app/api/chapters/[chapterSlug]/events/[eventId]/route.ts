@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { MembershipRole } from "@/generated/prisma";
 import { requireChapterAccess } from "@/lib/auth";
-import { closeTicketCheckout } from "@/lib/events/ticket-checkout";
+import { closeEventCheckouts, closeTicketCheckout } from "@/lib/events/ticket-checkout";
 import { TicketError } from "@/lib/events/tickets";
 import { updateEventSchema } from "@/lib/validations/event";
 
@@ -164,6 +164,7 @@ export async function PATCH(
     }
 
     const updatedEvent = await prisma.event.update({ where: { id: eventId }, data });
+    if (data.status === "CANCELED") await closeEventCheckouts(eventId);
 
     return NextResponse.json({ event: updatedEvent });
   } catch (error) {
