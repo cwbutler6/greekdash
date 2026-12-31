@@ -33,13 +33,13 @@ Before a pull request: `pnpm typecheck && pnpm bundle`.
 
 ## Release it
 
-Needs, once, in the company's name: an Expo account, the Apple Developer Program and Google Play Console.
+Needs, once, in the company's name: the Apple Developer Program and Google Play Console.
 
 Run these inside `apps/mobile`.
 
 1. Merge and publish the site first. The app needs its new routes and the `PushDevice` table.
-2. `npx eas-cli@latest init` links the app to the Expo account and adds `extra.eas.projectId` to `app.json`. Commit
-   it. The notifications switch stays hidden until that ID is there.
+2. The app is linked to the `greekdash` project in the `project9` Expo account (`owner` and `extra.eas.projectId` in
+   `app.json`). Log in with `npx eas-cli@latest login`.
 3. For Android notifications, add a Firebase project's `google-services.json` and its service account key to Expo
    ([steps](https://docs.expo.dev/push-notifications/fcm-credentials/)). Expo sets up Apple's side during the build.
 4. `npx eas-cli@latest build --profile preview --platform all` makes test copies for your own phones.
