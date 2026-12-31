@@ -148,7 +148,7 @@ describe("dues for new members", () => {
     expect(db.duesPlan.findMany.mock.calls[0][0].where).toEqual({
       chapterId: "c", isActive: true, applyToNewMembers: true, duesPayments: { none: { userId: "u" } },
     });
-    expect(assignDues).toHaveBeenCalledWith(expect.objectContaining({ duesPlanId: "p", userIds: ["u"], amount: 50 }));
+    expect(assignDues).toHaveBeenCalledWith(expect.objectContaining({ duesPlanId: "p", userIds: ["u"], amount: 50 }), { system: "GreekDash" });
   });
 
   it("does not undo joining when dues fail", async () => {

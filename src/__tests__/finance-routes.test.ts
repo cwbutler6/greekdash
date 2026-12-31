@@ -41,7 +41,7 @@ beforeEach(() => {
 it("won't let an edit move an expense to another chapter", async () => {
   as("ADMIN");
   expect(await patch({ title: "New", chapterId: "other" })).toBe(200);
-  expect(service.updateExpense).toHaveBeenCalledWith("e", "c", { title: "New" });
+  expect(service.updateExpense).toHaveBeenCalledWith("e", "c", { title: "New" }, { userId: "u" });
 });
 
 it("won't let members approve their own expense, or edit it after review", async () => {
