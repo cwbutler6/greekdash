@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 import { sendEmail } from "@/lib/mail";
+import { notifyPhones } from "@/lib/push";
 
 interface AdminNotice {
   subject: string;
@@ -12,13 +13,15 @@ interface AdminNotice {
 }
 
 /**
- * Emails a chapter's admins and owners. Returns how many emails went out, and
+ * Emails a chapter's admins and owners, and sends a notification to those who
+ * turned them on. Returns how many emails went out, and
  * never throws: what the notice is about has already been saved.
  */
 export async function notifyChapterAdmins(
   chapter: { id: string; name: string },
   { subject, message, path, linkText, replyTo }: AdminNotice
 ): Promise<number> {
+  const phones = notifyPhones(chapter.id, ACTIVE_ADMIN, { title: chapter.name, body: subject, path });
   try {
     const admins = await prisma.membership.findMany({
       where: { chapterId: chapter.id, ...ACTIVE_ADMIN },
@@ -40,5 +43,7 @@ export async function notifyChapterAdmins(
   } catch (error) {
     console.error("Could not email the chapter admins:", error);
     return 0;
+  } finally {
+    await phones;
   }
 }

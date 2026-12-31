@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/db";
 import { MembershipRole, Prisma } from "@/generated/prisma";
 import { requireChapterAccess, authOptions } from "@/lib/auth";
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 import { createEventSchema } from "@/lib/validations/event";
+import { notifyPhones } from "@/lib/push";
 
 // GET handler - get all events for a chapter
 export async function GET(
@@ -160,7 +161,7 @@ export async function POST(
     // Get chapter ID from slug
     const chapter = await prisma.chapter.findUnique({
       where: { slug: chapterSlug },
-      select: { id: true }
+      select: { id: true, name: true }
     });
 
     if (!chapter) {
@@ -175,6 +176,17 @@ export async function POST(
         createdById: user.id,
       },
     });
+
+    // Entering last month's meeting for the records is not news
+    if (event.endDate > new Date()) {
+      after(() =>
+        notifyPhones(chapter.id, ACTIVE_MEMBER, {
+          title: chapter.name,
+          body: `New event: ${event.title}`,
+          path: `/${chapterSlug}/portal/events`,
+        }, user.id)
+      );
+    }
 
     return NextResponse.json({ event }, { status: 201 });
   } catch (error) {

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth-options";
@@ -6,6 +6,7 @@ import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 import { prisma } from "@/lib/db";
 import { sendBroadcast } from "@/lib/mail";
 import { broadcastAudience } from "@/lib/broadcast-audience";
+import { notifyPhones } from "@/lib/push";
 
 const broadcastSchema = z.object({
   subject: z.string().trim().min(1, "Subject is required").max(100, "Subject cannot exceed 100 characters"),
@@ -87,6 +88,14 @@ export async function POST(
     } catch (error) {
       console.error("Broadcast sent but not recorded:", error);
     }
+
+    after(() =>
+      notifyPhones(chapter.id, broadcastAudience[recipientFilter], {
+        title: chapter.name,
+        body: `${subject}\nCheck your email for the full message.`,
+        path: `/${chapterSlug}/portal`,
+      }, session.user.id)
+    );
 
     return NextResponse.json({ sentCount: sent.length, failedCount: failed.length });
   } catch (error) {

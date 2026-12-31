@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 29, 2026">
+    <LegalPage title="Privacy Policy" updated="December 31, 2026">
       <p>
         GreekDash is run by Make It a Thing. This page says what we collect, why
         we collect it, who can see it and how to have it deleted.
@@ -22,6 +22,7 @@ export default function PrivacyPage() {
         <li>Profile details you or your chapter add, such as phone number, photo, school, major, graduation year and initiation date.</li>
         <li>What you do in your chapter: memberships, RSVPs, files, pictures, messages, dues and expense records.</li>
         <li>What you type into a chapter&apos;s contact form.</li>
+        <li>An address for your phone or browser, if you turn on phone notifications. We delete it when you turn them off or log out.</li>
         <li>Basic page visit counts and error reports. We use these to find and fix problems.</li>
       </ul>
 
@@ -39,7 +40,9 @@ export default function PrivacyPage() {
         These companies handle some information for us: Vercel (hosting and visit
         counts), Supabase (database and files), Resend (email),
         Sentry (error reports), Google (sign-in) and Stripe
-        (payments, when they are turned on).
+        (payments, when they are turned on). If you turn on phone notifications,
+        they travel in scrambled form through the company behind your phone or
+        browser: Apple, Google, Microsoft or Mozilla.
       </p>
 
       <h2>Texts and emails</h2>

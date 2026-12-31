@@ -134,6 +134,23 @@ model User {
   // Donation relations
   donations         Donation[]           // Donations made by this user
   createdCampaigns  DonationCampaign[]   @relation("CreatedCampaigns") // Campaigns created by this user
+  
+  pushDevices       PushDevice[]         // Phones and browsers this user turned notifications on for
+}
+
+// A phone or browser that asked for notifications. Which chapters it hears from
+// is worked out from the user's memberships when a notification is sent.
+model PushDevice {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique // Address at Apple, Google, Mozilla or Microsoft
+  p256dh    String   // The device's public key, used to encrypt what we send
+  auth      String
+  createdAt DateTime @default(now())
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
 }
 
 model Membership {
