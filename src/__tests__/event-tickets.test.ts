@@ -108,7 +108,7 @@ describe("getting tickets", () => {
 describe("changing an order", () => {
   const officer = { userId: "u" };
   const order = (fields: object) => {
-    const row = { id: "o", chapterId: "c", buyerName: "Jordan Lee", totalCents: 4000, paymentStatus: "UNPAID", canceledAt: null, event: { title: "Spring Gala" }, tickets: [{ checkedInAt: null }], ...fields };
+    const row = { id: "o", chapterId: "c", buyerName: "Jordan Lee", totalCents: 4000, stripeCheckoutSessionId: null, paymentStatus: "UNPAID", canceledAt: null, event: { title: "Spring Gala" }, tickets: [{ checkedInAt: null }], ...fields };
     db.eventOrder.findFirst.mockResolvedValue(row);
     db.eventOrder.update.mockImplementation(({ data }) => ({ ...row, ...data }));
     db.eventTicket.updateMany.mockResolvedValue({ count: row.tickets.length });

@@ -1,5 +1,5 @@
 /**
- * Members can pay dues online only when this is set to exactly "true".
+ * Members can pay dues, and buyers event tickets, online only when this is set to exactly "true".
  *
  * Each chapter connects its own Stripe account and is paid straight into it.
  * This is separate from NEXT_PUBLIC_ONLINE_PAYMENTS_ENABLED, which covers paid

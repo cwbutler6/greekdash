@@ -4,7 +4,7 @@ import stripe from "@/lib/stripe";
 import type { Actor } from "@/lib/change-history";
 import { sendDuesReceipt } from "@/lib/dues-emails";
 import { financeService } from "@/lib/services/finance-service";
-import { appUrl, createChapterCheckout, refreshStripeStatus } from "@/lib/stripe-connect";
+import { appUrl, createChapterCheckout, getChapterCheckout, refreshStripeStatus } from "@/lib/stripe-connect";
 import { formatCurrency, formatDay } from "@/lib/utils/format";
 
 const STRIPE: Actor = { system: "Stripe" };
@@ -32,7 +32,7 @@ export async function openDuesCheckout(duesPaymentId: string, chapterId: string)
   }
 
   if (dues.stripeCheckoutSessionId) {
-    const session = await getSession(dues.stripeCheckoutSessionId, stripeAccount);
+    const session = await getChapterCheckout(dues.stripeCheckoutSessionId, stripeAccount);
     if (session?.status === "open") {
       if (session.amount_total === inCents(dues.amount) && session.url) return { url: session.url };
       await stripe.checkout.sessions.expire(session.id, {}, { stripeAccount });
@@ -93,7 +93,7 @@ export async function closeDuesCheckout(duesPaymentId: string, chapterId: string
   if (dues.status === "PAID" || dues.status === "WAIVED") return null;
 
   const stripeAccount = dues.chapter.stripeConnectAccountId;
-  const session = await getSession(dues.stripeCheckoutSessionId, stripeAccount);
+  const session = await getChapterCheckout(dues.stripeCheckoutSessionId, stripeAccount);
   if (session?.status === "open") {
     await stripe.checkout.sessions.expire(session.id, {}, { stripeAccount });
     return null;
@@ -115,7 +115,7 @@ export async function closeLateCheckout(
     const chapter = await prisma.chapter.findUnique({ where: { id: dues.chapterId } });
     if (!chapter?.stripeConnectAccountId) return;
     const stripeAccount = chapter.stripeConnectAccountId;
-    const session = await getSession(dues.stripeCheckoutSessionId, stripeAccount);
+    const session = await getChapterCheckout(dues.stripeCheckoutSessionId, stripeAccount);
     if (session?.status === "open") await stripe.checkout.sessions.expire(session.id, {}, { stripeAccount });
   } catch (error) {
     console.error(`Could not close the payment page for dues ${dues.id}:`, error);
@@ -129,7 +129,7 @@ export async function recordReturningPayment(duesPaymentId: string, chapterId: s
     include: { chapter: true },
   });
   if (!dues?.stripeCheckoutSessionId || !dues.chapter.stripeConnectAccountId) return;
-  const session = await getSession(dues.stripeCheckoutSessionId, dues.chapter.stripeConnectAccountId);
+  const session = await getChapterCheckout(dues.stripeCheckoutSessionId, dues.chapter.stripeConnectAccountId);
   if (session) await recordDuesPayment(session, chapterId);
 }
 
@@ -147,16 +147,6 @@ async function checkFinishedSession(session: Stripe.Checkout.Session, chapterId:
   return payment?.status === "processing"
     ? "A bank payment for these dues is on its way. It can take a few days to clear."
     : null;
-}
-
-async function getSession(id: string, stripeAccount: string): Promise<Stripe.Checkout.Session | null> {
-  try {
-    return await stripe.checkout.sessions.retrieve(id, { expand: ["payment_intent"] }, { stripeAccount });
-  } catch (error) {
-    // The chapter has connected a different account since this page was made
-    if ((error as { code?: string }).code === "resource_missing") return null;
-    throw error;
-  }
 }
 
 type RecordedPayment = "not dues" | "not paid yet" | "already recorded" | "needs a look" | "marked paid";

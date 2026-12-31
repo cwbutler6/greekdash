@@ -4,7 +4,7 @@ Two separate things use Stripe. Each has its own switch, and both are off.
 
 | What | Switch | Where the money goes |
 |---|---|---|
-| Members paying dues | `ONLINE_DUES_ENABLED` | Straight to the chapter's own Stripe account |
+| Members paying dues, and buyers paying for event tickets | `ONLINE_DUES_ENABLED` | Straight to the chapter's own Stripe account |
 | Paid GreekDash plans | `NEXT_PUBLIC_ONLINE_PAYMENTS_ENABLED` | GreekDash's account. Leave off: see `src/lib/payments-flag.ts` |
 
 ## How online dues work
@@ -16,7 +16,9 @@ Two separate things use Stripe. Each has its own switch, and both are off.
 
 The chapter sees payouts and gives refunds in its own Stripe dashboard. A full refund marks the dues as owed again. A partial refund adds a note.
 
-The books record the full dues amount. Stripe's fee is not recorded, so the bank deposit is a little smaller than the dues marked paid.
+Event tickets work the same way. An unpaid order shows **Pay online** on the buyer's ticket page, and the order is marked paid when Stripe says so. A full refund marks the order refunded, but the tickets work until an officer cancels them.
+
+The books record the full amount. Stripe's fee is not recorded, so the bank deposit is a little smaller than what is marked paid.
 
 ## Turning it on
 

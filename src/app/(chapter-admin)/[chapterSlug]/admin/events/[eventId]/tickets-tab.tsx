@@ -159,7 +159,7 @@ export function TicketsTab({ chapterSlug, eventId, rsvpCount }: { chapterSlug: s
             </ul>
           )}
           {ticketTypes.some((type) => type.priceCents > 0) && (
-            <PaymentInstructions key={event.paymentInstructions} saved={event.paymentInstructions} send={send} />
+            <PaymentInstructions key={event.paymentInstructions} saved={event.paymentInstructions} canPayOnline={event.canPayOnline} send={send} />
           )}
         </CardContent>
       </Card>
@@ -219,7 +219,7 @@ export function TicketsTab({ chapterSlug, eventId, rsvpCount }: { chapterSlug: s
   );
 }
 
-function PaymentInstructions({ saved, send }: { saved: string | null; send: ReturnType<typeof useEventTickets>['send'] }) {
+function PaymentInstructions({ saved, canPayOnline, send }: { saved: string | null; canPayOnline: boolean; send: ReturnType<typeof useEventTickets>['send'] }) {
   const [text, setText] = useState(saved ?? '');
   const [isSaving, setIsSaving] = useState(false);
   const isChanged = text.trim() !== (saved ?? '');
@@ -246,7 +246,9 @@ function PaymentInstructions({ saved, send }: { saved: string | null; send: Retu
         maxLength={500}
       />
       <p className="text-sm text-muted-foreground">
-        Shown to everyone who reserves a paid ticket. You mark each one as paid when the money arrives.
+        {canPayOnline
+          ? 'Buyers can pay online into your chapter’s Stripe account, and those are marked as paid for you. This is shown to people who pay another way.'
+          : 'Shown to everyone who reserves a paid ticket. You mark each one as paid when the money arrives.'}
       </p>
       {isChanged && (
         <Button size="sm" onClick={save} disabled={isSaving}>
