@@ -1,6 +1,5 @@
-import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
 import { db } from "@/lib/db";
-import { BudgetStatus, DuesStatus, ExpenseStatus, TransactionType, DonationStatus, Prisma } from '@/generated/prisma';
+import { BudgetStatus, DuesStatus, ExpenseStatus, TransactionType, DonationStatus, Prisma, type DuesPayment } from '@/generated/prisma';
 import stripe from "@/lib/stripe";
 import { sendEmail } from '@/lib/mail';
 import { listChanges, personName, recordChange, sentenceCase, type Actor } from "@/lib/change-history";
@@ -584,19 +583,32 @@ export const financeService = {
     status: DuesStatus,
     notes: string | undefined,
     actor: Actor
-  ) => {
+  ) => financeService.changeDuesStatus(duesPaymentId, chapterId, actor, () => ({ status, notes })),
+
+  // The same, when the change depends on what the dues are now. `decide` gets
+  // them locked, so nothing else can change them first. Null leaves them alone.
+  changeDuesStatus: async (
+    duesPaymentId: string,
+    chapterId: string,
+    actor: Actor,
+    decide: (dues: DuesPayment) => { status: DuesStatus; notes?: string; stripePaymentIntentId?: string } | null
+  ): Promise<DuesPayment | null> => {
     return db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "DuesPayment" WHERE "id" = ${duesPaymentId} FOR UPDATE`;
       const payment = await tx.duesPayment.findFirst({
         where: { id: duesPaymentId, chapterId },
       });
       if (!payment) return null;
+      const change = decide(payment);
+      if (!change) return payment;
+      const { status, notes, stripePaymentIntentId } = change;
 
       const alreadyPaid = payment.status === DuesStatus.PAID ? payment.paidAt : null;
       const updated = await tx.duesPayment.update({
         where: { id: duesPaymentId, chapterId },
         data: {
           status,
+          ...(stripePaymentIntentId && { stripePaymentIntentId }),
           paidAt: status === DuesStatus.PAID ? (alreadyPaid ?? new Date()) : null,
           ...(notes && { notes: payment.notes ? `${payment.notes}\n\n${notes}` : notes }),
         },
@@ -691,91 +703,6 @@ export const financeService = {
       });
       return payment;
     });
-  },
-
-  /**
-   * Stripe Payment Processing
-   */
-  createStripeCheckoutSession: async (duesPaymentId: string, chapterId: string) => {
-    if (!ONLINE_PAYMENTS_ENABLED) {
-      throw new Error("Online payments are turned off right now.");
-    }
-
-    // Get the dues payment
-    const duesPayment = await db.duesPayment.findFirst({
-      where: {
-        id: duesPaymentId,
-        chapterId, // Ensure tenant isolation
-      },
-      include: {
-        user: true,
-        chapter: true,
-      },
-    });
-
-    if (!duesPayment) {
-      throw new Error("Dues payment not found");
-    }
-
-    // Make sure the chapter has a Stripe customer ID
-    if (!duesPayment.chapter.stripeCustomerId) {
-      throw new Error("Chapter is not set up for payments");
-    }
-
-    // Create a Stripe checkout session
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      customer_email: duesPayment.user.email ?? undefined,
-      metadata: {
-        duesPaymentId: duesPayment.id,
-        chapterId: duesPayment.chapterId,
-        userId: duesPayment.userId,
-      },
-      line_items: [
-        {
-          price_data: {
-            currency: "usd",
-            product_data: {
-              name: `${duesPayment.chapter.name} - Member Dues`,
-              description: `Due date: ${duesPayment.dueDate.toLocaleDateString()}`,
-            },
-            unit_amount: Math.round(duesPayment.amount * 100), // Convert to cents
-          },
-          quantity: 1,
-        },
-      ],
-      mode: "payment",
-      success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/${duesPayment.chapter.slug}/admin/finance/dues/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/${duesPayment.chapter.slug}/admin/finance/dues`,
-    });
-
-    return { sessionId: session.id, url: session.url };
-  },
-
-  // Process successful Stripe payment webhook
-  processStripePayment: async (sessionId: string) => {
-    const session = await stripe.checkout.sessions.retrieve(sessionId, {
-      expand: ["payment_intent"],
-    });
-
-    if (!session.metadata?.duesPaymentId || !session.metadata?.chapterId) {
-      throw new Error("Missing metadata in Stripe session");
-    }
-
-    const { duesPaymentId, chapterId } = session.metadata;
-    const paymentIntentId = typeof session.payment_intent === 'string' 
-      ? session.payment_intent 
-      : session.payment_intent?.id;
-
-    if (!paymentIntentId) {
-      throw new Error("Payment intent not found");
-    }
-
-    // Update dues payment
-    return financeService.updateDuesPayment(duesPaymentId, chapterId, {
-      paidAt: new Date(),
-      stripePaymentId: paymentIntentId,
-    }, { system: "Stripe" });
   },
 
   /**
@@ -1095,67 +1022,6 @@ export const financeService = {
   /**
    * Donation Stripe Processing
    */
-  createDonationCheckoutSession: async (donationId: string, chapterId: string) => {
-    if (!ONLINE_PAYMENTS_ENABLED) {
-      throw new Error("Online payments are turned off right now.");
-    }
-
-    // Get the donation
-    const donation = await db.donation.findFirst({
-      where: {
-        id: donationId,
-        chapterId,
-      },
-      include: {
-        campaign: true,
-        chapter: true,
-      },
-    });
-
-    if (!donation) {
-      throw new Error("Donation not found");
-    }
-
-    // Create product name and description
-    const productName = donation.campaign
-      ? `${donation.campaign.title} - ${donation.chapter.name}`
-      : `Donation to ${donation.chapter.name}`;
-    
-    const description = donation.campaign
-      ? `Support ${donation.campaign.title}`
-      : `General donation to ${donation.chapter.name}`;
-
-    // Create a Stripe checkout session
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      customer_email: donation.donorEmail ?? undefined,
-      metadata: {
-        donationId: donation.id,
-        chapterId: donation.chapterId,
-        campaignId: donation.campaignId || '',
-        type: 'donation',
-      },
-      line_items: [
-        {
-          price_data: {
-            currency: "usd",
-            product_data: {
-              name: productName,
-              description: description,
-            },
-            unit_amount: Math.round(donation.amount * 100), // Convert to cents
-          },
-          quantity: 1,
-        },
-      ],
-      mode: "payment",
-      success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/${donation.chapter.slug}/donate/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/${donation.chapter.slug}/donate`,
-    });
-
-    return { sessionId: session.id, url: session.url };
-  },
-
   // Process successful donation payment webhook
   processDonationPayment: async (sessionId: string) => {
     const session = await stripe.checkout.sessions.retrieve(sessionId, {

@@ -1,4 +1,5 @@
-import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments-flag";
+import { ONLINE_DUES_ENABLED } from "@/lib/online-dues-flag";
+import { canPayOnline, refreshStripeStatus } from "@/lib/stripe-connect";
 import { requireChapterAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { redirect } from 'next/navigation';
@@ -10,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateDuesPlanDialog } from '@/components/finances/dues/create-dues-plan-dialog';
 import { DuesEmailSettings } from '@/components/finances/dues/dues-email-settings';
 import { AssignDuesDialog } from '@/components/finances/dues/assign-dues-dialog';
+import { OnlineDuesCard } from '@/components/finances/dues/online-dues-card';
 
 export default async function DuesPage({
   params,
@@ -19,7 +21,7 @@ export default async function DuesPage({
   const { chapterSlug } = await params;
   
   // Server-side auth check
-  const { chapter } = await requireChapterAdmin(chapterSlug);
+  const { chapter, membership } = await requireChapterAdmin(chapterSlug);
   if (!chapter) redirect('/login');
 
   // Fetch dues plans
@@ -42,8 +44,14 @@ export default async function DuesPage({
     orderBy: { dueDate: 'desc' },
   });
 
-  // Check if this chapter can use payments (has Stripe integration)
-  const hasPaymentEnabled = ONLINE_PAYMENTS_ENABLED && Boolean(chapter.stripeCustomerId);
+  // The owner comes back here from Stripe, so ask whether setup is finished
+  if (ONLINE_DUES_ENABLED && chapter.stripeConnectAccountId && !chapter.stripeConnectReady) {
+    chapter.stripeConnectReady = await refreshStripeStatus(chapter).catch((error) => {
+      console.error('Could not check the Stripe account:', error);
+      return false;
+    });
+  }
+  const hasPaymentEnabled = canPayOnline(chapter);
 
   return (
     <div className="space-y-6">
@@ -72,6 +80,13 @@ export default async function DuesPage({
         </div>
       </div>
 
+      {ONLINE_DUES_ENABLED && (
+        <OnlineDuesCard
+          chapterSlug={chapterSlug}
+          state={!chapter.stripeConnectAccountId ? 'off' : chapter.stripeConnectReady ? 'ready' : 'unfinished'}
+          isOwner={membership.role === 'OWNER'}
+        />
+      )}
       <DuesEmailSettings
         remindersEnabled={chapter.duesRemindersEnabled}
         receiptsEnabled={chapter.duesReceiptsEnabled}

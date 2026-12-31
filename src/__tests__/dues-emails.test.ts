@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 const { db, sendEmail, getServerSession, setDuesStatus } = vi.hoisted(() => ({
   db: {
-    duesPayment: { findMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), fields: { paidAt: "paidAt-column" } },
+    duesPayment: { findFirst: vi.fn(), findMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), fields: { paidAt: "paidAt-column" } },
     duesReminder: { count: vi.fn(), createManyAndReturn: vi.fn(), deleteMany: vi.fn() },
     user: { findUnique: vi.fn() },
     chapter: { findUnique: vi.fn(), update: vi.fn() },
@@ -17,6 +17,7 @@ const { db, sendEmail, getServerSession, setDuesStatus } = vi.hoisted(() => ({
 vi.mock("next-auth/next", () => ({ getServerSession }));
 vi.mock("@/lib/auth-options", () => ({ authOptions: {} }));
 vi.mock("@/lib/db", () => ({ prisma: db, db }));
+vi.mock("@/lib/stripe", () => ({ default: {} }));
 vi.mock("@/lib/mail", () => ({ sendEmail }));
 vi.mock("@/lib/services/finance-service", () => ({
   DUES_OWED: { status: { in: ["PENDING", "OVERDUE"] } },
