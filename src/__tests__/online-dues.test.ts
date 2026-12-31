@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import Stripe from "stripe";
 
-const { getServerSession, getToken, db, service, stripeCalls } = vi.hoisted(() => {
+const { getServerSession, getToken, db, service, stripeCalls, sendDuesReceipt } = vi.hoisted(() => {
   process.env.STRIPE_SECRET_KEY = "sk_test_x";
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_platform";
   process.env.STRIPE_CONNECT_WEBHOOK_SECRET = "whsec_connect";
@@ -11,6 +11,7 @@ const { getServerSession, getToken, db, service, stripeCalls } = vi.hoisted(() =
   return {
     getServerSession: vi.fn(),
     getToken: vi.fn(),
+    sendDuesReceipt: vi.fn(),
     db: {
       chapter: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
       membership: { findFirst: vi.fn() },
@@ -21,7 +22,7 @@ const { getServerSession, getToken, db, service, stripeCalls } = vi.hoisted(() =
       changeRecord: { create: vi.fn() },
       $transaction: vi.fn(),
     },
-    service: { setDuesStatus: vi.fn(), deleteDuesPayment: vi.fn(), updateDuesPayment: vi.fn() },
+    service: { setDuesStatus: vi.fn(), changeDuesStatus: vi.fn(), deleteDuesPayment: vi.fn(), updateDuesPayment: vi.fn() },
     stripeCalls: {
       createSession: vi.fn(),
       retrieveSession: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 vi.mock("@/lib/auth-options", () => ({ authOptions: {} }));
 vi.mock("@/lib/db", () => ({ prisma: db, db }));
 vi.mock("@/lib/services/finance-service", () => ({ financeService: service }));
+vi.mock("@/lib/dues-emails", () => ({ sendDuesReceipt }));
 // Signatures are checked by the real library; only calls to Stripe are faked
 vi.mock("@/lib/stripe", async () => {
   const { default: RealStripe } = await vi.importActual<typeof import("stripe")>("stripe");
@@ -113,6 +115,17 @@ const signedInAs = (id: string, role: string) => {
   db.user.findUnique.mockResolvedValue({ memberships: role === "MEMBER" ? [] : [{}] });
 };
 
+// What the dues look like once nothing else can change them. Writes land in setDuesStatus.
+type Change = { status: string; notes: string; stripePaymentIntentId?: string } | null;
+const whileLocked = (read: (id: string, chapterId: string) => Promise<object | null>) =>
+  service.changeDuesStatus.mockImplementation(async (id: string, chapterId: string, actor: object, decide: (d: object) => Change) => {
+    const locked = await read(id, chapterId);
+    const change = locked && decide(locked);
+    if (!change) return null;
+    const { status, notes, stripePaymentIntentId: paid } = change;
+    return service.setDuesStatus(id, chapterId, status, notes, actor, ...(paid ? [paid] : []));
+  });
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -126,6 +139,7 @@ beforeEach(() => {
   db.duesPayment.findFirst.mockImplementation(async ({ where }: { where: Record<string, string> }) =>
     where.chapterId === "c1" && (!where.id || where.id === "d1") ? { ...dues } : null);
   service.setDuesStatus.mockResolvedValue({ id: "d1" });
+  whileLocked(async (id, chapterId) => db.duesPayment.findFirst({ where: { id, chapterId } }));
   stripeCalls.createSession.mockResolvedValue({ id: "cs_new", url: "https://checkout.stripe.com/c/cs_new" });
   stripeCalls.retrieveAccount.mockResolvedValue(activeAccount);
   stripeCalls.createLink.mockResolvedValue({ url: "https://connect.stripe.com/setup/1" });
@@ -152,6 +166,8 @@ describe("messages about a chapter's own Stripe account", () => {
     const res = await send(connectWebhook, event("checkout.session.completed", paidSession), "whsec_connect");
     expect(res.status).toBe(200);
     expect(service.setDuesStatus).toHaveBeenCalledWith("d1", "c1", "PAID", "Paid online", { system: "Stripe" }, "pi_1");
+    expect(sendDuesReceipt).toHaveBeenCalledWith("d1");
+    expect(sendDuesReceipt.mock.invocationCallOrder[0]).toBeGreaterThan(service.setDuesStatus.mock.invocationCallOrder[0]);
   });
 
   it("waits for a bank payment to clear, then marks it paid", async () => {
@@ -189,6 +205,21 @@ describe("messages about a chapter's own Stripe account", () => {
     db.duesPayment.findFirst.mockResolvedValue({ ...dues, stripePaymentIntentId: "pi_1" });
     await send(connectWebhook, event("checkout.session.completed", paidSession), "whsec_connect");
     expect(service.setDuesStatus).not.toHaveBeenCalled();
+  });
+
+  it("goes by what the dues are when it saves, not when the message came in", async () => {
+    const charge = { object: "charge", payment_intent: "pi_1", refunded: false, amount_refunded: 1000 };
+    db.duesPayment.findFirst.mockResolvedValue({ ...dues, status: "PAID", stripePaymentIntentId: "pi_1" });
+    whileLocked(async () => ({ ...dues, status: "PENDING", stripePaymentIntentId: "pi_1" })); // fully refunded meanwhile
+    await send(connectWebhook, event("charge.refunded", charge), "whsec_connect");
+    expect(service.setDuesStatus).not.toHaveBeenCalled();
+
+    db.duesPayment.findFirst.mockResolvedValue({ ...dues });
+    whileLocked(async () => ({ ...dues, status: "PAID", notes: "Cash" })); // settled by hand meanwhile
+    await send(connectWebhook, event("checkout.session.completed", paidSession), "whsec_connect");
+    expect(service.setDuesStatus).toHaveBeenCalledTimes(1);
+    expect(service.setDuesStatus).toHaveBeenCalledWith("d1", "c1", "PAID", expect.stringMatching(/already.*pi_1/i), { system: "Stripe" });
+    expect(sendDuesReceipt).not.toHaveBeenCalled();
   });
 
   it("asks Stripe to send a refund again when it arrives before its payment", async () => {

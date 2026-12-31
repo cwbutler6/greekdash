@@ -60,6 +60,10 @@ model Chapter {
   stripeConnectAccountId    String?   @unique // The chapter's own Stripe account, paid directly
   stripeConnectReady        Boolean   @default(false) // Whether that account can take cards
   
+  // Automatic dues emails. Off until an officer turns them on.
+  duesRemindersEnabled      Boolean  @default(false)
+  duesReceiptsEnabled       Boolean  @default(false)
+  
   // Treasury DeFi fields
   chapterTreasuryBalance  Float    @default(0)
   autoInvestEnabled       Boolean  @default(false)
@@ -640,6 +644,7 @@ model DuesPayment {
   status          DuesStatus  @default(PENDING)
   notes           String?     @db.Text
   customAmount    Float?      // Override amount if different from plan
+  receiptSentAt   DateTime?   // When the receipt for this payment was emailed
   
   // Stripe integration
   stripePaymentIntentId String?
@@ -659,12 +664,34 @@ model DuesPayment {
   user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   duesPlan        DuesPlan    @relation(fields: [duesPlanId], references: [id], onDelete: Cascade)
   transaction     Transaction? @relation("duesTransaction")
+  reminders       DuesReminder[] // Automatic reminders already emailed
   
   @@index([chapterId])
   @@index([userId])
   @@index([duesPlanId])
   @@index([status])
   @@index([dueDate])
+}
+
+enum DuesReminderStage {
+  WEEK_BEFORE
+  DUE_DAY
+  WEEK_LATE
+  MONTH_LATE
+}
+
+// One automatic reminder email about one due. The unique key stops the same
+// reminder going out twice; a due that is moved to a new date starts over.
+model DuesReminder {
+  id             String            @id @default(cuid())
+  stage          DuesReminderStage
+  dueDate        DateTime
+  createdAt      DateTime          @default(now())
+  
+  duesPaymentId  String
+  duesPayment    DuesPayment       @relation(fields: [duesPaymentId], references: [id], onDelete: Cascade)
+  
+  @@unique([duesPaymentId, stage, dueDate])
 }
 
 model Transaction {

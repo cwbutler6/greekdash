@@ -49,6 +49,7 @@ export default withAuth(
       pathname === "/api/auth" ||
       pathname.startsWith("/api/webhooks/stripe") || // Stripe has no account here; each message is signed
       pathname === "/api/feedback" || // The feedback button is on the public pages too
+      pathname.startsWith("/api/cron/") || // The scheduler has no login; each job checks its own secret
       isChapterPublicPage ||
       isOAuthFlow;
       

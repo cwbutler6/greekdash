@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/db";
 import stripe from "@/lib/stripe";
 import type { Actor } from "@/lib/change-history";
+import { sendDuesReceipt } from "@/lib/dues-emails";
 import { financeService } from "@/lib/services/finance-service";
 import { appUrl, createChapterCheckout, refreshStripeStatus } from "@/lib/stripe-connect";
 import { formatCurrency, formatDay } from "@/lib/utils/format";
@@ -173,28 +174,39 @@ export async function recordDuesPayment(
   if (!duesPaymentId) return "not dues"; // The chapter's own sales in the same account
   if (session.payment_status !== "paid") return "not paid yet";
 
-  const dues = await prisma.duesPayment.findFirst({ where: { id: duesPaymentId, chapterId } });
-  if (!dues) {
-    console.error(`Stripe payment ${session.id} is for dues that are not in chapter ${chapterId}`);
-    return "not dues";
-  }
-
   const paymentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
   if (!paymentId) throw new Error(`Stripe payment ${session.id} has no payment ID`);
-  if (dues.stripePaymentIntentId === paymentId || dues.notes?.includes(paymentId)) return "already recorded";
-
   const received = formatCurrency((session.amount_total ?? 0) / 100);
-  if (dues.status === "PAID") {
-    await addNote(dues, `${received} also came in online, but these dues were already paid. You may need to refund it in Stripe (${paymentId}).`);
-    return "needs a look";
-  }
-  if (session.currency !== "usd" || session.amount_total !== inCents(dues.amount)) {
-    await addNote(dues, `An online payment didn't match the amount owed. Check it in Stripe (${paymentId}).`);
-    return "needs a look";
-  }
 
-  await financeService.setDuesStatus(dues.id, chapterId, "PAID", "Paid online", STRIPE, paymentId);
-  return "marked paid";
+  let result: RecordedPayment = "not dues";
+  await financeService.changeDuesStatus(duesPaymentId, chapterId, STRIPE, (dues) => {
+    // Stripe's message and the member coming back both report the same payment
+    if (dues.stripePaymentIntentId === paymentId || dues.notes?.includes(paymentId)) {
+      result = "already recorded";
+      return null;
+    }
+    if (dues.status === "PAID") {
+      result = "needs a look";
+      return {
+        status: dues.status,
+        notes: `${received} also came in online, but these dues were already paid. You may need to refund it in Stripe (${paymentId}).`,
+      };
+    }
+    if (session.currency !== "usd" || session.amount_total !== inCents(dues.amount)) {
+      result = "needs a look";
+      return { status: dues.status, notes: `An online payment didn't match the amount owed. Check it in Stripe (${paymentId}).` };
+    }
+    result = "marked paid";
+    return { status: "PAID", notes: "Paid online", stripePaymentIntentId: paymentId };
+  });
+
+  // TypeScript can't see that the function above sets this
+  const outcome = result as RecordedPayment;
+  if (outcome === "not dues") {
+    console.error(`Stripe payment ${session.id} is for dues that are not in chapter ${chapterId}`);
+  }
+  if (outcome === "marked paid") await sendDuesReceipt(duesPaymentId);
+  return outcome;
 }
 
 /** Puts dues back to owed after a full refund. A partial refund is only noted. */
@@ -213,14 +225,11 @@ export async function recordDuesRefund(charge: Stripe.Charge, chapterId: string)
     }
     return;
   }
-  if (dues.status !== "PAID") return;
 
-  if (charge.refunded) {
-    await financeService.setDuesStatus(dues.id, chapterId, "PENDING", "Refunded online", STRIPE);
-  } else {
-    await addNote(dues, `${formatCurrency(charge.amount_refunded / 100)} of this was refunded online.`);
-  }
+  await financeService.changeDuesStatus(dues.id, chapterId, STRIPE, (current) => {
+    if (current.status !== "PAID" || current.stripePaymentIntentId !== paymentId) return null;
+    return charge.refunded
+      ? { status: "PENDING", notes: "Refunded online" }
+      : { status: "PAID", notes: `${formatCurrency(charge.amount_refunded / 100)} of this was refunded online.` };
+  });
 }
-
-const addNote = (dues: { id: string; chapterId: string; status: "PENDING" | "PAID" | "OVERDUE" | "WAIVED" }, note: string) =>
-  financeService.setDuesStatus(dues.id, dues.chapterId, dues.status, note, STRIPE);
