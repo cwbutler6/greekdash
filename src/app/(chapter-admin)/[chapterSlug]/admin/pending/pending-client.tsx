@@ -1,5 +1,6 @@
 "use client";
 
+import { warnAboutRepeatedDues } from "@/components/members/repeated-dues-warning";
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -20,8 +21,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, AlertTriangle, CheckCircle, XCircle, UserPlus } from "lucide-react";
+
+type ListedPerson = { id: string; name: string | null; contactEmail: string | null };
+
+const NOBODY = "nobody";
 
 type PendingMember = {
   id: string;
@@ -44,6 +50,14 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
   const [success, setSuccess] = useState<string | null>(null);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  // People officers added who haven't signed up, and who the officer says each request is from
+  const [listed, setListed] = useState<ListedPerson[]>([]);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+
+  const listedChoice = (member: PendingMember) =>
+    chosen[member.id] ??
+    listed.find((person) => person.contactEmail && person.contactEmail === member.user.email?.toLowerCase())?.id ??
+    NOBODY;
 
   // Function to check admin access
   const checkAdminAccess = useCallback(async () => {
@@ -79,6 +93,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
       
       const data = await response.json();
       setPendingMembers(data.pendingMembers);
+      setListed(data.listed);
     } catch (err: unknown) {
       console.error("Error fetching pending requests:", err);
       setError("Failed to load pending membership requests. Please try again.");
@@ -102,7 +117,9 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
   }, [status, router, checkAdminAccess, fetchPendingRequests]);
 
   // Handle approval of a pending request
-  const approveMember = async (memberId: string) => {
+  const approveMember = async (member: PendingMember) => {
+    const memberId = member.id;
+    const choice = listedChoice(member);
     setSelectedMemberId(memberId);
     setError(null);
     setSuccess(null);
@@ -110,6 +127,8 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
     try {
       const response = await fetch(`/api/chapters/${chapterSlug}/members/${memberId}/approve`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rosterUserId: choice === NOBODY ? null : choice }),
       });
       
       const data = await response.json();
@@ -118,7 +137,12 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
         throw new Error(data.message || "Failed to approve membership request");
       }
       
-      setSuccess("Membership request approved successfully");
+      setSuccess(
+        data.linked
+          ? "Approved. Their dues and details from your member list are now part of their account."
+          : "Membership request approved successfully"
+      );
+      warnAboutRepeatedDues(data.repeatedPlans);
       await fetchPendingRequests();
       router.refresh(); // Updates the count in the menu
     } catch (err: unknown) {
@@ -219,6 +243,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Requested</TableHead>
+                  {listed.length > 0 && <TableHead>Already on your list?</TableHead>}
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -230,11 +255,31 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
                     <TableCell data-label="Requested">
                       {formatDistanceToNow(new Date(member.createdAt), { addSuffix: true })}
                     </TableCell>
+                    {listed.length > 0 && (
+                      <TableCell data-label="Already on your list?">
+                        <Select
+                          value={listedChoice(member)}
+                          onValueChange={(value) => setChosen({ ...chosen, [member.id]: value })}
+                        >
+                          <SelectTrigger className="w-52 max-w-full" aria-label={`Who ${member.user.name} is on your member list`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={NOBODY}>No, they&apos;re new</SelectItem>
+                            {listed.map((person) => (
+                              <SelectItem key={person.id} value={person.id}>
+                                {[person.name, person.contactEmail].filter(Boolean).join(" · ")}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                    )}
                     <TableCell>
                       <div className="flex space-x-2">
                         <Button
                           size="sm"
-                          onClick={() => approveMember(member.id)}
+                          onClick={() => approveMember(member)}
                           disabled={selectedMemberId === member.id}
                           title="Approve member"
                         >
