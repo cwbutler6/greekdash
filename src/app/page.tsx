@@ -76,7 +76,7 @@ const questions = [
   ["What does it cost?", "Nothing right now, for chapters with up to 30 members. If we bring in paid plans, we will tell you first."],
   ["Can members pay dues through GreekDash?", payments.answer],
   ["Does every member need an account?", "No. You can keep members on the list and record their dues without one. When they join, their dues records move to their account."],
-  ["Will GreekDash email my members?", "Not when you add or import them. Invites and announcements go out when you send them, and dues reminders and receipts only if you turn them on."],
+  ["Will GreekDash email my members?", "Not when you add or import them. They get an email when you invite, approve or message them, and when they get event tickets. Automatic dues reminders and receipts stay off unless you turn them on."],
   ["Do event guests need an account?", "No. Guests sign up on the event's page and get a link to their ticket."],
   ["Is GreekDash part of a national organization?", "No. GreekDash is independent and is not endorsed by any fraternity, sorority, council or school."],
   ["How do I get my information deleted?", `Email ${CONTACT_EMAIL}. The Privacy Policy says what we keep and who can see it.`],
