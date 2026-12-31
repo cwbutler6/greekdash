@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { z } from 'zod';
 import { DonationCampaignStatus } from '@/generated/prisma';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
+import { listChanges, recordChange } from "@/lib/change-history";
 
 const updateCampaignSchema = z.object({
   title: z.string().min(1).max(100),
@@ -58,12 +59,28 @@ export async function PATCH(
     const body = await request.json();
     const validatedData = updateCampaignSchema.parse(body);
 
-    const campaign = await prisma.donationCampaign.update({
-      where: {
-        id: campaignId,
-        chapterId: access.chapter!.id,
-      },
-      data: validatedData,
+    const campaign = await prisma.$transaction(async (tx) => {
+      const where = { id: campaignId, chapterId: access.chapter!.id };
+      await tx.$queryRaw`SELECT "id" FROM "DonationCampaign" WHERE "id" = ${campaignId} FOR UPDATE`;
+      const before = await tx.donationCampaign.findFirstOrThrow({ where });
+      const updated = await tx.donationCampaign.update({ where, data: validatedData });
+      const changes = listChanges(before, updated, {
+        title: ["Title", "text"],
+        goalAmount: ["Goal", "money"],
+        status: ["Status", "choice"],
+        description: ["Description", "text"],
+      });
+      if (changes.length > 0) {
+        await recordChange(tx, {
+          chapterId: updated.chapterId,
+          actor: { userId: access.user.id },
+          action: "donation.campaign_updated",
+          recordId: campaignId,
+          summary: `Changed donation campaign "${updated.title}"`,
+          changes,
+        });
+      }
+      return updated;
     });
 
     return NextResponse.json(campaign);
@@ -114,11 +131,20 @@ export async function DELETE(
       );
     }
 
-    await prisma.donationCampaign.delete({
-      where: {
-        id: campaignId,
-        chapterId: access.chapter!.id,
-      },
+    await prisma.$transaction(async (tx) => {
+      const deleted = await tx.donationCampaign.delete({
+        where: {
+          id: campaignId,
+          chapterId: access.chapter!.id,
+        },
+      });
+      await recordChange(tx, {
+        chapterId: deleted.chapterId,
+        actor: { userId: access.user.id },
+        action: "donation.campaign_deleted",
+        recordId: campaignId,
+        summary: `Deleted donation campaign "${deleted.title}"`,
+      });
     });
 
     return NextResponse.json({ success: true });

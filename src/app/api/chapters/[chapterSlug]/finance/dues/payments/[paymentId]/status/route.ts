@@ -77,7 +77,8 @@ export async function PATCH(
       paymentId,
       access.chapter.id,
       status,
-      notes
+      notes,
+      { userId: access.user.id }
     );
 
     if (!updatedPayment) {

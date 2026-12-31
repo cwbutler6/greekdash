@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { BudgetStatus, DuesStatus, ExpenseStatus, TransactionType, DonationStatus, Prisma } from '@/generated/prisma';
 import stripe from "@/lib/stripe";
 import { sendEmail } from '@/lib/mail';
+import { listChanges, personName, recordChange, sentenceCase, type Actor } from "@/lib/change-history";
+import { formatCurrency, formatDay } from "@/lib/utils/format";
 
 // Reusable user select fields to follow DRY principle
 const userSelectFields = {
@@ -17,6 +19,76 @@ export const DUES_COLLECTED = { status: DuesStatus.PAID };
 export const DUES_OWED = { status: { in: [DuesStatus.PENDING, DuesStatus.OVERDUE] } };
 
 type DateRange = { from: Date; to: Date };
+
+// What a dues payment needs loaded to be named in the change history
+const duesHistoryInclude = {
+  user: { select: userSelectFields },
+  duesPlan: { select: { name: true } },
+} as const;
+
+type Person = { name: string | null; email: string | null };
+
+/** "Jordan Lee's Fall Dues ($285.00)" */
+function duesTitle(payment: { amount: number; user: Person; duesPlan: { name: string } }) {
+  return `${personName(payment.user)}'s ${payment.duesPlan.name} (${formatCurrency(payment.amount)})`;
+}
+
+const DUES_STATUS_SUMMARY: Record<DuesStatus, (title: string) => string> = {
+  PAID: (title) => `Marked ${title} as paid`,
+  WAIVED: (title) => `Waived ${title}`,
+  PENDING: (title) => `Marked ${title} as not paid`,
+  OVERDUE: (title) => `Marked ${title} as overdue`,
+};
+
+/** "expense "Venue deposit" ($250.00)" */
+function expenseTitle(expense: { title: string; amount: number }) {
+  return `expense "${expense.title}" (${formatCurrency(expense.amount)})`;
+}
+
+function expenseSummary(before: { status: ExpenseStatus }, after: { status: ExpenseStatus; title: string; amount: number }) {
+  const title = expenseTitle(after);
+  if (before.status === after.status) return `Changed ${title}`;
+  if (after.status === ExpenseStatus.PAID) return `Marked ${title} as paid`;
+  if (after.status === ExpenseStatus.DENIED) return `Denied ${title}`;
+  if (after.status === ExpenseStatus.APPROVED && before.status !== ExpenseStatus.PAID) return `Approved ${title}`;
+  return `Marked ${title} as not paid`;
+}
+
+/** One history entry for a due given to one or more members at once */
+async function recordDuesAssigned(
+  tx: Prisma.TransactionClient,
+  dues: {
+    paymentIds: string[];
+    userIds: string[];
+    amount: number;
+    dueDate: Date;
+    notes?: string | null;
+    chapterId: string;
+    duesPlanId: string;
+    actor: Actor;
+  }
+) {
+  if (dues.userIds.length === 0) return;
+  const [plan, users] = await Promise.all([
+    tx.duesPlan.findUnique({ where: { id: dues.duesPlanId }, select: { name: true } }),
+    tx.user.findMany({
+      where: { id: { in: dues.userIds } },
+      select: { name: true, email: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+  const names = users.map(personName);
+  const one = names.length === 1;
+  await recordChange(tx, {
+    chapterId: dues.chapterId,
+    actor: dues.actor,
+    action: "dues.assigned",
+    recordId: one ? dues.paymentIds[0] : undefined,
+    summary: `Assigned ${plan?.name ?? "dues"} (${formatCurrency(dues.amount)}, due ${formatDay(dues.dueDate)}) to ${one ? names[0] : `${names.length} members`}`,
+    changes: one ? [] : [{ field: "Members", from: null, to: names.join(", ") }],
+    note: dues.notes,
+  });
+}
 
 /** Keeps the ledger row for one due in step with the due itself */
 async function syncDuesLedger(
@@ -145,9 +217,17 @@ export const financeService = {
     amount: number;
     status?: BudgetStatus;
     chapterId: string;
-  }) => {
-    return db.budget.create({
-      data
+  }, actor: Actor) => {
+    return db.$transaction(async (tx) => {
+      const budget = await tx.budget.create({ data });
+      await recordChange(tx, {
+        chapterId: budget.chapterId,
+        actor,
+        action: "budget.created",
+        recordId: budget.id,
+        summary: `Created budget "${budget.name}" (${formatCurrency(budget.amount)})`,
+      });
+      return budget;
     });
   },
 
@@ -161,23 +241,53 @@ export const financeService = {
       endDate?: Date;
       amount?: number;
       status?: BudgetStatus;
-    }
+    },
+    actor: Actor
   ) => {
-    return db.budget.update({
-      where: {
-        id: budgetId,
-        chapterId, // Ensure tenant isolation
-      },
-      data,
+    return db.$transaction(async (tx) => {
+      // Hold the row, so "before" is still true when the change is saved
+      await tx.$queryRaw`SELECT "id" FROM "Budget" WHERE "id" = ${budgetId} FOR UPDATE`;
+      const where = { id: budgetId, chapterId }; // Ensure tenant isolation
+      const before = await tx.budget.findFirstOrThrow({ where });
+      const budget = await tx.budget.update({ where, data });
+      const changes = listChanges(before, budget, {
+        name: ["Name", "text"],
+        amount: ["Amount", "money"],
+        status: ["Status", "choice"],
+        startDate: ["Start date", "day"],
+        endDate: ["End date", "day"],
+        description: ["Description", "text"],
+      });
+      if (changes.length > 0) {
+        await recordChange(tx, {
+          chapterId,
+          actor,
+          action: "budget.updated",
+          recordId: budgetId,
+          summary: `Changed budget "${budget.name}"`,
+          changes,
+        });
+      }
+      return budget;
     });
   },
 
-  deleteBudget: async (budgetId: string, chapterId: string) => {
-    return db.budget.delete({
-      where: {
-        id: budgetId,
-        chapterId, // Ensure tenant isolation
-      },
+  deleteBudget: async (budgetId: string, chapterId: string, actor: Actor) => {
+    return db.$transaction(async (tx) => {
+      const budget = await tx.budget.delete({
+        where: {
+          id: budgetId,
+          chapterId, // Ensure tenant isolation
+        },
+      });
+      await recordChange(tx, {
+        chapterId,
+        actor,
+        action: "budget.deleted",
+        recordId: budgetId,
+        summary: `Deleted budget "${budget.name}" (${formatCurrency(budget.amount)})`,
+      });
+      return budget;
     });
   },
 
@@ -227,15 +337,25 @@ export const financeService = {
     chapterId: string;
     budgetId?: string | null;
     submittedById: string;
-  }) => {
-    return db.expense.create({
-      data,
-      include: {
-        submittedBy: {
-          select: userSelectFields,
+  }, actor: Actor) => {
+    return db.$transaction(async (tx) => {
+      const expense = await tx.expense.create({
+        data,
+        include: {
+          submittedBy: {
+            select: userSelectFields,
+          },
+          budget: true,
         },
-        budget: true,
-      },
+      });
+      await recordChange(tx, {
+        chapterId: expense.chapterId,
+        actor,
+        action: "expense.submitted",
+        recordId: expense.id,
+        summary: `Submitted ${expenseTitle(expense)}`,
+      });
+      return expense;
     });
   },
 
@@ -252,9 +372,15 @@ export const financeService = {
       approvedById?: string | null;
       approvedAt?: Date | null;
       paidAt?: Date | null;
-    }
+    },
+    actor: Actor
   ) => {
     return db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Expense" WHERE "id" = ${expenseId} FOR UPDATE`;
+      const before = await tx.expense.findFirstOrThrow({
+        where: { id: expenseId, chapterId },
+        include: { budget: { select: { name: true } } },
+      });
       const expense = await tx.expense.update({
         where: {
           id: expenseId,
@@ -265,22 +391,54 @@ export const financeService = {
           submittedBy: {
             select: userSelectFields,
           },
+          budget: { select: { name: true } },
         },
       });
       await syncExpenseLedger(tx, expense);
+      const changes = listChanges(
+        { ...before, budgetName: before.budget?.name },
+        { ...expense, budgetName: expense.budget?.name },
+        {
+          status: ["Status", "choice"],
+          title: ["Title", "text"],
+          amount: ["Amount", "money"],
+          budgetName: ["Budget", "text"],
+          description: ["Description", "text"],
+          receiptUrl: ["Receipt", "text"],
+        }
+      );
+      if (changes.length > 0) {
+        await recordChange(tx, {
+          chapterId,
+          actor,
+          action: before.status === expense.status ? "expense.updated" : "expense.status",
+          recordId: expenseId,
+          summary: expenseSummary(before, expense),
+          changes,
+        });
+      }
       return expense;
     });
   },
 
-  deleteExpense: async (expenseId: string, chapterId: string) => {
+  deleteExpense: async (expenseId: string, chapterId: string, actor: Actor) => {
     return db.$transaction(async (tx) => {
       await tx.transaction.deleteMany({ where: { expenseId, chapterId } });
-      return tx.expense.delete({
+      const expense = await tx.expense.delete({
         where: {
           id: expenseId,
           chapterId, // Ensure tenant isolation
         },
       });
+      await recordChange(tx, {
+        chapterId,
+        actor,
+        action: "expense.deleted",
+        recordId: expenseId,
+        summary: `Deleted ${expenseTitle(expense)}`,
+        changes: [{ field: "Status", from: sentenceCase(expense.status), to: null }],
+      });
+      return expense;
     });
   },
 
@@ -329,14 +487,18 @@ export const financeService = {
     chapterId: string;
     userId: string;
     duesPlanId: string;
-  }) => {
-    return db.duesPayment.create({
-      data,
-      include: {
-        user: {
-          select: userSelectFields,
+  }, actor: Actor) => {
+    return db.$transaction(async (tx) => {
+      const payment = await tx.duesPayment.create({
+        data,
+        include: {
+          user: {
+            select: userSelectFields,
+          },
         },
-      },
+      });
+      await recordDuesAssigned(tx, { ...data, paymentIds: [payment.id], userIds: [data.userId], actor });
+      return payment;
     });
   },
 
@@ -347,24 +509,21 @@ export const financeService = {
     chapterId: string;
     memberIds: string[];
     duesPlanId: string;
-  }) => {
-    const { amount, dueDate, chapterId, memberIds, duesPlanId } = data;
-    
-    const duesPayments = await db.$transaction(
-      memberIds.map((userId) => 
-        db.duesPayment.create({
-          data: {
-            amount,
-            dueDate,
-            chapterId,
-            userId,
-            duesPlanId,
-          },
-        })
-      )
-    );
-    
-    return duesPayments;
+  }, actor: Actor) => {
+    const { memberIds, ...due } = data;
+
+    return db.$transaction(async (tx) => {
+      const duesPayments = await tx.duesPayment.createManyAndReturn({
+        data: memberIds.map((userId) => ({ ...due, userId })),
+      });
+      await recordDuesAssigned(tx, {
+        ...due,
+        paymentIds: duesPayments.map((payment) => payment.id),
+        userIds: memberIds,
+        actor,
+      });
+      return duesPayments;
+    });
   },
 
   updateDuesPayment: async (
@@ -376,22 +535,38 @@ export const financeService = {
       paidAt?: Date | null;
       stripePaymentId?: string | null;
       stripeInvoiceId?: string | null;
-    }
+    },
+    actor: Actor
   ) => {
     return db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "DuesPayment" WHERE "id" = ${duesPaymentId} FOR UPDATE`;
+      const before = await tx.duesPayment.findFirstOrThrow({ where: { id: duesPaymentId, chapterId } });
       const duesPayment = await tx.duesPayment.update({
         where: {
           id: duesPaymentId,
           chapterId, // Ensure tenant isolation
         },
         data: { ...data, ...(data.paidAt && { status: DuesStatus.PAID }) },
-        include: {
-          user: {
-            select: userSelectFields,
-          },
-        },
+        include: duesHistoryInclude,
       });
       await syncDuesLedger(tx, duesPayment);
+      const changes = listChanges(before, duesPayment, {
+        status: ["Status", "choice"],
+        amount: ["Amount", "money"],
+        dueDate: ["Due date", "day"],
+      });
+      if (changes.length > 0) {
+        const statusChanged = before.status !== duesPayment.status;
+        const title = duesTitle(duesPayment);
+        await recordChange(tx, {
+          chapterId,
+          actor,
+          action: statusChanged ? "dues.status" : "dues.updated",
+          recordId: duesPaymentId,
+          summary: statusChanged ? DUES_STATUS_SUMMARY[duesPayment.status](title) : `Changed ${title}`,
+          changes,
+        });
+      }
       return duesPayment;
     });
   },
@@ -402,9 +577,11 @@ export const financeService = {
     duesPaymentId: string,
     chapterId: string,
     status: DuesStatus,
-    notes?: string
+    notes: string | undefined,
+    actor: Actor
   ) => {
     return db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "DuesPayment" WHERE "id" = ${duesPaymentId} FOR UPDATE`;
       const payment = await tx.duesPayment.findFirst({
         where: { id: duesPaymentId, chapterId },
       });
@@ -418,13 +595,22 @@ export const financeService = {
           paidAt: status === DuesStatus.PAID ? (alreadyPaid ?? new Date()) : null,
           ...(notes && { notes: payment.notes ? `${payment.notes}\n\n${notes}` : notes }),
         },
-        include: {
-          user: {
-            select: userSelectFields,
-          },
-        },
+        include: duesHistoryInclude,
       });
       await syncDuesLedger(tx, updated, notes);
+      const changes = listChanges(payment, updated, { status: ["Status", "choice"] });
+      if (changes.length > 0 || notes) {
+        const title = duesTitle(updated);
+        await recordChange(tx, {
+          chapterId,
+          actor,
+          action: changes.length > 0 ? "dues.status" : "dues.updated",
+          recordId: duesPaymentId,
+          summary: changes.length > 0 ? DUES_STATUS_SUMMARY[status](title) : `Added a note to ${title}`,
+          changes,
+          note: notes,
+        });
+      }
       return updated;
     });
   },
@@ -438,7 +624,7 @@ export const financeService = {
     amount: number;
     dueDate: Date;
     notes?: string | null;
-  }) => {
+  }, actor: Actor) => {
     const { duesPlanId, chapterId, userIds, amount, dueDate, notes } = data;
     const dayStart = new Date(dueDate);
     dayStart.setUTCHours(0, 0, 0, 0);
@@ -463,19 +649,42 @@ export const financeService = {
           .filter((userId) => !alreadyAssigned.has(userId))
           .map((userId) => ({ amount, dueDate, notes: notes || null, chapterId, userId, duesPlanId })),
       });
+      await recordDuesAssigned(tx, {
+        paymentIds: duesPayments.map((payment) => payment.id),
+        userIds: duesPayments.map((payment) => payment.userId),
+        amount,
+        dueDate,
+        notes,
+        chapterId,
+        duesPlanId,
+        actor,
+      });
       return { duesPayments, skipped: alreadyAssigned.size };
     });
   },
 
-  deleteDuesPayment: async (duesPaymentId: string, chapterId: string) => {
+  deleteDuesPayment: async (duesPaymentId: string, chapterId: string, actor: Actor) => {
     return db.$transaction(async (tx) => {
       await tx.transaction.deleteMany({ where: { duesPaymentId, chapterId } });
-      return tx.duesPayment.delete({
+      const payment = await tx.duesPayment.delete({
         where: {
           id: duesPaymentId,
           chapterId, // Ensure tenant isolation
         },
+        include: duesHistoryInclude,
       });
+      await recordChange(tx, {
+        chapterId,
+        actor,
+        action: "dues.deleted",
+        recordId: duesPaymentId,
+        summary: `Deleted ${duesTitle(payment)}`,
+        changes: [
+          { field: "Status", from: sentenceCase(payment.status), to: null },
+          { field: "Due date", from: formatDay(payment.dueDate), to: null },
+        ],
+      });
+      return payment;
     });
   },
 
@@ -561,7 +770,7 @@ export const financeService = {
     return financeService.updateDuesPayment(duesPaymentId, chapterId, {
       paidAt: new Date(),
       stripePaymentId: paymentIntentId,
-    });
+    }, { system: "Stripe" });
   },
 
   /**
@@ -619,7 +828,7 @@ export const financeService = {
     duesPaymentId?: string | null;
     donationId?: string | null;
     processedAt?: Date | null;
-  }) => {
+  }, actor: Actor) => {
     // Handle JSON null values correctly for Prisma
     const processedData = {
       ...data,
@@ -627,8 +836,19 @@ export const financeService = {
       metadata: data.metadata === null ? Prisma.JsonNull : data.metadata
     };
     
-    return db.transaction.create({
-      data: processedData,
+    return db.$transaction(async (tx) => {
+      const transaction = await tx.transaction.create({
+        data: processedData,
+      });
+      const kind = sentenceCase(transaction.type).toLowerCase();
+      await recordChange(tx, {
+        chapterId: transaction.chapterId,
+        actor,
+        action: "ledger.added",
+        recordId: transaction.id,
+        summary: `Added ${transaction.description ? `"${transaction.description}"` : `an entry (${kind})`} to transactions (${formatCurrency(transaction.amount)})`,
+      });
+      return transaction;
     });
   },
 
@@ -797,56 +1017,74 @@ export const financeService = {
       stripePaymentIntentId?: string | null;
       stripeSessionId?: string | null;
       stripeCheckoutUrl?: string | null;
-    }
+    },
+    actor: Actor
   ) => {
-    const donation = await db.donation.update({
-      where: {
-        id: donationId,
-        chapterId,
-      },
-      data,
-      include: {
-        campaign: true,
-        chapter: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-          },
-        },
-        user: {
-          select: userSelectFields,
-        },
-      },
-    });
-
-    // Create a transaction record if the donation is completed
-    if (data.status === "COMPLETED" && data.completedAt) {
-      await db.transaction.create({
-        data: {
-          amount: donation.amount,
-          type: TransactionType.DONATION,
-          description: `Donation${donation.campaign ? ` for ${donation.campaign.title}` : ''} from ${donation.donorName || donation.donorEmail || 'Anonymous'}`,
+    return db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Donation" WHERE "id" = ${donationId} FOR UPDATE`;
+      const before = await tx.donation.findFirstOrThrow({ where: { id: donationId, chapterId } });
+      const donation = await tx.donation.update({
+        where: {
+          id: donationId,
           chapterId,
-          donationId: donation.id,
-          processedAt: data.completedAt,
+        },
+        data,
+        include: {
+          campaign: true,
+          chapter: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+          user: {
+            select: userSelectFields,
+          },
         },
       });
 
-      // Update campaign current amount if applicable
-      if (donation.campaignId) {
-        await db.donationCampaign.update({
-          where: { id: donation.campaignId },
+      // Create a transaction record if the donation is completed
+      if (data.status === "COMPLETED" && data.completedAt) {
+        await tx.transaction.create({
           data: {
-            currentAmount: {
-              increment: donation.amount,
-            },
+            amount: donation.amount,
+            type: TransactionType.DONATION,
+            description: `Donation${donation.campaign ? ` for ${donation.campaign.title}` : ''} from ${donation.donorName || donation.donorEmail || 'Anonymous'}`,
+            chapterId,
+            donationId: donation.id,
+            processedAt: data.completedAt,
           },
         });
-      }
-    }
 
-    return donation;
+        // Update campaign current amount if applicable
+        if (donation.campaignId) {
+          await tx.donationCampaign.update({
+            where: { id: donation.campaignId },
+            data: {
+              currentAmount: {
+                increment: donation.amount,
+              },
+            },
+          });
+        }
+      }
+
+      if (before.status !== donation.status) {
+        const donor = donation.isAnonymous ? "an anonymous donor" : donation.donorName || donation.donorEmail || "an unnamed donor";
+        const title = `a ${formatCurrency(donation.amount)} donation from ${donor}${donation.campaign ? ` for ${donation.campaign.title}` : ""}`;
+        await recordChange(tx, {
+          chapterId,
+          actor,
+          action: "donation.status",
+          recordId: donation.id,
+          summary: donation.status === "COMPLETED" ? `Received ${title}` : `Marked ${title} as ${sentenceCase(donation.status).toLowerCase()}`,
+          changes: listChanges(before, donation, { status: ["Status", "choice"] }),
+        });
+      }
+
+      return donation;
+    });
   },
 
   /**
@@ -937,7 +1175,7 @@ export const financeService = {
       status: "COMPLETED",
       completedAt: new Date(),
       stripePaymentIntentId: paymentIntentId,
-    });
+    }, { system: "Stripe" });
 
     // Send confirmation email to donor
     if (updatedDonation.donorEmail) {

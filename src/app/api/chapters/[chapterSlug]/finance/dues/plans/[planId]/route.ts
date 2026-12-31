@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
+import { listChanges, recordChange } from "@/lib/change-history";
+import { formatCurrency } from "@/lib/utils/format";
 
 // Validation schema for updating a dues plan
 const duesPlanUpdateSchema = z.object({
@@ -128,9 +130,33 @@ export async function PATCH(
     }
 
     // Update the dues plan
-    const updatedPlan = await prisma.duesPlan.update({
-      where: { id: planId },
-      data: validationResult.data
+    const updatedPlan = await prisma.$transaction(async (tx) => {
+      // Hold the row, so "before" is still true when the change is saved
+      await tx.$queryRaw`SELECT "id" FROM "DuesPlan" WHERE "id" = ${planId} FOR UPDATE`;
+      const before = await tx.duesPlan.findUniqueOrThrow({ where: { id: planId } });
+      const updated = await tx.duesPlan.update({
+        where: { id: planId },
+        data: validationResult.data
+      });
+      const changes = listChanges(before, updated, {
+        name: ["Name", "text"],
+        amount: ["Amount", "money"],
+        frequency: ["How often", "choice"],
+        isActive: ["Active", "yesNo"],
+        applyToNewMembers: ["Given to new members", "yesNo"],
+        description: ["Description", "text"],
+      });
+      if (changes.length > 0) {
+        await recordChange(tx, {
+          chapterId: access.chapter.id,
+          actor: { userId: access.user.id },
+          action: "dues.plan_updated",
+          recordId: planId,
+          summary: `Changed dues plan "${updated.name}"`,
+          changes,
+        });
+      }
+      return updated;
     });
 
     return NextResponse.json(updatedPlan);
@@ -183,8 +209,15 @@ export async function DELETE(
     }
 
     // Delete the dues plan
-    await prisma.duesPlan.delete({
-      where: { id: planId }
+    await prisma.$transaction(async (tx) => {
+      const deleted = await tx.duesPlan.delete({ where: { id: planId } });
+      await recordChange(tx, {
+        chapterId: access.chapter.id,
+        actor: { userId: access.user.id },
+        action: "dues.plan_deleted",
+        recordId: planId,
+        summary: `Deleted dues plan "${deleted.name}" (${formatCurrency(deleted.amount)})`,
+      });
     });
 
     return NextResponse.json({ success: true });
