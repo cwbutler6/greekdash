@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -100,6 +100,12 @@ export function WebsiteEditor({ chapterSlug, chapterName, initial, events }: Web
   const [isBusy, setIsBusy] = useState(false);
   const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
 
+  // What is on the screen now, for a save that finishes after more typing
+  const latest = useRef(content);
+  useEffect(() => {
+    latest.current = content;
+  }, [content]);
+
   const address = `/${chapterSlug}`;
   const api = `/api/chapters/${chapterSlug}/website`;
 
@@ -143,9 +149,12 @@ export function WebsiteEditor({ chapterSlug, chapterName, initial, events }: Web
         method: "PUT",
         body: { content, version, publish },
       });
-      setContent(saved.content);
       setVersion(saved.version);
-      setIsDirty(false);
+      // Anything changed while this was saving stays, and still needs saving
+      if (latest.current === content) {
+        setContent(saved.content);
+        setIsDirty(false);
+      }
       setStatus((current) => (publish ? "live" : current === "draft" ? "draft" : "changed"));
       return true;
     } catch (error) {

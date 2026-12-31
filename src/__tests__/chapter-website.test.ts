@@ -21,6 +21,7 @@ import { DELETE, PUT } from "@/app/api/chapters/[chapterSlug]/website/route";
 import { POST as sendMessage } from "@/app/api/contact/route";
 import { firstDraft, readContent, sameContent, siteContentSchema } from "@/lib/chapter-site/content";
 import { loadDraftSite, loadPublishedSite } from "@/lib/chapter-site/load";
+import { siteMetadata } from "@/lib/chapter-site/metadata";
 import { siteNav } from "@/lib/chapter-site/nav";
 import { isChapterSitePath, isChapterSiteSubpage } from "@/lib/chapter-site/paths";
 import { pageSlug } from "@/lib/chapter-site/text";
@@ -123,6 +124,16 @@ describe("what visitors see", () => {
     const site = await loadPublishedSite("abc");
     expect(siteNav(site!).map(({ label }) => label)).toEqual(["Events", "Work", "Contact"]);
     expect(db.event.findMany.mock.calls[0][0].where).toMatchObject({ chapterId: "c1", isPublic: true, status: { not: "CANCELED" } });
+  });
+
+  it("keeps the text of a hidden About page out of search results", async () => {
+    const describe = async (about: boolean) => {
+      const published = content({ about: "<p>Our story</p>", show: { about } });
+      db.chapter.findUnique.mockResolvedValue({ ...chapter, website: { published } });
+      return siteMetadata((await loadPublishedSite("abc"))!, null).description;
+    };
+    expect(await describe(true)).toBe("Our story");
+    expect(await describe(false)).not.toContain("Our story");
   });
 
   it("opens website pages to everyone and nothing else", () => {
