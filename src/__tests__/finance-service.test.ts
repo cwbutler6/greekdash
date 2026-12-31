@@ -509,6 +509,7 @@ describe('financeService', () => {
             customAmount: null,
             stripePaymentIntentId: null,
             stripeCheckoutUrl: null,
+            receiptSentAt: null,
             user: { id: testUserId, name: 'John Doe', email: 'john@example.com', image: null },
           },
         ];
@@ -555,6 +556,7 @@ describe('financeService', () => {
             customAmount: null,
             stripePaymentIntentId: null,
             stripeCheckoutUrl: null,
+            receiptSentAt: null,
           },
         ];
         

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
 import { sendEmail } from '@/lib/mail';
+import { memberEmail } from '@/lib/roster';
 import { formatCurrency, formatDate } from '@/lib/utils/format';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 
@@ -51,17 +52,20 @@ export async function POST(
     if (payment.status === 'PAID' || payment.status === 'WAIVED') {
       return NextResponse.json({ error: 'These dues are already settled' }, { status: 400 });
     }
-    if (!payment.user.email) {
+    const to = memberEmail(payment.user);
+    if (!to) {
       return NextResponse.json({ error: 'This member has no email address' }, { status: 400 });
     }
 
-    const result = await sendEmail(payment.user.email, 'duesReminder', {
+    const result = await sendEmail(to, 'duesReminder', {
       memberName: payment.user.name || undefined,
       chapterName: membership.chapter.name,
-      planName: payment.duesPlan.name,
-      formattedAmount: formatCurrency(payment.amount),
-      // Due dates are picked as a day and stored as midnight UTC
-      dueDate: formatDate(payment.dueDate, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }),
+      dues: [{
+        planName: payment.duesPlan.name,
+        formattedAmount: formatCurrency(payment.amount),
+        // Due dates are picked as a day and stored in UTC
+        dueDate: formatDate(payment.dueDate, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }),
+      }],
       note: parsed.data.notes,
     });
     if (!result.success) {

@@ -95,6 +95,7 @@ export default function UserMenu({
               src={session.user.image}
               alt="User avatar"
               fill
+              unoptimized // Our image processing isn't signed in, so it can't load a private photo
               className="object-cover"
             />
           ) : (
