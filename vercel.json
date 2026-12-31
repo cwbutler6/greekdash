@@ -4,6 +4,9 @@
       "maxDuration": 30
     }
   },
+  "crons": [
+    { "path": "/api/cron/dues-reminders", "schedule": "0 15 * * *" }
+  ],
   "outputDirectory": ".next",
   "buildCommand": "sh scripts/vercel-build.sh"
 }

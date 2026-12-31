@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { BudgetStatus, DuesStatus, ExpenseStatus, TransactionType, DonationStatus, Prisma } from '@/generated/prisma';
+import { BudgetStatus, DuesStatus, ExpenseStatus, TransactionType, DonationStatus, Prisma, type DuesPayment } from '@/generated/prisma';
 import stripe from "@/lib/stripe";
 import { sendEmail } from '@/lib/mail';
 import { listChanges, personName, recordChange, sentenceCase, type Actor } from "@/lib/change-history";
@@ -582,17 +582,26 @@ export const financeService = {
     chapterId: string,
     status: DuesStatus,
     notes: string | undefined,
+    actor: Actor
+  ) => financeService.changeDuesStatus(duesPaymentId, chapterId, actor, () => ({ status, notes })),
+
+  // The same, when the change depends on what the dues are now. `decide` gets
+  // them locked, so nothing else can change them first. Null leaves them alone.
+  changeDuesStatus: async (
+    duesPaymentId: string,
+    chapterId: string,
     actor: Actor,
-    stripePaymentIntentId?: string
-  ) => {
+    decide: (dues: DuesPayment) => { status: DuesStatus; notes?: string; stripePaymentIntentId?: string } | null
+  ): Promise<DuesPayment | null> => {
     return db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "DuesPayment" WHERE "id" = ${duesPaymentId} FOR UPDATE`;
       const payment = await tx.duesPayment.findFirst({
         where: { id: duesPaymentId, chapterId },
       });
       if (!payment) return null;
-      // Stripe's message and the member coming back can both report one payment
-      if (stripePaymentIntentId && payment.stripePaymentIntentId === stripePaymentIntentId) return payment;
+      const change = decide(payment);
+      if (!change) return payment;
+      const { status, notes, stripePaymentIntentId } = change;
 
       const alreadyPaid = payment.status === DuesStatus.PAID ? payment.paidAt : null;
       const updated = await tx.duesPayment.update({

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
 import { financeService } from '@/lib/services/finance-service';
+import { sendDuesReceipt } from '@/lib/dues-emails';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
 import { closeDuesCheckout, closeLateCheckout } from "@/lib/dues-checkout";
 
@@ -91,6 +92,9 @@ export async function PATCH(
 
     await closeLateCheckout(updatedPayment);
 
+    if (status === 'PAID') {
+      return NextResponse.json({ ...updatedPayment, receipt: await sendDuesReceipt(paymentId) });
+    }
     return NextResponse.json(updatedPayment);
   } catch (error) {
     console.error('Error updating payment status:', error);

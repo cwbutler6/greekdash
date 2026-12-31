@@ -510,6 +510,7 @@ describe('financeService', () => {
             stripePaymentIntentId: null,
             stripeCheckoutUrl: null,
             stripeCheckoutSessionId: null,
+            receiptSentAt: null,
             user: { id: testUserId, name: 'John Doe', email: 'john@example.com', image: null },
           },
         ];
@@ -557,6 +558,7 @@ describe('financeService', () => {
             stripePaymentIntentId: null,
             stripeCheckoutUrl: null,
             stripeCheckoutSessionId: null,
+            receiptSentAt: null,
           },
         ];
         
@@ -774,12 +776,19 @@ describe('financeService', () => {
     });
   });
 });
-describe('one online payment reported twice', () => {
-  it('is saved once, even if the dues were refunded in between', async () => {
+
+describe('a change that depends on what the dues are now', () => {
+  it('decides on the locked dues, and can leave them alone', async () => {
     vi.mocked(db.$transaction).mockImplementation((async (run: (tx: typeof db) => unknown) => run(db)) as never);
-    vi.mocked(db.duesPayment.findFirst).mockResolvedValue({ id: 'd', status: 'PENDING', stripePaymentIntentId: 'pi_1' } as never);
+    vi.mocked(db.duesPayment.findFirst).mockResolvedValue({ id: 'd', status: 'PENDING' } as never);
     vi.mocked(db.duesPayment.update).mockClear();
-    await financeService.setDuesStatus('d', 'c', DuesStatus.PAID, 'Paid online', { system: 'Stripe' }, 'pi_1');
+    vi.mocked(db.$queryRaw).mockClear();
+    const decide = vi.fn(() => {
+      expect(db.$queryRaw).toHaveBeenCalled();
+      return null;
+    });
+    await financeService.changeDuesStatus('d', 'c', { system: 'Stripe' }, decide);
+    expect(decide).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING' }));
     expect(db.duesPayment.update).not.toHaveBeenCalled();
   });
 });
