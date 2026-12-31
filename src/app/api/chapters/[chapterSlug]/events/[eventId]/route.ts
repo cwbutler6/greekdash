@@ -215,19 +215,21 @@ export async function DELETE(
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 
-    // Deleting takes the ticket orders with it, and those say who paid
-    const paidOrders = await prisma.eventOrder.count({ where: { eventId, paymentStatus: "PAID" } });
-    if (paidOrders > 0) {
+    // Deleting takes the ticket orders with it, and those say who paid.
+    // Holding the event and its orders keeps new orders and payments out until this is decided.
+    const deleted = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "EventOrder" WHERE "eventId" = ${eventId} ORDER BY "id" FOR UPDATE`;
+      if ((await tx.eventOrder.count({ where: { eventId, paymentStatus: "PAID" } })) > 0) return false;
+      await tx.event.delete({ where: { id: eventId } });
+      return true;
+    });
+    if (!deleted) {
       return NextResponse.json(
         { error: "People paid for this event, so it can't be deleted. Cancel it instead, and mark the orders as refunded if you give the money back." },
         { status: 409 }
       );
     }
-
-    // Delete the event (will also cascade delete RSVPs and tickets)
-    await prisma.event.delete({
-      where: { id: eventId },
-    });
 
     return NextResponse.json({ 
       message: "Event deleted successfully" 
