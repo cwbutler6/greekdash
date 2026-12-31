@@ -64,7 +64,7 @@ export default async function ChangeHistoryPage({
         description="Who changed dues, expenses, budgets, donations and member roles, and when. Nobody can edit or delete an entry in GreekDash."
       />
       <Card>
-        <CardContent className="space-y-4 pt-6">
+        <CardContent className="space-y-4">
           <HistoryFilters />
           {entries.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">
