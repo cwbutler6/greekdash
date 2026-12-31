@@ -4,6 +4,7 @@ import { requireChapterAccess } from "@/lib/auth";
 import { MembershipRole } from "@/generated/prisma";
 import { logAuditEntry } from "@/lib/audit";
 import { ACTIVE_ADMIN, roleChangeProblem } from "@/lib/chapter-access";
+import { hasAccount } from "@/lib/roster";
 import { listChanges, personName, recordChange } from "@/lib/change-history";
 
 export async function POST(request: NextRequest) {
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
     // Verify the target member belongs to the same chapter
     const targetMembership = await prisma.membership.findUnique({
       where: { id: memberId },
-      include: { chapter: true, user: { select: { name: true, email: true } } }
+      include: { chapter: true, user: { select: { name: true, email: true, rosterChapterId: true } } }
     });
 
     if (!targetMembership) {
@@ -52,6 +53,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Member not found in this chapter" },
         { status: 404 }
+      );
+    }
+
+    // Nobody can sign in as them yet, so they can't be the chapter's admin or owner
+    if (!hasAccount(targetMembership.user) && role !== MembershipRole.MEMBER) {
+      return NextResponse.json(
+        { error: "This person hasn't signed up yet. Change their role after they join." },
+        { status: 403 }
       );
     }
 

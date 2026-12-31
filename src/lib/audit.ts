@@ -15,6 +15,10 @@ export type AuditAction =
   | 'member.deactivated'
   | 'member.reactivated'
   | 'member.exported'
+  | 'member.added'
+  | 'member.imported'
+  | 'member.updated'
+  | 'member.linked'
   
   // Chapter related
   | 'chapter.settings_updated'
