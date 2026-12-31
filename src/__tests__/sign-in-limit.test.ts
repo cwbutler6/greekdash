@@ -6,6 +6,14 @@ const { db, findUserIdByEmail } = vi.hoisted(() => ({
   db: { user: { findUnique: vi.fn() } },
   findUserIdByEmail: vi.fn(),
 }));
+// Stands in for the table. tests/e2e/password-tries.spec.ts uses the real one.
+vi.mock("@/lib/password-tries", () => {
+  const tries = new Map<string, number>();
+  return {
+    mayTryPassword: async (who: string) => tries.set(who, (tries.get(who) ?? 0) + 1).get(who)! <= 10,
+    clearPasswordTries: async (who: string) => void tries.delete(who),
+  };
+});
 vi.mock("@/lib/db", () => ({ prisma: db }));
 vi.mock("@/lib/user-lookup", async (original) => ({ ...(await original<object>()), findUserIdByEmail }));
 vi.mock("@/lib/mobile-session", () => ({ mobileSession: async (id: string) => ({ token: "t", user: { id } }) }));

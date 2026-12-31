@@ -29,6 +29,10 @@ export default function PrivacyPage() {
         <li>The names and email address given when someone gets tickets to a chapter&apos;s event.</li>
         <li>What you type into a chapter&apos;s contact form.</li>
         <li>An address for your phone, if you turn on notifications in the GreekDash app. We delete it when you turn them off or sign out.</li>
+        <li>
+          A count of recent password tries, kept with a scrambled form of the email and network address used. It stops
+          people from guessing passwords.
+        </li>
         <li>Basic page visit counts and error reports. We use these to find and fix problems.</li>
       </ul>
 

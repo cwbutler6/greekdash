@@ -178,6 +178,14 @@ model User {
 
 // A phone with the app that asked for notifications. Which chapters it hears from
 // is worked out from the user's memberships when a notification is sent.
+// How many passwords someone has tried lately, so that nobody can keep guessing.
+// In the database because the site runs as several copies that share no memory.
+model PasswordTries {
+  key     String   @id // Scrambled: see src/lib/password-tries.ts
+  count   Int
+  resetAt DateTime
+}
+
 model PushDevice {
   id        String   @id @default(cuid())
   token     String   @unique // The phone's address at Expo, which passes notifications to Apple and Google
