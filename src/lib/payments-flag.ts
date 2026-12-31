@@ -1,9 +1,9 @@
 /**
- * Online payments stay off unless this is set to exactly "true".
+ * Paid GreekDash plans and donations stay off unless this is set to exactly "true".
  *
- * Do not turn it on until each chapter has its own Stripe account. Today every
- * chapter's dues and donations land in one shared GreekDash account, and dues
- * paid through Stripe are never marked as paid.
+ * Do not turn it on yet: it locks finance pages behind a paid plan, and the
+ * donation form has no working payment behind it. Dues have their own switch,
+ * in online-dues-flag.ts.
  */
 export const ONLINE_PAYMENTS_ENABLED =
   process.env.NEXT_PUBLIC_ONLINE_PAYMENTS_ENABLED === "true";

@@ -7,6 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { duesPaymentSchema } from "@/lib/validations/finance";
 import { prisma } from "@/lib/db";
 import { ACTIVE_ADMIN, ACTIVE_MEMBER, isAdminRole } from "@/lib/chapter-access";
+import { closeDuesCheckout } from "@/lib/dues-checkout";
 
 // GET /api/chapters/[chapterSlug]/finance/dues/[id] - Get a dues payment by ID
 export async function GET(
@@ -101,6 +102,9 @@ export async function PATCH(
     // which chapter they belong to, never changes.
     const validatedData = duesPaymentSchema.pick({ amount: true, dueDate: true }).partial().parse(body);
     
+    const mustWait = await closeDuesCheckout(id, membership.chapter.id);
+    if (mustWait) return NextResponse.json({ error: mustWait }, { status: 409 });
+
     // Update dues payment
     const duesPayment = await financeService.updateDuesPayment(
       id,
@@ -158,6 +162,9 @@ export async function DELETE(
       return NextResponse.json({ error: "Chapter not found or access denied" }, { status: 404 });
     }
     
+    const mustWait = await closeDuesCheckout(id, membership.chapter.id);
+    if (mustWait) return NextResponse.json({ error: mustWait }, { status: 409 });
+
     // Delete dues payment
     await financeService.deleteDuesPayment(id, membership.chapter.id, { userId: session.user.id });
 

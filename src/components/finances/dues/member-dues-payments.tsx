@@ -31,7 +31,6 @@ interface DuesPayment {
   amount: number;
   dueDate: Date;
   status: string;
-  stripeCheckoutUrl: string | null;
   duesPlan: DuesPlan | null;
 }
 
@@ -56,7 +55,7 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
       
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to create payment link');
+        throw new Error(error.error || 'The payment page didn\'t open');
       }
       
       return response.json();
@@ -71,20 +70,10 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
       setProcessingPaymentId(null);
     },
     onError: (error: Error) => {
-      toast.error(`Payment error: ${error.message}`);
+      toast.error(error.message);
       setProcessingPaymentId(null);
     },
   });
-
-  const handlePayNow = (paymentId: string, checkoutUrl: string | null) => {
-    if (checkoutUrl) {
-      // Use existing checkout URL
-      window.location.href = checkoutUrl;
-    } else {
-      // Generate new checkout URL
-      createPaymentLinkMutation.mutate(paymentId);
-    }
-  };
 
   const isOverdue = (due: DuesPayment) =>
     due.status === 'OVERDUE' || isPastDue(due.dueDate);
@@ -135,7 +124,7 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
                   {hasPaymentEnabled ? (
                     <Button 
                       className="w-full" 
-                      onClick={() => handlePayNow(payment.id, payment.stripeCheckoutUrl)}
+                      onClick={() => createPaymentLinkMutation.mutate(payment.id)}
                       disabled={processingPaymentId === payment.id || createPaymentLinkMutation.isPending}
                     >
                       {processingPaymentId === payment.id ? (
@@ -189,7 +178,7 @@ export function MemberDuesPayments({ dues, hasPaymentEnabled }: MemberDuesPaymen
                   {hasPaymentEnabled ? (
                     <Button 
                       className="w-full" 
-                      onClick={() => handlePayNow(payment.id, payment.stripeCheckoutUrl)}
+                      onClick={() => createPaymentLinkMutation.mutate(payment.id)}
                       disabled={processingPaymentId === payment.id || createPaymentLinkMutation.isPending}
                     >
                       {processingPaymentId === payment.id ? (
