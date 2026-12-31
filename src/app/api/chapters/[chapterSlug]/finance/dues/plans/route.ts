@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/db';
 import { ACTIVE_ADMIN } from "@/lib/chapter-access";
+import { recordChange, sentenceCase } from "@/lib/change-history";
+import { formatCurrency } from "@/lib/utils/format";
 
 // Validation schema for creating a dues plan
 const duesPlanSchema = z.object({
@@ -125,16 +127,26 @@ export async function POST(
     const { name, description, amount, frequency, isActive, applyToNewMembers } = validationResult.data;
 
     // Create dues plan
-    const duesPlan = await prisma.duesPlan.create({
-      data: {
-        name,
-        description: description || null,
-        amount,
-        frequency,
-        isActive,
-        applyToNewMembers,
-        chapterId: chapter.id
-      }
+    const duesPlan = await prisma.$transaction(async (tx) => {
+      const created = await tx.duesPlan.create({
+        data: {
+          name,
+          description: description || null,
+          amount,
+          frequency,
+          isActive,
+          applyToNewMembers,
+          chapterId: chapter.id
+        }
+      });
+      await recordChange(tx, {
+        chapterId: chapter.id,
+        actor: { userId: user.id },
+        action: "dues.plan_created",
+        recordId: created.id,
+        summary: `Created dues plan "${created.name}" (${formatCurrency(created.amount)}, ${sentenceCase(created.frequency).toLowerCase()})`,
+      });
+      return created;
     });
 
     return NextResponse.json(duesPlan, { status: 201 });

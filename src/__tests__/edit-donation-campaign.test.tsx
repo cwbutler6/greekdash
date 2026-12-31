@@ -5,7 +5,10 @@ const { db } = vi.hoisted(() => ({
   db: {
     user: { findUnique: vi.fn() },
     chapter: { findUnique: vi.fn() },
-    donationCampaign: { update: vi.fn() },
+    donationCampaign: { findFirstOrThrow: vi.fn(), update: vi.fn() },
+    changeRecord: { create: vi.fn() },
+    $queryRaw: vi.fn(),
+    $transaction: vi.fn(),
   },
 }));
 vi.mock("next-auth/next", () => ({
@@ -39,7 +42,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.user.findUnique.mockResolvedValue({ id: "u", memberships: [{}] });
   db.chapter.findUnique.mockResolvedValue({ id: "c" });
-  db.donationCampaign.update.mockResolvedValue({});
+  db.$transaction.mockImplementation((run: (tx: typeof db) => unknown) => run(db));
+  db.donationCampaign.findFirstOrThrow.mockResolvedValue({ title: "Old title" });
+  db.donationCampaign.update.mockResolvedValue({ title: "New title", chapterId: "c" });
   vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
     PATCH(new Request(`http://localhost${url}`, init), {
       params: Promise.resolve({ chapterSlug: "abc", campaignId: "camp" }),

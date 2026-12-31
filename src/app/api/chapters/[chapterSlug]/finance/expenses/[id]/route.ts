@@ -146,7 +146,7 @@ export async function PATCH(
         // Paying an expense, or undoing that, doesn't change who approved it
         ...(isReview ? { approvedById: session.user.id, approvedAt: new Date() } : {}),
         paidAt: validatedData.status === "PAID" ? expense.paidAt ?? new Date() : null,
-      });
+      }, { userId: session.user.id });
       
       return NextResponse.json(updatedExpense);
     } else {
@@ -188,7 +188,8 @@ export async function PATCH(
       const updatedExpense = await financeService.updateExpense(
         id,
         expense.chapterId,
-        typedData
+        typedData,
+        { userId: session.user.id }
       );
       
       return NextResponse.json(updatedExpense);
@@ -242,7 +243,7 @@ export async function DELETE(
     }
     
     // Delete expense
-    await financeService.deleteExpense(id, membership.chapter.id);
+    await financeService.deleteExpense(id, membership.chapter.id, { userId: session.user.id });
 
     return NextResponse.json({ success: true });
   } catch (error) {
