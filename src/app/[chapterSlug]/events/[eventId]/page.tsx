@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { DEFAULT_PAYMENT_INSTRUCTIONS, eventClosedReason, saleClosedReason, seatsLeft, ticketCount } from '@/lib/events/ticket-rules';
+import { canPayOnline } from '@/lib/stripe-connect';
 import { TicketForm } from './ticket-form';
 
 type PageProps = { params: Promise<{ chapterSlug: string; eventId: string }> };
@@ -17,7 +18,7 @@ const getEvent = cache(async (chapterSlug: string, eventId: string) =>
   prisma.event.findFirst({
     where: { id: eventId, chapter: { slug: chapterSlug } },
     include: {
-      chapter: { select: { name: true, slug: true, primaryColor: true } },
+      chapter: { select: { name: true, slug: true, primaryColor: true, stripeConnectAccountId: true, stripeConnectReady: true } },
       ticketTypes: {
         orderBy: { createdAt: 'asc' },
         include: { _count: { select: { tickets: { where: { canceledAt: null } } } } },
@@ -121,6 +122,7 @@ export default async function EventPage({ params }: PageProps) {
                 <TicketForm
                   eventId={event.id}
                   types={types}
+                  canPayOnline={canPayOnline(event.chapter)}
                   paymentInstructions={event.paymentInstructions || DEFAULT_PAYMENT_INSTRUCTIONS}
                   buyer={{ name: user?.name ?? '', email: user?.email ?? '' }}
                 />

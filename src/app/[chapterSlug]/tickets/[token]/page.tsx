@@ -7,6 +7,8 @@ import { EventTime } from '@/components/events/event-time';
 import { PublicShell } from '@/components/events/public-shell';
 import { prisma } from '@/lib/db';
 import { DEFAULT_PAYMENT_INSTRUCTIONS, eventClosedReason, formatCents, ticketCount } from '@/lib/events/ticket-rules';
+import { canPayOrderOnline, recordReturningBuyer } from '@/lib/events/ticket-checkout';
+import { PayOnline } from './pay-online';
 import { CancelTickets } from './cancel-tickets';
 
 // The address is the key to these tickets, so keep it out of search engines and other sites' logs
@@ -21,15 +23,17 @@ export default async function TicketsPage({
   searchParams,
 }: {
   params: Promise<{ chapterSlug: string; token: string }>;
-  searchParams: Promise<{ new?: string }>;
+  searchParams: Promise<{ new?: string; payment?: string }>;
 }) {
   const { chapterSlug, token } = await params;
-  const { new: justOrdered } = await searchParams;
+  const { new: justOrdered, payment } = await searchParams;
+  const cameFromPaying = payment === 'success';
+  if (cameFromPaying) await recordReturningBuyer(token);
   const order = await prisma.eventOrder.findFirst({
     where: { token, chapter: { slug: chapterSlug } },
     include: {
       event: true,
-      chapter: { select: { name: true, slug: true, primaryColor: true } },
+      chapter: { select: { name: true, slug: true, primaryColor: true, stripeConnectAccountId: true, stripeConnectReady: true } },
       tickets: { orderBy: { createdAt: 'asc' }, include: { ticketType: { select: { name: true } } } },
     },
   });
@@ -38,6 +42,7 @@ export default async function TicketsPage({
   const { event, chapter, tickets } = order;
   const closed = eventClosedReason(event);
   const isCanceled = !!order.canceledAt;
+  const payOnline = canPayOrderOnline(order);
   const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
   // An officer's phone camera opens the door page on this ticket
   const qrCodes = await Promise.all(
@@ -78,10 +83,21 @@ export default async function TicketsPage({
 
       {!isCanceled && order.paymentStatus === 'UNPAID' && event.status !== 'CANCELED' && (
         <div className="mt-6 rounded-md border border-orange-300 bg-orange-50 p-4 text-orange-950">
-          <p className="font-medium">You owe {formatCents(order.totalCents)}</p>
-          <p className="mt-1 whitespace-pre-line break-words text-sm">
-            {event.paymentInstructions || DEFAULT_PAYMENT_INSTRUCTIONS}
-          </p>
+          {cameFromPaying ? (
+            <>
+              <p className="font-medium">Your payment is on its way</p>
+              <p className="mt-1 text-sm">It shows here once it clears. A bank payment can take a few days. Your tickets are reserved.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-medium">You owe {formatCents(order.totalCents)}</p>
+              {payOnline && <PayOnline token={token} amount={formatCents(order.totalCents)} />}
+              <p className={`${payOnline ? 'mt-3' : 'mt-1'} whitespace-pre-line break-words text-sm`}>
+                {payOnline && 'Or pay another way: '}
+                {event.paymentInstructions || DEFAULT_PAYMENT_INSTRUCTIONS}
+              </p>
+            </>
+          )}
         </div>
       )}
       {!isCanceled && order.paymentStatus === 'PAID' && (

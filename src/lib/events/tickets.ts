@@ -172,7 +172,10 @@ async function syncOrderLedger(tx: Prisma.TransactionClient, order: LedgerOrder,
   });
 }
 
-type OrderChange =
+/** What paymentMethod says when the money came through Stripe */
+export const ONLINE = "Online";
+
+export type OrderChange =
   | { action: "paid"; method: string }
   | { action: "unpaid" }
   | { action: "cancel"; refunded: boolean }
@@ -181,8 +184,15 @@ type OrderChange =
 /**
  * Marks an order paid or unpaid, cancels it, or records money given back.
  * Nothing here moves money: it only records what an officer says happened.
+ * Call it through settleOrder, which first closes a payment page the buyer may have open.
  */
-export async function changeOrder(where: { id: string; eventId: string }, change: OrderChange, actor: Actor) {
+export async function changeOrder(
+  where: { id: string; eventId: string },
+  change: OrderChange,
+  actor: Actor,
+  /** The payment page closed just before this. See closeTicketCheckout. */
+  closedPage: string | null = null
+) {
   return prisma.$transaction(async (tx) => {
     // Hold the row, so two officers can't both act on the old state
     await tx.$queryRaw`SELECT "id" FROM "EventOrder" WHERE "id" = ${where.id} FOR UPDATE`;
@@ -191,6 +201,11 @@ export async function changeOrder(where: { id: string; eventId: string }, change
       include: { event: { select: { title: true } }, tickets: { select: { checkedInAt: true } } },
     });
     if (!order) throw new TicketError("This order doesn't exist any more", 404);
+
+    const settles = change.action === "paid" || change.action === "cancel";
+    if (settles && order.paymentStatus === "UNPAID" && !order.canceledAt && order.stripeCheckoutSessionId !== closedPage) {
+      throw new TicketError("The buyer just opened the payment page. Try again.", 409);
+    }
 
     const now = new Date();
     const title = orderTitle(order, order.event.title);
@@ -212,6 +227,9 @@ export async function changeOrder(where: { id: string; eventId: string }, change
       case "unpaid":
         if (order.canceledAt) throw new TicketError("This order was canceled", 409);
         if (order.paymentStatus !== "PAID") throw new TicketError("This order is not marked as paid", 409);
+        if (order.paymentMethod === ONLINE) {
+          throw new TicketError("This was paid online. Refund it in your Stripe dashboard instead.", 409);
+        }
         data = { paymentStatus: "UNPAID", paymentMethod: null, paidAt: null };
         action = "ticket.unpaid";
         summary = `Marked ${title} as not paid`;
@@ -258,6 +276,102 @@ export async function changeOrder(where: { id: string; eventId: string }, change
     return updated;
   });
 }
+
+type OnlinePayment = { orderId: string; chapterId: string; paymentId: string };
+
+/** Holds the order of an online payment, so it can't be settled twice at once */
+async function holdOrder(tx: Prisma.TransactionClient, { orderId, chapterId }: OnlinePayment) {
+  await tx.$queryRaw`SELECT "id" FROM "EventOrder" WHERE "id" = ${orderId} FOR UPDATE`;
+  return tx.eventOrder.findFirst({ where: { id: orderId, chapterId }, include: { event: { select: { title: true } } } });
+}
+
+const STRIPE: Actor = { system: "Stripe" };
+
+/**
+ * Marks an order paid with money that arrived in the chapter's Stripe account.
+ * Money that doesn't fit the order is never dropped: it leaves a note for an officer.
+ * `cents` is null when it wasn't in dollars.
+ */
+export async function recordOnlinePayment(payment: OnlinePayment & { cents: number | null }) {
+  const { orderId, chapterId, paymentId, cents } = payment;
+  return prisma.$transaction(async (tx) => {
+    const order = await holdOrder(tx, payment);
+    if (!order) {
+      console.error(`Stripe payment ${paymentId} is for tickets that are not in chapter ${chapterId}`);
+      return "not found" as const;
+    }
+    if (order.stripePaymentIntentId === paymentId || order.paymentNote?.includes(paymentId)) return "already recorded" as const;
+
+    const title = orderTitle(order, order.event.title);
+    const problem =
+      cents !== order.totalCents
+        ? `An online payment didn't match the price. Check it in Stripe (${paymentId}).`
+        : order.paymentStatus !== "UNPAID"
+          ? `${formatCents(cents)} also came in online, but this was already settled. You may need to refund it in Stripe (${paymentId}).`
+          : null;
+    if (problem) {
+      await tx.eventOrder.update({ where: { id: orderId }, data: { paymentNote: addLine(order.paymentNote, problem) } });
+      await recordChange(tx, { chapterId, actor: STRIPE, action: "ticket.payment_note", recordId: orderId, summary: `Got an online payment to look at for ${title}`, note: problem });
+      return "needs a look" as const;
+    }
+
+    // Tickets canceled at the last moment still show as paid, so an officer sees there is money to give back
+    const lateNote = order.canceledAt ? "The money arrived after the tickets were canceled. Refund it in Stripe if you won't keep it." : null;
+    const updated = await tx.eventOrder.update({
+      where: { id: orderId },
+      data: {
+        paymentStatus: "PAID",
+        paymentMethod: ONLINE,
+        paidAt: new Date(),
+        stripePaymentIntentId: paymentId,
+        paymentNote: addLine(order.paymentNote, lateNote),
+      },
+    });
+    await syncOrderLedger(tx, updated, order.event.title);
+    await recordChange(tx, { chapterId, actor: STRIPE, action: "ticket.paid", recordId: orderId, summary: `Marked ${title} as paid`, note: lateNote ?? "Paid online" });
+    return "paid" as const;
+  });
+}
+
+/**
+ * Records a refund made in the chapter's Stripe dashboard. The tickets keep working
+ * until an officer cancels them, because giving money back doesn't always mean "don't come".
+ */
+export async function recordOnlineRefund(refund: OnlinePayment & { cents: number; isFull: boolean }) {
+  const { orderId, chapterId, paymentId, cents, isFull } = refund;
+  await prisma.$transaction(async (tx) => {
+    const order = await holdOrder(tx, refund);
+    if (!order) return;
+    const title = orderTitle(order, order.event.title);
+
+    if (order.stripePaymentIntentId !== paymentId) {
+      // Stripe doesn't promise an order. Failing makes it send this again, after the payment.
+      if (!order.paymentNote?.includes(paymentId)) throw new Error(`Refund of ${paymentId} arrived before its payment`);
+      if (!isFull) return;
+      // The line keeps the payment's ID, so a repeated message can't record it as new
+      const paymentNote = order.paymentNote
+        .split("\n")
+        .map((line) => (line.includes(paymentId) ? `${formatCents(cents)} that also came in online was refunded (${paymentId}).` : line))
+        .join("\n");
+      await tx.eventOrder.update({ where: { id: orderId }, data: { paymentNote } });
+      await recordChange(tx, { chapterId, actor: STRIPE, action: "ticket.refunded", recordId: orderId, summary: `Refunded an extra online payment for ${title}` });
+      return;
+    }
+    if (order.paymentStatus !== "PAID") return;
+
+    const note = isFull ? null : `${formatCents(cents)} was refunded online.`;
+    // Lines that end with an ID are about another payment, which may still need a look
+    const otherPayments = order.paymentNote?.split("\n").filter((line) => /\(\w+\)\.$/.test(line)).join("\n") || null;
+    const updated = await tx.eventOrder.update({
+      where: { id: orderId },
+      data: isFull ? { paymentStatus: "REFUNDED", paymentNote: otherPayments } : { paymentNote: addLine(order.paymentNote, note) },
+    });
+    if (isFull) await syncOrderLedger(tx, updated, order.event.title);
+    await recordChange(tx, { chapterId, actor: STRIPE, action: "ticket.refunded", recordId: orderId, summary: isFull ? `Marked ${title} as refunded` : `Refunded part of ${title}`, note: note ?? "Refunded online" });
+  });
+}
+
+const addLine = (text: string | null, line: string | null) => [text, line].filter(Boolean).join("\n") || null;
 
 /** Checks one ticket in or out. Two doors scanning the same ticket get one "yes" and one "already in". */
 export async function setCheckedIn(where: { id: string; eventId: string }, checkedIn: boolean) {

@@ -397,7 +397,10 @@ model EventOrder {
   buyerEmail    String?             // Empty when an officer added a guest without one
   totalCents    Int
   paymentStatus TicketPaymentStatus
-  paymentMethod String?             // How it was paid by hand, such as "Cash"
+  paymentMethod String?             // "Online", or how it was paid by hand, such as "Cash"
+  paymentNote   String?             @db.Text // Something about an online payment that an officer has to look at
+  stripeCheckoutSessionId String?   // The last payment page opened for this order, on the chapter's own Stripe account
+  stripePaymentIntentId   String?   @unique
   paidAt        DateTime?
   canceledAt    DateTime?
   createdAt     DateTime            @default(now())

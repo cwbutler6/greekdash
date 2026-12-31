@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { MembershipRole } from "@/generated/prisma";
 import { requireChapterAccess } from "@/lib/auth";
+import { closeEventCheckouts, closeTicketCheckout } from "@/lib/events/ticket-checkout";
+import { TicketError } from "@/lib/events/tickets";
 import { updateEventSchema } from "@/lib/validations/event";
 
 // GET handler - get a specific event
@@ -162,6 +164,7 @@ export async function PATCH(
     }
 
     const updatedEvent = await prisma.event.update({ where: { id: eventId }, data });
+    if (data.status === "CANCELED") await closeEventCheckouts(eventId);
 
     return NextResponse.json({ event: updatedEvent });
   } catch (error) {
@@ -215,12 +218,22 @@ export async function DELETE(
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 
+    // Nobody should be able to pay for an event that is gone
+    const unpaid = { eventId, paymentStatus: "UNPAID", canceledAt: null, stripeCheckoutSessionId: { not: null } } as const;
+    const closedPages: string[] = [];
+    for (const { id } of await prisma.eventOrder.findMany({ where: unpaid, select: { id: true } })) {
+      closedPages.push((await closeTicketCheckout({ id, eventId })) ?? "");
+    }
+
     // Deleting takes the ticket orders with it, and those say who paid.
     // Holding the event and its orders keeps new orders and payments out until this is decided.
     const deleted = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       await tx.$queryRaw`SELECT "id" FROM "EventOrder" WHERE "eventId" = ${eventId} ORDER BY "id" FOR UPDATE`;
       if ((await tx.eventOrder.count({ where: { eventId, paymentStatus: "PAID" } })) > 0) return false;
+      if ((await tx.eventOrder.count({ where: { ...unpaid, stripeCheckoutSessionId: { not: null, notIn: closedPages } } })) > 0) {
+        throw new TicketError("Someone is paying for a ticket right now. Try again.", 409);
+      }
       await tx.event.delete({ where: { id: eventId } });
       return true;
     });
@@ -235,6 +248,7 @@ export async function DELETE(
       message: "Event deleted successfully" 
     }, { status: 200 });
   } catch (error) {
+    if (error instanceof TicketError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error("Error deleting event:", error);
     return NextResponse.json(
       { error: "Failed to delete event" },
