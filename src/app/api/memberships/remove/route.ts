@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAccess } from "@/lib/auth";
 import { MembershipRole } from "@/generated/prisma";
+import { personName, recordChange, sentenceCase } from "@/lib/change-history";
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
     // Verify the target member belongs to the same chapter
     const targetMembership = await prisma.membership.findUnique({
       where: { id: memberId },
-      include: { chapter: true }
+      include: { chapter: true, user: { select: { name: true, email: true } } }
     });
 
     if (!targetMembership) {
@@ -68,8 +69,18 @@ export async function POST(request: NextRequest) {
     }
 
     // Delete the membership
-    await prisma.membership.delete({
-      where: { id: memberId }
+    await prisma.$transaction(async (tx) => {
+      const removed = await tx.membership.delete({
+        where: { id: memberId }
+      });
+      await recordChange(tx, {
+        chapterId: removed.chapterId,
+        actor: { userId: adminMembership.userId },
+        action: "role.removed",
+        recordId: memberId,
+        summary: `Removed ${personName(targetMembership.user)} from the chapter`,
+        changes: [{ field: "Role", from: sentenceCase(removed.role), to: null }],
+      });
     });
 
     return NextResponse.json({ success: true });

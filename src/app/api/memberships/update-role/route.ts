@@ -4,6 +4,7 @@ import { requireChapterAccess } from "@/lib/auth";
 import { MembershipRole } from "@/generated/prisma";
 import { logAuditEntry } from "@/lib/audit";
 import { ACTIVE_ADMIN, roleChangeProblem } from "@/lib/chapter-access";
+import { listChanges, personName, recordChange } from "@/lib/change-history";
 
 export async function POST(request: NextRequest) {
   try {
@@ -83,13 +84,21 @@ export async function POST(request: NextRequest) {
         otherActiveOwners,
       });
       if (problem) return { problem };
-      return {
-        previousRole: target.role,
-        updatedMembership: await tx.membership.update({
-          where: { id: memberId },
-          data: { role },
-        }),
-      };
+      const updatedMembership = await tx.membership.update({
+        where: { id: memberId },
+        data: { role },
+      });
+      if (target.role !== role) {
+        await recordChange(tx, {
+          chapterId,
+          actor: { userId: adminMembership.userId },
+          action: "role.changed",
+          recordId: memberId,
+          summary: `Changed ${personName(targetMembership.user)}'s role`,
+          changes: listChanges(target, updatedMembership, { role: ["Role", "choice"] }),
+        });
+      }
+      return { previousRole: target.role, updatedMembership };
     });
     if (problem) {
       return NextResponse.json({ error: problem }, { status: 403 });

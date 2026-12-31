@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
 import { isChapterAdmin } from "@/lib/chapter-access";
 import { giveNewMemberDues } from "@/lib/new-member-dues";
+import { listChanges, personName, recordChange } from "@/lib/change-history";
 
 /**
  * GET: List all pending membership requests for a chapter
@@ -159,19 +160,30 @@ export async function PATCH(
     
     if (action === "approve") {
       // Update membership role to MEMBER
-      const updatedMembership = await prisma.membership.update({
-        where: { id: memberId },
-        data: { role: MembershipRole.MEMBER },
-        include: {
-          user: {
-            select: {
-              name: true,
-              email: true,
+      const updatedMembership = await prisma.$transaction(async (tx) => {
+        const updated = await tx.membership.update({
+          where: { id: memberId },
+          data: { role: MembershipRole.MEMBER },
+          include: {
+            user: {
+              select: {
+                name: true,
+                email: true,
+              },
             },
           },
-        },
+        });
+        await recordChange(tx, {
+          chapterId: chapter.id,
+          actor: { userId: session.user.id },
+          action: "role.approved",
+          recordId: memberId,
+          summary: `Approved ${personName(updated.user)} to join`,
+          changes: listChanges(membership, updated, { role: ["Role", "choice"] }),
+        });
+        return updated;
       });
-      
+
       await giveNewMemberDues(chapter.id, updatedMembership.userId);
 
       return NextResponse.json({
@@ -180,8 +192,18 @@ export async function PATCH(
       });
     } else {
       // Delete the membership request
-      await prisma.membership.delete({
-        where: { id: memberId },
+      await prisma.$transaction(async (tx) => {
+        const denied = await tx.membership.delete({
+          where: { id: memberId },
+          include: { user: { select: { name: true, email: true } } },
+        });
+        await recordChange(tx, {
+          chapterId: chapter.id,
+          actor: { userId: session.user.id },
+          action: "role.denied",
+          recordId: memberId,
+          summary: `Turned down ${personName(denied.user)}'s request to join`,
+        });
       });
       
       return NextResponse.json({

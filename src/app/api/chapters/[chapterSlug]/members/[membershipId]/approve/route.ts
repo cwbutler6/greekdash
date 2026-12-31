@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
 import { isChapterAdmin } from "@/lib/chapter-access";
 import { giveNewMemberDues } from "@/lib/new-member-dues";
+import { listChanges, personName, recordChange } from "@/lib/change-history";
 
 // POST: Approve a pending membership request
 export async function POST(
@@ -80,22 +81,33 @@ export async function POST(
     }
     
     // Update the membership to change role from PENDING_MEMBER to MEMBER
-    const updatedMembership = await prisma.membership.update({
-      where: { id: membershipId },
-      data: {
-        role: "MEMBER",
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
+    const updatedMembership = await prisma.$transaction(async (tx) => {
+      const updated = await tx.membership.update({
+        where: { id: membershipId },
+        data: {
+          role: "MEMBER",
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
           },
         },
-      },
+      });
+      await recordChange(tx, {
+        chapterId: chapter.id,
+        actor: { userId: session.user.id },
+        action: "role.approved",
+        recordId: membershipId,
+        summary: `Approved ${personName(updated.user)} to join`,
+        changes: listChanges(membership, updated, { role: ["Role", "choice"] }),
+      });
+      return updated;
     });
-    
+
     await giveNewMemberDues(chapter.id, updatedMembership.userId);
 
     if (updatedMembership.user.email) {
