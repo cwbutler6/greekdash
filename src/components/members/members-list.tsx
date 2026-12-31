@@ -17,6 +17,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { profileImageSrc } from '@/lib/profile-images';
 import { CommunicateDialog } from './communicate-dialog';
 
 export interface Member {
@@ -91,7 +92,7 @@ export function MembersList({
               <div className="flex min-w-0 items-center space-x-4">
                 <Avatar className="h-10 w-10">
                   <AvatarImage 
-                    src={member.profile?.profileImage || member.user.image || ''} 
+                    src={profileImageSrc(member.profile?.profileImage) || member.user.image || ''} 
                     alt={member.user.name || 'Member'} 
                   />
                   <AvatarFallback>{getInitials(member.user.name)}</AvatarFallback>

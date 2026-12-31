@@ -6,6 +6,17 @@ set -e
 
 case "$VERCEL_ENV" in
   production)
+    # Stop before anything changes when file storage is not set up. A failed
+    # build is safe: the live site keeps running its current version.
+    missing=""
+    for name in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do
+      eval "value=\${$name:-}"
+      if [ -z "$value" ]; then missing="$missing $name"; fi
+    done
+    if [ -n "$missing" ]; then
+      echo "File storage is not set up. Add these variables in Vercel, for Production:$missing" >&2
+      exit 1
+    fi
     prisma migrate deploy
     ;;
   preview | development)
@@ -20,3 +31,8 @@ esac
 
 prisma generate
 next build
+
+# Bring over files that are still only in Supabase, before this version goes live
+if [ "$VERCEL_ENV" = production ]; then
+  tsx scripts/copy-files-to-r2.ts
+fi
