@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 29, 2026">
+    <LegalPage title="Privacy Policy" updated="December 31, 2026">
       <p>
         GreekDash is run by Make It a Thing. This page says what we collect, why
         we collect it, who can see it and how to have it deleted.
@@ -44,6 +44,11 @@ export default function PrivacyPage() {
         counts), Supabase (database), Cloudflare (files), Resend (email),
         Sentry (error reports), Google (sign-in) and Stripe
         (payments, when they are turned on).
+      </p>
+      <p>
+        If you pay a chapter online, you give your card details to Stripe, not
+        to us. We send Stripe your email address, what you are paying for and the
+        amount. The chapter can see your payment in its Stripe account.
       </p>
 
       <h2>Texts and emails</h2>
