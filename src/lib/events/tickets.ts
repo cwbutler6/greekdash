@@ -360,9 +360,11 @@ export async function recordOnlineRefund(refund: OnlinePayment & { cents: number
     if (order.paymentStatus !== "PAID") return;
 
     const note = isFull ? null : `${formatCents(cents)} was refunded online.`;
+    // Lines that end with an ID are about another payment, which may still need a look
+    const otherPayments = order.paymentNote?.split("\n").filter((line) => /\(\w+\)\.$/.test(line)).join("\n") || null;
     const updated = await tx.eventOrder.update({
       where: { id: orderId },
-      data: isFull ? { paymentStatus: "REFUNDED", paymentNote: null } : { paymentNote: addLine(order.paymentNote, note) },
+      data: isFull ? { paymentStatus: "REFUNDED", paymentNote: otherPayments } : { paymentNote: addLine(order.paymentNote, note) },
     });
     if (isFull) await syncOrderLedger(tx, updated, order.event.title);
     await recordChange(tx, { chapterId, actor: STRIPE, action: "ticket.refunded", recordId: orderId, summary: isFull ? `Marked ${title} as refunded` : `Refunded part of ${title}`, note: note ?? "Refunded online" });

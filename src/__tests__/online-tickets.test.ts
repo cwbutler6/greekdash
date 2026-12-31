@@ -155,6 +155,15 @@ describe("money going back", () => {
     expect(db.transaction.deleteMany).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the note about a second payment when the first is refunded", async () => {
+    order = { ...base, paymentStatus: "PAID", paymentMethod: "Online", stripePaymentIntentId: "pi_1" };
+    await recordTicketPayment(session({ payment_intent: "pi_2" }), "c");
+    await recordTicketRefund(charge({ amount_refunded: 1000, refunded: false }), "c");
+    await recordTicketRefund(charge(), "c");
+    expect(order.paymentStatus).toBe("REFUNDED");
+    expect(order.paymentNote).toMatch(/^[^\n]*\(pi_2\)\.$/);
+  });
+
   it("makes Stripe repeat a refund that arrives before its payment", async () => {
     await expect(recordTicketRefund(charge(), "c")).rejects.toThrow("before its payment");
   });
