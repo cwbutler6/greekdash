@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DuesStatusLabel, type DuesStatus } from "@/components/ui/dues-status";
 import { Logo } from "@/components/ui/logo";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { ONLINE_DUES_ENABLED } from "@/lib/online-dues-flag";
 import { cn } from "@/lib/utils";
 
 // The page names this year and next year, so rebuild it daily
@@ -10,6 +11,7 @@ export const revalidate = 86400;
 const gutter = "px-[clamp(20px,5.5vw,80px)]";
 const headline = "font-extrabold tracking-[-0.035em] [font-stretch:108%]";
 const sectionTitle = cn(headline, "text-[clamp(40px,5vw,72px)] leading-[0.98]");
+const smallSectionTitle = cn(headline, "max-w-[14ch] text-[clamp(34px,3.9vw,56px)] leading-none");
 const button =
   "inline-flex min-h-[54px] items-center justify-center rounded-bl-[12px] px-[26px] text-lg font-bold transition-opacity hover:opacity-85 focus-visible:outline-3 focus-visible:outline-offset-3";
 const petrolButton = cn(button, "bg-primary text-primary-foreground focus-visible:outline-primary");
@@ -27,22 +29,67 @@ const sampleDues: [string, DuesStatus][] = [
   ["Frank S.", "WAIVED"],
 ];
 
-const officerTasks = [
-  ["Create your chapter", "Set it up with its own web address, branding and settings. Each chapter has its own members, files and records."],
-  ["Keep the member list", "Invite members, approve people who ask to join, and give each person a role."],
-  ["Look after the money", "Set budgets, log expenses, and assign dues so members can see what they owe."],
-  ["Plan events", "Create, schedule and promote them, and track who is coming."],
-  ["Email the chapter", "Send announcements from one place."],
-  ["Check the activity log", "It records actions such as invites, files and announcements."],
-  ["Have a public page", "Introduce the chapter, show its events and hear from people who are interested."],
+const sampleGuests = [
+  ["Gloria P.", "Member ticket", true],
+  ["Harold N.", "Guest ticket", true],
+  ["Irene S.", "Guest ticket", false],
+] as const;
+
+const sampleChanges = [
+  ["Marked Angela W.'s Annual dues ($150.00) as paid", "Carla M., 9:12 AM"],
+  ['Approved expense "Banquet hall deposit" ($250.00)', "Evelyn R., 9:40 AM"],
+  ["Changed Derrick J.'s role from Member to Admin", "Evelyn R., 10:05 AM"],
 ];
+
+const officerTasks = [
+  ["Bring in your member list", "Import a spreadsheet or add people one at a time. They don't need an account to be on the list, and importing emails nobody."],
+  ["Decide who gets in", "Invite members, approve people who ask to join, and choose who is an admin."],
+  ["Look after the money", "Set budgets, log and approve expenses, and assign dues so members can see what they owe."],
+  ["Send dues reminders", "Turn on automatic emails before and after the due date, and receipts when dues are marked paid. Both are off until you choose them."],
+  ["Run events", "Collect RSVPs, or offer free and paid tickets to members and guests. Check people in at the door."],
+  ["Publish a chapter website", "Pages about the chapter, its officers, events and photos, a contact form, and pages of your own."],
+  ["Email the chapter", "Send announcements from one place."],
+  ["Keep the files", "Store the chapter's documents and photos where the next officer can find them."],
+];
+
+/**
+ * What the page says about paying online. It follows the switch that turns
+ * online dues and tickets on, so the page is right after the same deploy.
+ */
+const payments = ONLINE_DUES_ENABLED
+  ? {
+      dues: "Members can pay online once your chapter connects its own Stripe account. They can still pay by check, cash or transfer, and you mark it paid.",
+      duesNote: "Online payments go straight to your chapter. Stripe takes its fee from each one. GreekDash never holds the money and takes nothing.",
+      tickets: "Buyers can pay online if your chapter has connected Stripe, or pay you another way and you mark it paid.",
+      cost: "Paid plans are turned off right now. If members pay online, Stripe takes its fee from each payment and GreekDash takes nothing.",
+      answer: "Yes, once your chapter's owner connects a US Stripe account for the chapter. The money goes straight to that account, less Stripe's fee. GreekDash takes nothing. The same goes for event tickets.",
+    }
+  : {
+      dues: "Members pay you the way they do now: check, cash or transfer. You mark it paid. They log in and see it.",
+      duesNote: "GreekDash does not collect the money. Online payments are turned off right now.",
+      tickets: "Buyers pay your chapter directly, and you mark the ticket paid.",
+      cost: "Paid plans and online payments are turned off right now.",
+      answer: "Not yet. You can assign dues, send reminders and mark dues paid, and members can see what they owe. Online payments are turned off right now, for dues and for event tickets.",
+    };
 
 const questions = [
   ["What does it cost?", "Nothing right now, for chapters with up to 30 members. If we bring in paid plans, we will tell you first."],
-  ["Can members pay dues through GreekDash?", "Not yet. You can assign dues and members can see what they owe. Online payments are turned off while we work on them."],
+  ["Can members pay dues through GreekDash?", payments.answer],
+  ["Does every member need an account?", "No. You can keep members on the list and record their dues without one. When they join, their dues records move to their account."],
+  ["Will GreekDash email my members?", "Not when you add or import them. Invites and announcements go out when you send them, and dues reminders and receipts only if you turn them on."],
+  ["Do event guests need an account?", "No. Guests sign up on the event's page and get a link to their ticket."],
   ["Is GreekDash part of a national organization?", "No. GreekDash is independent and is not endorsed by any fraternity, sorority, council or school."],
   ["How do I get my information deleted?", `Email ${CONTACT_EMAIL}. The Privacy Policy says what we keep and who can see it.`],
 ];
+
+function SampleHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mt-10 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 pb-4">
+      <h3 className="text-2xl font-extrabold tracking-[-0.02em]">{children}</h3>
+      <span className="text-base text-muted-foreground">Sample data</span>
+    </div>
+  );
+}
 
 /**
  * Two interlocking blocks, the same shape as the logo: `next` sits on top and
@@ -111,8 +158,8 @@ export default function Home() {
           </h1>
           <div className="mt-[clamp(28px,3.4vw,48px)] flex flex-wrap items-end justify-between gap-x-16 gap-y-7">
             <p className="basis-[600px] text-[clamp(20px,1.9vw,26px)] font-medium leading-[1.38]">
-              Keep your members, dues records, budgets, events and files in one place, kept with the
-              chapter and not with one officer. GreekDash is an early product, and we are looking for
+              Keep your members, dues records, budgets, events, files and website in one place, kept
+              with the chapter and not with one officer. GreekDash is an early product, and we are looking for
               our first chapters to test it.
             </p>
             <div className="flex flex-wrap gap-x-7 gap-y-3">
@@ -149,11 +196,10 @@ export default function Home() {
         <div className="min-w-0 flex-[1_1_320px]">
           <h2 className={sectionTitle}>Know who has paid and who has not.</h2>
           <p className="mt-[26px] max-w-[42ch] text-xl leading-normal">
-            Members pay you the way they do now: check, cash or transfer. You mark it paid. They log
-            in and see it.
+            {payments.dues}
           </p>
           <p className="mt-4 max-w-[42ch] text-xl leading-normal text-muted-foreground">
-            GreekDash does not collect the money. Online payments are turned off right now.
+            {payments.duesNote}
           </p>
         </div>
         <div className="min-w-0 flex-[1.15_1_320px]">
@@ -199,7 +245,7 @@ export default function Home() {
         <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-[clamp(40px,5vw,72px)] bg-secondary px-[clamp(20px,3.4vw,52px)] pt-[clamp(56px,7vw,112px)] pb-[clamp(48px,5vw,72px)]">
           <div>
             <h2 className="mb-[30px] max-w-[22ch] text-[22px] font-bold leading-[1.35] [font-stretch:100%] tracking-[-0.015em]">
-              Every member gets a login to see
+              Members who join can log in to see
             </h2>
             <ul className="grid gap-[clamp(10px,1.6vw,24px)]">
               {["Events", "Files", "Their dues", "The member list"].map((item) => (
@@ -226,6 +272,50 @@ export default function Home() {
         </div>
       </section>
 
+      <section className={cn(gutter, "grid gap-x-[88px] gap-y-16 py-[clamp(64px,8vw,128px)] lg:grid-cols-2")}>
+        <div className="min-w-0">
+          <h2 className={smallSectionTitle}>Know who is coming, and who is in.</h2>
+          <p className="mt-[22px] max-w-[46ch] text-xl leading-normal">
+            Set ticket types, prices and limits. Guests sign up without an account. At the door, find
+            a name or scan the ticket with your phone&apos;s camera.
+          </p>
+          <p className="mt-4 max-w-[46ch] text-xl leading-normal text-muted-foreground">{payments.tickets}</p>
+          <SampleHeading>At the door</SampleHeading>
+          <ul className="border-t-3 border-primary">
+            {sampleGuests.map(([name, ticket, isIn]) => (
+              <li key={name} className="flex items-center justify-between gap-4 border-b py-[15px]">
+                <span>
+                  <span className="block font-semibold">{name}</span>
+                  <span className="block text-base text-muted-foreground">{ticket}</span>
+                </span>
+                <span className={cn("shrink-0 text-base font-bold", !isIn && "text-muted-foreground")}>
+                  {isIn ? "Checked in" : "Not here yet"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="min-w-0">
+          <h2 className={smallSectionTitle}>See who changed what, and when.</h2>
+          <p className="mt-[22px] max-w-[46ch] text-xl leading-normal">
+            Changes to dues, expenses, budgets, tickets and member roles are recorded with a name and
+            a time.
+          </p>
+          <p className="mt-4 max-w-[46ch] text-xl leading-normal text-muted-foreground">
+            Admins can search the history. Nobody can edit or delete an entry in GreekDash.
+          </p>
+          <SampleHeading>Change history</SampleHeading>
+          <ul className="border-t-3 border-primary">
+            {sampleChanges.map(([change, who]) => (
+              <li key={change} className="border-b py-[15px]">
+                <span className="block font-semibold">{change}</span>
+                <span className="block text-base text-muted-foreground">{who}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section
         id="pricing"
         className={cn(
@@ -238,8 +328,8 @@ export default function Home() {
         </h2>
         <div className="basis-[420px]">
           <p className="mb-7 text-[21px] leading-[1.45] text-secondary">
-            Chapters with up to 30 members can use GreekDash for free. Paid plans and online payments
-            are turned off right now.
+            Chapters with up to 30 members can use GreekDash for free.{" "}
+            {payments.cost}
           </p>
           <Link href="/signup" className={brandButton}>Create your chapter</Link>
         </div>
