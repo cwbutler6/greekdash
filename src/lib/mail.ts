@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 let resend: Resend | undefined;
 
 // Define email template types for type safety
-export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'duesReminder' | 'chapterBroadcast' | 'donationConfirmation' | 'adminNotice' | 'memberMessage';
+export type EmailTemplate = 'passwordReset' | 'chapterInvite' | 'memberApproval' | 'duesReminder' | 'duesReceipt' | 'chapterBroadcast' | 'donationConfirmation' | 'adminNotice' | 'memberMessage';
 
 // Names are typed by users, so they can't go into an HTML email as they are
 const escapeHtml = (value: string) =>
@@ -13,6 +13,12 @@ const escapeHtml = (value: string) =>
 
 // Emails load this from the live site, whichever copy of the app sends them
 const logo = '<img src="https://www.greekdash.com/images/email-logo.png" alt="GreekDash" width="253" height="80" style="display: block; border: 0;">';
+
+interface DuesLine {
+  planName: string;
+  formattedAmount: string;
+  dueDate: string;
+}
 
 // Email templates
 export const emailTemplates = {
@@ -99,7 +105,7 @@ export const emailTemplates = {
   }),
   
   // Dues reminder
-  duesReminder: (memberName: string, chapterName: string, planName: string, amount: string, dueDate: string, note: string) => ({
+  duesReminder: (memberName: string, chapterName: string, dues: DuesLine[], note: string) => ({
     subject: `Dues reminder from ${chapterName}`,
     react: null,
     html: `
@@ -107,7 +113,7 @@ export const emailTemplates = {
         <h2 style="color: #0b3038;">Dues Reminder</h2>
         <p>Hello ${escapeHtml(memberName)},</p>
         <p>This is a reminder from <strong>${escapeHtml(chapterName)}</strong> about your dues:</p>
-        <p><strong>${escapeHtml(planName)}</strong><br>Amount: ${amount}<br>Due: ${dueDate}</p>
+        ${dues.map((due) => `<p><strong>${escapeHtml(due.planName)}</strong><br>Amount: ${due.formattedAmount}<br>Due: ${due.dueDate}</p>`).join('')}
         ${note ? `<p style="white-space: pre-line;">${escapeHtml(note)}</p>` : ''}
         <p>Already paid? Let your chapter know so they can update their records.</p>
       </div>
@@ -116,11 +122,35 @@ export const emailTemplates = {
 
 This is a reminder from ${chapterName} about your dues:
 
-${planName}
-Amount: ${amount}
-Due: ${dueDate}
+${dues.map((due) => `${due.planName}\nAmount: ${due.formattedAmount}\nDue: ${due.dueDate}`).join('\n\n')}
 ${note ? `\n${note}\n` : ''}
 Already paid? Let your chapter know so they can update their records.
+`
+  }),
+
+  // Receipt for dues marked paid
+  duesReceipt: (memberName: string, chapterName: string, planName: string, amount: string, paidDate: string, reference: string) => ({
+    subject: `Dues receipt from ${chapterName}`,
+    react: null,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #0b3038;">Dues Receipt</h2>
+        <p>Hello ${escapeHtml(memberName)},</p>
+        <p><strong>${escapeHtml(chapterName)}</strong> has recorded your dues as paid:</p>
+        <p><strong>${escapeHtml(planName)}</strong><br>Amount: ${amount}<br>Date recorded: ${paidDate}<br>Reference: ${reference}</p>
+        <p>Keep this email for your records. If anything looks wrong, contact your chapter.</p>
+      </div>
+    `,
+    text: `Hello ${memberName},
+
+${chapterName} has recorded your dues as paid:
+
+${planName}
+Amount: ${amount}
+Date recorded: ${paidDate}
+Reference: ${reference}
+
+Keep this email for your records. If anything looks wrong, contact your chapter.
 `
   }),
 
@@ -304,10 +334,14 @@ interface EmailData {
   memberName?: string;
   
   // For dues reminders
+  dues?: DuesLine[];
+  note?: string;
+  
+  // For dues receipts
   planName?: string;
   formattedAmount?: string;
-  dueDate?: string;
-  note?: string;
+  paidDate?: string;
+  reference?: string;
   
   // For chapter broadcasts
   subject?: string;
@@ -361,10 +395,18 @@ export async function sendEmail(
         emailContent = emailTemplates.duesReminder(
           data.memberName || 'there',
           data.chapterName || '',
+          data.dues || [],
+          data.note || ''
+        );
+        break;
+      case 'duesReceipt':
+        emailContent = emailTemplates.duesReceipt(
+          data.memberName || 'there',
+          data.chapterName || '',
           data.planName || 'Dues',
           data.formattedAmount || '',
-          data.dueDate || '',
-          data.note || ''
+          data.paidDate || '',
+          data.reference || ''
         );
         break;
       case 'chapterBroadcast':

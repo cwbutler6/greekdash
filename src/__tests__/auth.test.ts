@@ -61,7 +61,9 @@ const mockChapter = {
   walletAddress: null,
   walletPrivateKey: null,
   treasuryLastYield: null,
-  treasuryLastYieldDate: null
+  treasuryLastYieldDate: null,
+  duesRemindersEnabled: false,
+  duesReceiptsEnabled: false,
 };
 
 describe('Auth Functions', () => {

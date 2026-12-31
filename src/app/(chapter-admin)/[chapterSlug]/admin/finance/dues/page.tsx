@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateDuesPlanDialog } from '@/components/finances/dues/create-dues-plan-dialog';
+import { DuesEmailSettings } from '@/components/finances/dues/dues-email-settings';
 import { AssignDuesDialog } from '@/components/finances/dues/assign-dues-dialog';
 
 export default async function DuesPage({
@@ -71,6 +72,12 @@ export default async function DuesPage({
         </div>
       </div>
 
+      <DuesEmailSettings
+        remindersEnabled={chapter.duesRemindersEnabled}
+        receiptsEnabled={chapter.duesReceiptsEnabled}
+        remindersAvailable={Boolean(process.env.CRON_SECRET)}
+      />
+
       <Tabs defaultValue="plans">
         <TabsList>
           <TabsTrigger value="plans">Dues Plans</TabsTrigger>
@@ -85,6 +92,7 @@ export default async function DuesPage({
           <DuesPaymentTable 
             payments={duesPayments}
             hasPaymentEnabled={hasPaymentEnabled} 
+            receiptsEnabled={chapter.duesReceiptsEnabled}
           />
         </TabsContent>
       </Tabs>
