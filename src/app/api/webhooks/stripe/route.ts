@@ -18,6 +18,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error }, { status: 400 });
     }
 
+    // A chapter controls its own Stripe account and can write anything in it.
+    // Those messages have their own address, and must never change a plan here.
+    if (event.account) {
+      return NextResponse.json({ error: "Send connected accounts to /api/webhooks/stripe/connect" }, { status: 400 });
+    }
+
     // Ensure idempotency
     const { shouldProcess, isRetry, webhookEventId } = await ensureWebhookIdempotency(event);
     

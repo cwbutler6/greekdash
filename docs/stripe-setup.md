@@ -1,34 +1,40 @@
-# Stripe Integration Setup
+# Stripe setup
 
-## Environment Variables
+Two separate things use Stripe. Each has its own switch, and both are off.
 
-Add the following variables to your `.env` file:
+| What | Switch | Where the money goes |
+|---|---|---|
+| Members paying dues | `ONLINE_DUES_ENABLED` | Straight to the chapter's own Stripe account |
+| Paid GreekDash plans | `NEXT_PUBLIC_ONLINE_PAYMENTS_ENABLED` | GreekDash's account. Leave off: see `src/lib/payments-flag.ts` |
 
-```
-# Stripe API Keys
-STRIPE_SECRET_KEY=sk_test_... # Your Stripe Secret Key (keep this private!)
-STRIPE_PUBLISHABLE_KEY=pk_test_... # Your Stripe Publishable Key
-STRIPE_WEBHOOK_SECRET=whsec_... # Your Stripe Webhook Secret (for webhook validation)
+## How online dues work
 
-# Use test keys for development, and live keys for production
-# Get these from your Stripe Dashboard: https://dashboard.stripe.com/apikeys
-```
+1. The chapter's owner presses **Connect Stripe** on the Dues page and fills in Stripe's own form.
+2. Stripe checks the details. Members see **Pay Now** once Stripe lets the chapter take cards.
+3. A member pays on Stripe's page. The money goes to the chapter's account, less Stripe's fee. GreekDash never holds it and takes nothing.
+4. Stripe tells `/api/webhooks/stripe/connect`, and the dues are marked paid.
 
-## Getting Your Stripe API Keys
+The chapter sees payouts and gives refunds in its own Stripe dashboard. A full refund marks the dues as owed again. A partial refund adds a note.
 
-1. Create a [Stripe account](https://dashboard.stripe.com/register) if you don't have one
-2. Navigate to the [API keys section](https://dashboard.stripe.com/apikeys) in your Stripe Dashboard
-3. Copy your **Publishable key** and **Secret key**
-4. For webhook secret:
-   - Go to [Webhooks](https://dashboard.stripe.com/webhooks) in your Stripe Dashboard
-   - Click "Add endpoint"
-   - Enter your webhook URL (e.g., `https://yourdomain.com/api/webhooks/stripe`)
-   - Select events to listen for (common ones: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`)
-   - After creation, reveal and copy the webhook signing secret
+The books record the full dues amount. Stripe's fee is not recorded, so the bank deposit is a little smaller than the dues marked paid.
 
-## Security Best Practices
+## Turning it on
 
-- Never expose your Stripe Secret Key or Webhook Secret on the client side
-- Always use server-side API routes for Stripe operations
-- Validate all webhook events using the webhook secret
-- Use Stripe's test mode during development
+Do this in Stripe's test mode first, on a private copy of the site with its own database. Test accounts and live accounts can't be mixed in one database.
+
+1. In Stripe, set up **Connect** for the business that runs GreekDash, and finish what Stripe asks about the platform.
+2. In Stripe, add an event destination (webhook):
+   - Events from: **Connected accounts**
+   - Address: `https://www.greekdash.com/api/webhooks/stripe/connect`. Keep the `www`: the address without it redirects, and Stripe does not follow redirects.
+   - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `account.updated`, `account.application.deauthorized`
+3. Set these on the server:
+   - `STRIPE_SECRET_KEY`
+   - `STRIPE_CONNECT_WEBHOOK_SECRET`: the signing secret of the destination from step 2. It is not the same as `STRIPE_WEBHOOK_SECRET`.
+   - `ONLINE_DUES_ENABLED="true"`
+4. Redeploy.
+
+To turn it off, set `ONLINE_DUES_ENABLED` to `false` and redeploy. Payments already on their way are still recorded.
+
+## GreekDash's own account
+
+`/api/webhooks/stripe` receives messages about GreekDash's own account (paid plans), signed with `STRIPE_WEBHOOK_SECRET`. It refuses messages about chapters' accounts, because a chapter can put anything it likes in its own account.
