@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 const { db, sendEmail, getServerSession, setDuesStatus } = vi.hoisted(() => ({
   db: {
     duesPayment: { findMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), fields: { paidAt: "paidAt-column" } },
-    duesReminder: { createManyAndReturn: vi.fn(), deleteMany: vi.fn() },
+    duesReminder: { count: vi.fn(), createManyAndReturn: vi.fn(), deleteMany: vi.fn() },
     user: { findUnique: vi.fn() },
     chapter: { findUnique: vi.fn(), update: vi.fn() },
     membership: { findFirst: vi.fn() },
@@ -43,6 +43,7 @@ const owed = (over: object = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   sendEmail.mockResolvedValue({ success: true });
+  db.duesReminder.count.mockResolvedValue(0);
   db.duesReminder.createManyAndReturn.mockImplementation(async ({ data }) =>
     data.map((row: { duesPaymentId: string }) => ({ ...row, id: `r-${row.duesPaymentId}` })));
   db.duesPayment.updateMany.mockResolvedValue({ count: 1 });
@@ -138,6 +139,14 @@ describe("daily reminders", () => {
     expect(await sendDueReminders(now)).toEqual({ sent: 1, failed: 0, waiting: 1 });
     expect(sendEmail.mock.calls[0][0]).toBe("bo@example.com");
   });
+});
+
+it("counts reminders from an earlier run the same day toward the limit", async () => {
+  vi.stubEnv("DUES_REMINDERS_PER_DAY", "2");
+  db.duesReminder.count.mockResolvedValue(3);
+  db.duesPayment.findMany.mockResolvedValue([owed()]);
+  expect(await sendDueReminders(now)).toEqual({ sent: 0, failed: 0, waiting: 1 });
+  expect(db.duesReminder.count).toHaveBeenCalledWith({ where: { createdAt: { gte: new Date("2027-01-15T00:00:00Z") } } });
 });
 
 describe("the daily job's address", () => {

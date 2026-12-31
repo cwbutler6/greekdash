@@ -95,7 +95,9 @@ export async function sendDueReminders(now = new Date()) {
     emails.set(key, email);
   }
 
-  const limit = Number(process.env.DUES_REMINDERS_PER_DAY) || DEFAULT_PER_DAY;
+  // Resend's day also starts at midnight UTC
+  const claimedToday = await prisma.duesReminder.count({ where: { createdAt: { gte: new Date(today * DAY) } } });
+  const limit = Math.max(0, (Number(process.env.DUES_REMINDERS_PER_DAY) || DEFAULT_PER_DAY) - claimedToday);
   const queue = [...emails.values()].sort((a, b) => b.waited - a.waited);
   const startedAt = Date.now();
   let sent = 0;
@@ -106,7 +108,8 @@ export async function sendDueReminders(now = new Date()) {
     if (Date.now() - startedAt > TIME_LIMIT_MS) break;
     handled++;
 
-    // Claim before sending: if two runs overlap, only one gets the row
+    // Claim before sending: if two runs overlap, only one gets the row. A run cut
+    // off mid-send loses that one reminder, which beats sending it twice.
     const claimed = await prisma.duesReminder.createManyAndReturn({
       data: dues.map(({ payment, stage }) => ({ duesPaymentId: payment.id, stage, dueDate: payment.dueDate })),
       skipDuplicates: true,
