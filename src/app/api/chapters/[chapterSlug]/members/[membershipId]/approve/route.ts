@@ -4,7 +4,8 @@ import { authOptions } from "@/lib/auth-options";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
 import { isChapterAdmin } from "@/lib/chapter-access";
-import { giveNewMemberDues } from "@/lib/new-member-dues";
+import { approveMember, readRosterChoice } from "@/lib/approve-member";
+import { RosterPersonGoneError } from "@/lib/roster";
 
 // POST: Approve a pending membership request
 export async function POST(
@@ -79,24 +80,12 @@ export async function POST(
       );
     }
     
-    // Update the membership to change role from PENDING_MEMBER to MEMBER
-    const updatedMembership = await prisma.membership.update({
-      where: { id: membershipId },
-      data: {
-        role: "MEMBER",
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
+    const { membership: updatedMembership, linked } = await approveMember({
+      chapterId: chapter.id,
+      membershipId,
+      approvedById: session.user.id,
+      rosterUserId: readRosterChoice(await request.json().catch(() => null)),
     });
-    
-    await giveNewMemberDues(chapter.id, updatedMembership.userId);
 
     if (updatedMembership.user.email) {
       const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
@@ -110,9 +99,13 @@ export async function POST(
     return NextResponse.json({
       message: "Membership request approved successfully",
       membership: updatedMembership,
+      linked,
     });
     
   } catch (error) {
+    if (error instanceof RosterPersonGoneError) {
+      return NextResponse.json({ message: error.message }, { status: 409 });
+    }
     console.error("Error approving membership:", error);
     return NextResponse.json(
       { message: "An error occurred while approving the membership" },

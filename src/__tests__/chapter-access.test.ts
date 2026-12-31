@@ -130,7 +130,7 @@ describe("changing roles", () => {
 
   it("stops an admin making themselves owner", async () => {
     requireAccess.mockResolvedValue({ membership: { id: "m", role: "ADMIN" } });
-    db.membership.findUnique.mockResolvedValue({ id: "m", role: "ADMIN", chapterId: "c", chapter: { slug: "abc" } });
+    db.membership.findUnique.mockResolvedValue({ id: "m", role: "ADMIN", chapterId: "c", chapter: { slug: "abc" }, user: { name: "Mia" } });
     db.membership.findFirst.mockResolvedValue({ role: "ADMIN" });
     db.membership.findFirstOrThrow.mockResolvedValue({ role: "ADMIN" });
     db.membership.count.mockResolvedValue(1);
@@ -140,7 +140,7 @@ describe("changing roles", () => {
 
   it("goes by the roles as they are once it is this change's turn", async () => {
     requireAccess.mockResolvedValue({ membership: { id: "m", role: "OWNER" } });
-    db.membership.findUnique.mockResolvedValue({ id: "n", role: "OWNER", chapterId: "c", chapter: { slug: "abc" } });
+    db.membership.findUnique.mockResolvedValue({ id: "n", role: "OWNER", chapterId: "c", chapter: { slug: "abc" }, user: { name: "Mia" } });
     db.membership.findFirst.mockResolvedValue({ role: "MEMBER" });
     db.membership.findFirstOrThrow.mockResolvedValue({ role: "OWNER" });
     db.membership.count.mockResolvedValue(0);
@@ -153,12 +153,21 @@ describe("changing roles", () => {
 
   it("logs the role the member had when this change ran", async () => {
     requireAccess.mockResolvedValue({ membership: { id: "m", role: "OWNER" } });
-    db.membership.findUnique.mockResolvedValue({ id: "n", role: "MEMBER", chapterId: "c", chapter: { slug: "abc" } });
+    db.membership.findUnique.mockResolvedValue({ id: "n", role: "MEMBER", chapterId: "c", chapter: { slug: "abc" }, user: { name: "Mia" } });
     db.membership.findFirst.mockResolvedValue({ role: "OWNER" });
     db.membership.findFirstOrThrow.mockResolvedValue({ role: "ADMIN" });
     db.membership.count.mockResolvedValue(1);
     expect((await sendRole("n", "OWNER")).status).toBe(200);
     expect(vi.mocked(logAuditEntry).mock.calls[0][0].metadata).toMatchObject({ from: "ADMIN", to: "OWNER" });
+  });
+
+  it("won't make someone an admin before they can sign in", async () => {
+    requireAccess.mockResolvedValue({ membership: { id: "m", role: "OWNER" } });
+    db.membership.findUnique.mockResolvedValue({
+      id: "n", role: "MEMBER", chapterId: "c", chapter: { slug: "abc" }, user: { name: "Mia", rosterChapterId: "c" },
+    });
+    expect((await sendRole("n", "ADMIN")).status).toBe(403);
+    expect(db.membership.update).not.toHaveBeenCalled();
   });
 
   it("won't deactivate an owner, but can bring one back", async () => {

@@ -43,6 +43,22 @@ export async function POST(request: Request) {
       }
     }
 
+    if (action === 'updateRole' && data.role !== 'MEMBER') {
+      const withoutAccount = await prisma.membership.count({
+        where: {
+          id: { in: memberIds },
+          chapterId: membership.chapterId,
+          user: { rosterChapterId: { not: null } },
+        },
+      });
+      if (withoutAccount > 0) {
+        return NextResponse.json(
+          { error: "Take out anyone who hasn't signed up yet, then try again." },
+          { status: 403 }
+        );
+      }
+    }
+
     let result;
     let auditAction;
     const auditMetadata = {

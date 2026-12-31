@@ -46,7 +46,11 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { Search, MoreHorizontal, UserX, UserCheck, Download } from 'lucide-react';
+import Link from 'next/link';
+import { Search, MoreHorizontal, UserX, UserCheck, Download, Link2, Mail, Pencil, Upload, UserPlus } from 'lucide-react';
+import { PersonDialog } from '@/components/members/person-dialog';
+import { LinkAccountDialog } from '@/components/members/link-account-dialog';
+import { hasAccount, memberEmail } from '@/lib/roster';
 
 // Define the member type
 interface Member {
@@ -60,7 +64,15 @@ interface Member {
     name: string | null;
     email: string | null;
     image: string | null;
+    contactEmail: string | null;
+    rosterChapterId: string | null;
   };
+  profile: {
+    phone: string | null;
+    gradYear: number | null;
+    major: string | null;
+    lineName: string | null;
+  } | null;
 }
 
 // Server action to update member role
@@ -133,11 +145,13 @@ export default function MembersClient({
   chapterSlug,
   viewerIsOwner,
   viewerMembershipId,
+  newMemberPlans,
   initialSearch = '',
 }: {
   chapterSlug: string;
   viewerIsOwner: boolean;
   viewerMembershipId: string;
+  newMemberPlans: string[];
   initialSearch?: string;
 }) {
   const router = useRouter();
@@ -148,6 +162,38 @@ export default function MembersClient({
   const [memberToRemove, setMemberToRemove] = useState<Member | null>(null);
   const [memberToToggle, setMemberToToggle] = useState<Member | null>(null);
   const [showInactive, setShowInactive] = useState(false);
+  const [reloads, setReloads] = useState(0);
+  const [isAdding, setIsAdding] = useState(false);
+  const [memberToEdit, setMemberToEdit] = useState<Member | null>(null);
+  const [memberToLink, setMemberToLink] = useState<Member | null>(null);
+  const [memberToInvite, setMemberToInvite] = useState<Member | null>(null);
+
+  // Closes whichever window saved a change, and shows the list as it is now
+  const handleSaved = () => {
+    setIsAdding(false);
+    setMemberToEdit(null);
+    setMemberToLink(null);
+    setReloads((count) => count + 1);
+  };
+
+  const handleInvite = async () => {
+    if (!memberToInvite?.user.contactEmail) return;
+    try {
+      const response = await fetch(`/api/chapters/${chapterSlug}/admin/invites`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: memberToInvite.user.contactEmail, role: 'MEMBER' }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Could not send the invite');
+      if (data.emailSent) toast.success(`Invite sent to ${memberToInvite.user.contactEmail}`);
+      else toast.warning("The invite is ready, but the email didn't send. Copy its link from the Invites page.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not send the invite');
+    } finally {
+      setMemberToInvite(null);
+    }
+  };
 
   // Fetch members data on component mount
   useEffect(() => {
@@ -169,7 +215,7 @@ export default function MembersClient({
     };
 
     fetchMembers();
-  }, [chapterSlug, showInactive]);
+  }, [chapterSlug, showInactive, reloads]);
 
   // Handle role update
   const handleRoleUpdate = async (memberId: string, newRole: MembershipRole) => {
@@ -266,7 +312,7 @@ export default function MembersClient({
     const searchLower = searchQuery.trim().toLowerCase();
     return (
       (member.user.name?.toLowerCase().includes(searchLower) || false) ||
-      (member.user.email?.toLowerCase().includes(searchLower) || false)
+      (memberEmail(member.user)?.toLowerCase().includes(searchLower) || false)
     );
   });
 
@@ -350,7 +396,17 @@ export default function MembersClient({
                 </label>
               </div>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={() => setIsAdding(true)}>
+                <UserPlus className="h-4 w-4 mr-2" />
+                Add member
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/${chapterSlug}/admin/members/import`}>
+                  <Upload className="h-4 w-4 mr-2" />
+                  Import list
+                </Link>
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm">
@@ -401,11 +457,14 @@ export default function MembersClient({
                         <TableCell className="font-medium">
                           {member.user.name || 'Unknown'}
                         </TableCell>
-                        <TableCell data-label="Email">{member.user.email || 'No email'}</TableCell>
+                        <TableCell data-label="Email">{memberEmail(member.user) || 'No email'}</TableCell>
                         <TableCell data-label="Status">
                           <Badge variant={member.isActive ? "default" : "secondary"}>
                             {member.isActive ? 'Active' : 'Inactive'}
                           </Badge>
+                          {!hasAccount(member.user) && (
+                            <Badge variant="outline" className="ml-1">Not signed up</Badge>
+                          )}
                         </TableCell>
                         <TableCell data-label="Role">
                           <Select
@@ -413,7 +472,7 @@ export default function MembersClient({
                             onValueChange={(value: string) => 
                               handleRoleUpdate(member.id, value as MembershipRole)
                             }
-                            disabled={savingRoleId === member.id || !member.isActive || (member.role === MembershipRole.OWNER && !viewerIsOwner)}
+                            disabled={savingRoleId === member.id || !member.isActive || !hasAccount(member.user) || (member.role === MembershipRole.OWNER && !viewerIsOwner)}
                           >
                             <SelectTrigger className="w-32" aria-label={`Role for ${member.user.name || member.user.email}`}>
                               <SelectValue placeholder="Select role" />
@@ -436,6 +495,26 @@ export default function MembersClient({
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                              {!hasAccount(member.user) && (
+                                <>
+                                  <DropdownMenuItem onClick={() => setMemberToEdit(member)} className="cursor-pointer">
+                                    <Pencil className="mr-2 h-4 w-4" />
+                                    Edit details
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => setMemberToInvite(member)}
+                                    disabled={!member.user.contactEmail || !member.isActive}
+                                    className="cursor-pointer"
+                                  >
+                                    <Mail className="mr-2 h-4 w-4" />
+                                    {member.user.contactEmail ? 'Invite to sign up' : 'Add an email to invite them'}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => setMemberToLink(member)} className="cursor-pointer">
+                                    <Link2 className="mr-2 h-4 w-4" />
+                                    They already signed up
+                                  </DropdownMenuItem>
+                                </>
+                              )}
                               <DropdownMenuItem
                                 onClick={() => setMemberToToggle(member)}
                                 disabled={member.isActive && isProtected(member)}
@@ -483,8 +562,12 @@ export default function MembersClient({
             <AlertDialogDescription>
               Are you sure you want to {memberToToggle?.isActive ? 'deactivate' : 'reactivate'} {memberToToggle?.user.name || 'this member'}?
               {memberToToggle?.isActive 
-                ? ' They will lose access to the chapter but their data will be preserved.' 
-                : ' They will regain access to the chapter.'}
+                ? memberToToggle && !hasAccount(memberToToggle.user)
+                  ? ' They stay on your list as inactive, with their dues records.'
+                  : ' They will lose access to the chapter but their data will be preserved.'
+                : memberToToggle && !hasAccount(memberToToggle.user)
+                  ? ' They will be an active member again.'
+                  : ' They will regain access to the chapter.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -496,6 +579,66 @@ export default function MembersClient({
         </AlertDialogContent>
       </AlertDialog>
 
+      {isAdding && (
+        <PersonDialog
+          chapterSlug={chapterSlug}
+          newMemberPlans={newMemberPlans}
+          onClose={() => setIsAdding(false)}
+          onSaved={handleSaved}
+        />
+      )}
+
+      {memberToEdit && (
+        <PersonDialog
+          chapterSlug={chapterSlug}
+          membershipId={memberToEdit.id}
+          initialValues={{
+            name: memberToEdit.user.name ?? '',
+            email: memberToEdit.user.contactEmail ?? '',
+            phone: memberToEdit.profile?.phone ?? '',
+            gradYear: memberToEdit.profile?.gradYear?.toString() ?? '',
+            major: memberToEdit.profile?.major ?? '',
+            lineName: memberToEdit.profile?.lineName ?? '',
+          }}
+          newMemberPlans={newMemberPlans}
+          onClose={() => setMemberToEdit(null)}
+          onSaved={handleSaved}
+        />
+      )}
+
+      {memberToLink && (
+        <LinkAccountDialog
+          chapterSlug={chapterSlug}
+          membershipId={memberToLink.id}
+          name={memberToLink.user.name || 'this person'}
+          accounts={members
+            .filter((member) => hasAccount(member.user))
+            .map((member) => ({
+              membershipId: member.id,
+              label: [member.user.name, member.user.email].filter(Boolean).join(' · '),
+            }))}
+          onClose={() => setMemberToLink(null)}
+          onLinked={handleSaved}
+        />
+      )}
+
+      {/* Invite Dialog */}
+      <AlertDialog open={!!memberToInvite} onOpenChange={() => setMemberToInvite(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Invite {memberToInvite?.user.name} to sign up?</AlertDialogTitle>
+            <AlertDialogDescription>
+              We&apos;ll email {memberToInvite?.user.contactEmail} a link that works for 7 days. When they join, their
+              dues and details here become part of their account.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleInvite}>Send invite</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Removal Dialog */}
       <AlertDialog open={!!memberToRemove} onOpenChange={() => setMemberToRemove(null)}>
         <AlertDialogContent>
@@ -503,7 +646,9 @@ export default function MembersClient({
             <AlertDialogTitle>Remove Member</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to remove {memberToRemove?.user.name || 'this member'} from the chapter?
-              This action cannot be undone and will permanently delete their data.
+              {memberToRemove && !hasAccount(memberToRemove.user)
+                ? ' Any dues you recorded for them stay in your finance records.'
+                : ' This action cannot be undone and will permanently delete their data.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

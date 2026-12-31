@@ -1,4 +1,8 @@
 import type { MembershipRole, Prisma } from '@/generated/prisma';
+import type { prisma } from '@/lib/db';
+
+/** The database, inside a transaction or not */
+export type Db = typeof prisma | Prisma.TransactionClient;
 
 /**
  * People an officer added who have no account yet.
@@ -34,12 +38,12 @@ export const MOVED_WITH_PERSON = [
  * membership, but can still have dues on record.
  */
 export async function findRosterPerson(
-  tx: Prisma.TransactionClient,
+  db: Db,
   chapterId: string,
   email: string | null | undefined
 ) {
   if (!email) return null;
-  return tx.user.findFirst({
+  return (db as Prisma.TransactionClient).user.findFirst({
     where: { rosterChapterId: chapterId, contactEmail: email.trim().toLowerCase() },
     select: { id: true, name: true, memberships: { select: { id: true, isActive: true } } },
   });
