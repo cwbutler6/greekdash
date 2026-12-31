@@ -71,6 +71,7 @@ model Chapter {
   
   // Relations
   memberships    Membership[]   // One chapter has many memberships
+  rosterPeople   User[]         @relation("rosterPeople") // People added by an officer who have no account yet
   profiles       Profile[]      // One chapter has many profiles
   subscription   Subscription?  // One chapter has one subscription
   invites        Invite[]       // One chapter has many invites
@@ -104,6 +105,14 @@ model User {
   emailVerified DateTime?
   image         String?
   password      String?      // Hashed password for credentials provider
+
+  // Someone an officer added who has no account yet. They have no email or
+  // password here, so nobody can sign in as them. When they join, src/lib/roster.ts
+  // moves everything to their own account and deletes this row.
+  contactEmail    String?    // Typed by an officer, never confirmed, not for signing in
+  rosterChapterId String?    // Set only while they have no account
+  rosterChapter   Chapter?   @relation("rosterPeople", fields: [rosterChapterId], references: [id], onDelete: Cascade)
+
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   
@@ -138,6 +147,8 @@ model User {
   // Donation relations
   donations         Donation[]           // Donations made by this user
   createdCampaigns  DonationCampaign[]   @relation("CreatedCampaigns") // Campaigns created by this user
+
+  @@unique([rosterChapterId, contactEmail]) // An email is on a chapter's list once
 }
 
 model Membership {

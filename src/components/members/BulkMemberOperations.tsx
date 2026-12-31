@@ -35,6 +35,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { hasAccount, memberEmail } from '@/lib/roster';
 import { toast } from 'sonner';
 import { Loader2, Users, UserCheck, UserX, Shield } from 'lucide-react';
 
@@ -61,6 +62,8 @@ interface Member {
     id: string;
     name: string | null;
     email: string | null;
+    contactEmail: string | null;
+    rosterChapterId: string | null;
     image: string | null;
   };
 }
@@ -100,6 +103,8 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
 
   // Get active and inactive members
   const activeMembers = members.filter(m => m.isActive);
+  // Nobody can be an admin before they can sign in
+  const membersWithRoles = activeMembers.filter(m => hasAccount(m.user));
   const inactiveMembers = members.filter(m => !m.isActive);
 
   const roleNames: Record<MembershipRole, string> = {
@@ -231,11 +236,11 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                   <Button 
                     type="button" 
                     variant="outline" 
-                    onClick={() => toggleSelectAll('role', activeMembers)}
-                    disabled={activeMembers.length === 0}
+                    onClick={() => toggleSelectAll('role', membersWithRoles)}
+                    disabled={membersWithRoles.length === 0}
                     className="w-full"
                   >
-                    {activeMembers.length > 0 && roleForm.watch('memberIds').length === activeMembers.length ? 'Deselect All' : 'Select All'}
+                    {membersWithRoles.length > 0 && roleForm.watch('memberIds').length === membersWithRoles.length ? 'Deselect All' : 'Select All'}
                   </Button>
                 </div>
               </div>
@@ -247,9 +252,9 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                   <FormItem>
                     <FormLabel>Select Active Members ({roleForm.watch('memberIds').length} selected)</FormLabel>
                     <div className="max-h-[300px] overflow-y-auto border rounded-md p-2">
-                      {activeMembers.length > 0 ? (
+                      {membersWithRoles.length > 0 ? (
                         <div className="space-y-2">
-                          {activeMembers.map((member) => (
+                          {membersWithRoles.map((member) => (
                             <FormField
                               key={member.id}
                               control={roleForm.control}
@@ -276,7 +281,7 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                                     </Avatar>
                                     <div className="min-w-32 flex-1 [overflow-wrap:anywhere]">
                                       <div className="font-medium">{member.user.name}</div>
-                                      <div className="text-sm text-muted-foreground">{member.user.email}</div>
+                                      <div className="text-sm text-muted-foreground">{memberEmail(member.user)}</div>
                                     </div>
                                     <Badge variant="outline">{roleNames[member.role]}</Badge>
                                   </label>
@@ -423,7 +428,7 @@ export function BulkMemberOperations({ chapterSlug, members, onMembersUpdate }: 
                                       </Avatar>
                                       <div className="min-w-32 flex-1 [overflow-wrap:anywhere]">
                                         <div className="font-medium">{member.user.name}</div>
-                                        <div className="text-sm text-muted-foreground">{member.user.email}</div>
+                                        <div className="text-sm text-muted-foreground">{memberEmail(member.user)}</div>
                                       </div>
                                       <div className="flex items-center gap-2">
                                         <Badge variant={member.isActive ? "default" : "secondary"}>
