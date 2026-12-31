@@ -29,7 +29,7 @@ EXPO_PUBLIC_API_URL=http://YOUR-COMPUTER-IP:3000 pnpm start   # leave it out to 
 
 Use a private copy of the site when testing. The live site has real chapters in it.
 
-Before a pull request: `pnpm typecheck && pnpm bundle`.
+Before a pull request: `pnpm typecheck && pnpm bundle && pnpm native-check`.
 
 ## Release it
 

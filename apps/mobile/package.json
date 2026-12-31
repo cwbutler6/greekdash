@@ -10,6 +10,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "bundle": "expo export --platform ios --platform android",
+    "native-check": "expo prebuild --platform ios --no-install && expo prebuild --platform android --no-install",
     "doctor": "pnpm dlx expo-doctor@1"
   },
   "dependencies": {

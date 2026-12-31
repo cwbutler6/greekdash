@@ -94,6 +94,10 @@ jobs:
       - name: Bundle for iPhone and Android
         run: pnpm mobile bundle
 
+      # Finds fonts, icons and settings a store build would stop on
+      - name: Make the iPhone and Android projects
+        run: pnpm mobile native-check
+
   e2e-tests:
     name: Build & Browser Tests
     # The locked Playwright version cannot install a browser on Ubuntu 26.04,

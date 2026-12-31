@@ -1,4 +1,4 @@
-import { useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
 import { brandColors, radii } from "@greekdash/shared/brand";
 import { getContrastTextColor, getLuminance } from "@greekdash/shared/colors";
 import { useSession } from "./session";
@@ -9,13 +9,18 @@ export function useTheme(): Theme {
   return brandColors[useColorScheme() === "dark" ? "dark" : "light"];
 }
 
-/** Archivo comes in one file per weight, so weights are fonts and never fontWeight. */
+const named = (iosName: string, fileName: string) => Platform.select({ ios: iosName, default: fileName });
+
+/**
+ * Archivo comes in one file per weight, so weights are fonts and never fontWeight.
+ * An iPhone knows a font by the name inside it, and Android by its file name.
+ */
 export const fonts = {
-  regular: "Archivo_400Regular",
-  medium: "Archivo_500Medium",
-  semibold: "Archivo_600SemiBold",
-  bold: "Archivo_700Bold",
-  heavy: "Archivo_800ExtraBold",
+  regular: named("Archivo-Regular", "Archivo_400Regular"),
+  medium: named("Archivo-Medium", "Archivo_500Medium"),
+  semibold: named("Archivo-SemiBold", "Archivo_600SemiBold"),
+  bold: named("Archivo-Bold", "Archivo_700Bold"),
+  heavy: named("Archivo-ExtraBold", "Archivo_800ExtraBold"),
 };
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 40 };

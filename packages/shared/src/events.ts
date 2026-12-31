@@ -50,7 +50,7 @@ export const eventFieldLabels = {
   location: "Location",
   startDate: "Start Date & Time",
   endDate: "End Date & Time",
-  capacity: "Capacity (Optional)",
+  capacity: "Capacity (optional)",
   isPublic: "Public Event",
 };
 

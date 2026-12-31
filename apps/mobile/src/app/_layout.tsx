@@ -69,13 +69,16 @@ function Screens() {
   }
 
   const inChapter = !!membership;
+  // Readable on the title bar, which has the chapter's color
+  const statusBarStyle = !session ? "auto" : header.headerTintColor === "#ffffff" ? "light" : "dark";
   return (
     <>
-      <StatusBar style={!session ? "auto" : header.headerTintColor === "#ffffff" ? "light" : "dark"} />
+      <StatusBar style={statusBarStyle} />
       {inChapter && Platform.OS !== "web" && <OpenFromNotification />}
       <Stack
         screenOptions={{
           ...header,
+          statusBarStyle, // An iPhone follows this one
           headerBackButtonDisplayMode: "minimal",
           contentStyle: { backgroundColor: theme.background },
         }}
