@@ -58,6 +58,8 @@ interface Event {
   };
   _count: {
     rsvps: number;
+    tickets: number;
+    ticketTypes: number;
   };
 }
 
@@ -186,7 +188,7 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
                   <TableRow>
                     <TableHead>Event</TableHead>
                     <TableHead>Date & Location</TableHead>
-                    <TableHead>RSVPs</TableHead>
+                    <TableHead>Coming</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -214,10 +216,10 @@ export function EventsClient({ chapterSlug }: EventsClientProps) {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell data-label="RSVPs">
+                      <TableCell data-label="Coming">
                         <div className="flex items-center">
                           <Users className="mr-1 h-4 w-4 text-muted-foreground" />
-                          <span>{event._count.rsvps}{event.capacity && ` / ${event.capacity}`}</span>
+                          <span>{event._count.ticketTypes > 0 ? event._count.tickets : event._count.rsvps}{event.capacity && ` / ${event.capacity}`}</span>
                         </div>
                       </TableCell>
                       <TableCell data-label="Status">

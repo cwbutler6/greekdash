@@ -215,7 +215,16 @@ export async function DELETE(
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 
-    // Delete the event (will also cascade delete RSVPs)
+    // Deleting takes the ticket orders with it, and those say who paid
+    const paidOrders = await prisma.eventOrder.count({ where: { eventId, paymentStatus: "PAID" } });
+    if (paidOrders > 0) {
+      return NextResponse.json(
+        { error: "People paid for this event, so it can't be deleted. Cancel it instead, and mark the orders as refunded if you give the money back." },
+        { status: 409 }
+      );
+    }
+
+    // Delete the event (will also cascade delete RSVPs and tickets)
     await prisma.event.delete({
       where: { id: eventId },
     });
