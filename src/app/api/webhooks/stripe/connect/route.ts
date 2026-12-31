@@ -4,6 +4,7 @@ import stripe from "@/lib/stripe";
 import { prisma } from "@/lib/db";
 import { recordChange } from "@/lib/change-history";
 import { recordDuesPayment, recordDuesRefund } from "@/lib/dues-checkout";
+import { recordTicketPayment, recordTicketRefund } from "@/lib/events/ticket-checkout";
 import { refreshStripeStatus } from "@/lib/stripe-connect";
 import { ensureWebhookIdempotency, markWebhookFailed, markWebhookProcessed } from "@/lib/webhook-idempotency";
 
@@ -58,10 +59,13 @@ async function handle(event: Stripe.Event, accountId: string) {
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
+      // Each one skips payments that are not its own
       await recordDuesPayment(event.data.object, chapter.id);
+      await recordTicketPayment(event.data.object, chapter.id);
       break;
     case "charge.refunded":
       await recordDuesRefund(event.data.object, chapter.id);
+      await recordTicketRefund(event.data.object, chapter.id);
       break;
     case "account.updated":
       await refreshStripeStatus(chapter);

@@ -25,11 +25,13 @@ const FEW_LEFT = 10;
 export function TicketForm({
   eventId,
   types,
+  canPayOnline,
   paymentInstructions,
   buyer,
 }: {
   eventId: string;
   types: SaleType[];
+  canPayOnline: boolean;
   paymentInstructions: string;
   buyer: { name: string; email: string };
 }) {
@@ -138,6 +140,7 @@ export function TicketForm({
           {totalCents > 0 && (
             <div className="rounded-md border bg-muted p-4 text-sm">
               <p className="font-medium">Total: {formatCents(totalCents)}. You don&apos;t pay on this page.</p>
+              {canPayOnline && <p className="mt-1">You can pay online on the next page. Or pay another way:</p>}
               <p className="mt-1 whitespace-pre-line break-words">{paymentInstructions}</p>
             </div>
           )}

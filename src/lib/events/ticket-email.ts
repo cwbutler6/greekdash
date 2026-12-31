@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { DEFAULT_PAYMENT_INSTRUCTIONS, formatCents, ticketCount } from "@/lib/events/ticket-rules";
+import { canPayOrderOnline } from "@/lib/events/ticket-checkout";
 import { sendEmail } from "@/lib/mail";
 
 /** The server runs in UTC, so the time zone comes from the browser of whoever placed the order */
@@ -21,7 +22,7 @@ export async function sendTickets(orderId: string, timeZone?: string): Promise<b
       where: { id: orderId },
       include: {
         event: true,
-        chapter: { select: { name: true, slug: true } },
+        chapter: { select: { name: true, slug: true, stripeConnectAccountId: true, stripeConnectReady: true } },
         _count: { select: { tickets: true } },
       },
     });
@@ -36,7 +37,7 @@ export async function sendTickets(orderId: string, timeZone?: string): Promise<b
       ticketCount: ticketCount(order._count.tickets),
       paymentNote:
         order.paymentStatus === "UNPAID"
-          ? `You owe ${formatCents(order.totalCents)}. ${order.event.paymentInstructions || DEFAULT_PAYMENT_INSTRUCTIONS}`
+          ? `You owe ${formatCents(order.totalCents)}. ${canPayOrderOnline(order) ? "You can pay online on your ticket page. Or pay another way: " : ""}${order.event.paymentInstructions || DEFAULT_PAYMENT_INSTRUCTIONS}`
           : "",
       link: `${baseUrl}/${order.chapter.slug}/tickets/${order.token}`,
     });
