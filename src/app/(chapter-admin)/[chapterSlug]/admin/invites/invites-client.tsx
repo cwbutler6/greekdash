@@ -273,9 +273,9 @@ export default function AdminInvitesClient({ chapterSlug }: { chapterSlug: strin
   }
 
   return (
-    <div className="container py-6 max-w-5xl">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold">Manage Invites</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Manage Invites</h1>
         <div className="flex gap-2">
           <Button 
             variant="outline" 

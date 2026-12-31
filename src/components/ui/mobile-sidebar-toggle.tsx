@@ -46,7 +46,7 @@ export function MobileSidebarToggle({ chapterSlug }: MobileSidebarToggleProps) {
       size="icon" 
       onClick={() => setIsOpen(!isOpen)}
       aria-expanded={isOpen}
-      className="md:hidden"
+      className="lg:hidden"
       aria-label="Toggle sidebar navigation"
     >
       {isOpen ? (

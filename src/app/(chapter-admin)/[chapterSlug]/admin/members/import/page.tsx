@@ -8,12 +8,12 @@ export default async function ImportMembersPage({ params }: { params: Promise<{ 
   const { membership } = await requireChapterAdmin(chapterSlug);
 
   return (
-    <div className="container mx-auto py-6">
+    <div>
       <div className="mb-6">
         <Link href={`/${chapterSlug}/admin/members`} className="text-sm text-muted-foreground hover:underline">
           Back to members
         </Link>
-        <h1 className="text-3xl font-bold">Import members</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Import members</h1>
         <p className="text-muted-foreground">
           Bring in your member list from a spreadsheet. Nobody needs an account, and we won&apos;t email anyone.
         </p>

@@ -35,7 +35,7 @@ interface PaymentHistoryProps {
 export function PaymentHistory({ payments }: PaymentHistoryProps) {
   if (payments.length === 0) {
     return (
-      <div className="rounded-md border p-6 text-center">
+      <div className="rounded-md border bg-card p-6 text-center">
         <p className="text-sm text-muted-foreground">
           You don&apos;t have any payment history yet.
         </p>
@@ -50,7 +50,7 @@ export function PaymentHistory({ payments }: PaymentHistoryProps) {
   };
 
   return (
-    <div className="rounded-md border">
+    <div className="rounded-md border bg-card">
       <Table>
         <TableHeader>
           <TableRow>

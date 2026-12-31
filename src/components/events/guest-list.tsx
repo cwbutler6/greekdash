@@ -104,6 +104,9 @@ export function GuestList({ chapterSlug, orders, send }: { chapterSlug: string; 
                       {order.canceledAt && <Badge variant="outline">Canceled</Badge>}
                       <PaymentBadge order={order} />
                     </div>
+                    {order.paymentNote && (
+                      <p className="mt-1 max-w-72 whitespace-pre-line break-words text-xs text-orange-900 max-md:text-right">{order.paymentNote}</p>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     {(!order.canceledAt || order.paymentStatus === 'PAID') && (
@@ -124,7 +127,7 @@ export function GuestList({ chapterSlug, orders, send }: { chapterSlug: string; 
                               {order.paymentStatus === 'UNPAID' && (
                                 <DropdownMenuItem onClick={() => setPaying(order)}>Mark as paid</DropdownMenuItem>
                               )}
-                              {order.paymentStatus === 'PAID' && (
+                              {order.paymentStatus === 'PAID' && order.paymentMethod !== 'Online' && (
                                 <DropdownMenuItem onClick={() => change(order, { action: 'unpaid' }, 'Marked as not paid')}>
                                   Mark as not paid
                                 </DropdownMenuItem>
@@ -163,7 +166,7 @@ export function GuestList({ chapterSlug, orders, send }: { chapterSlug: string; 
               <AlertDialogDescription>
                 {ticketCount(canceling.tickets.length)} will stop working and the seats open up again. They are not emailed about it.
                 {canceling.paymentStatus === 'PAID' &&
-                  ` They paid ${formatCents(canceling.totalCents)}. GreekDash can't send money back, so say what you did with it.`}
+                  ` They paid ${formatCents(canceling.totalCents)}. ${canceling.paymentMethod === 'Online' ? 'To give it back, refund it in your Stripe dashboard first.' : "GreekDash can't send money back, so say what you did with it."}`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

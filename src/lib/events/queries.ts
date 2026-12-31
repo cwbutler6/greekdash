@@ -1,9 +1,11 @@
 import type { Event } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
+import { canPayOnline } from "@/lib/stripe-connect";
 
 /** An event's ticket types and orders, for its officers */
 export async function getEventTickets(event: Event) {
-  const [ticketTypes, orders] = await Promise.all([
+  const [chapter, ticketTypes, orders] = await Promise.all([
+    prisma.chapter.findUniqueOrThrow({ where: { id: event.chapterId } }),
     prisma.eventTicketType.findMany({
       where: { eventId: event.id },
       orderBy: { createdAt: "asc" },
@@ -20,6 +22,7 @@ export async function getEventTickets(event: Event) {
         totalCents: true,
         paymentStatus: true,
         paymentMethod: true,
+        paymentNote: true,
         canceledAt: true,
         createdAt: true,
         tickets: {
@@ -46,6 +49,7 @@ export async function getEventTickets(event: Event) {
       capacity: event.capacity,
       isPublic: event.isPublic,
       paymentInstructions: event.paymentInstructions,
+      canPayOnline: canPayOnline(chapter),
     },
     ticketTypes: ticketTypes.map(({ _count, ...type }) => ({ ...type, sold: _count.tickets })),
     orders,

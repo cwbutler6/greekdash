@@ -13,15 +13,17 @@ export default async function CreateEventPage({ params }: PageProps) {
   
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Create New Event</h1>
-      <p className="text-muted-foreground">
-        Fill in the details below to create a new event for your chapter
-      </p>
-      
-      <EventFormClient 
-        chapterSlug={chapterSlug} 
-        mode="create"
-      />
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Create New Event</h1>
+        <p className="text-muted-foreground">Fill in the details below to create a new event for your chapter</p>
+      </div>
+
+      <div className="rounded-lg border bg-card p-4 shadow-sm md:p-6">
+        <EventFormClient 
+          chapterSlug={chapterSlug} 
+          mode="create"
+        />
+      </div>
     </div>
   );
 }

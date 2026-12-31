@@ -10,6 +10,8 @@ const actionLabels: Record<string, string> = {
   "member.deactivated": "Deactivated a member",
   "member.reactivated": "Reactivated a member",
   "member.exported": "Exported the member list",
+  "website.published": "Published the chapter website",
+  "website.unpublished": "Took the chapter website down",
   "member.added": "Added a member",
   "member.imported": "Imported members",
   "member.updated": "Changed a member's details",

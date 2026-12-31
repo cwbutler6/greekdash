@@ -9,14 +9,19 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateDuesPlanDialog } from '@/components/finances/dues/create-dues-plan-dialog';
+import { Pagination } from '@/components/ui/pagination';
 import { DuesEmailSettings } from '@/components/finances/dues/dues-email-settings';
 import { AssignDuesDialog } from '@/components/finances/dues/assign-dues-dialog';
 import { OnlineDuesCard } from '@/components/finances/dues/online-dues-card';
 
+const PAGE_SIZE = 50;
+
 export default async function DuesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ chapterSlug: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const { chapterSlug } = await params;
   
@@ -24,24 +29,26 @@ export default async function DuesPage({
   const { chapter, membership } = await requireChapterAdmin(chapterSlug);
   if (!chapter) redirect('/login');
 
-  // Fetch dues plans
-  const duesPlans = await prisma.duesPlan.findMany({
-    where: {
-      chapter: { slug: chapterSlug },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
-
-  // Fetch all dues payments
+  const { page: pageParam } = await searchParams;
+  const [duesPlans, totalPayments] = await Promise.all([
+    prisma.duesPlan.findMany({
+      where: { chapterId: chapter.id },
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.duesPayment.count({ where: { chapterId: chapter.id } }),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(totalPayments / PAGE_SIZE));
+  const page = Math.max(1, Math.min(totalPages, parseInt(String(pageParam), 10) || 1));
   const duesPayments = await prisma.duesPayment.findMany({
-    where: {
-      chapter: { slug: chapterSlug },
-    },
+    where: { chapterId: chapter.id },
     include: {
-      user: true,
-      duesPlan: true,
+      user: { select: { id: true, name: true, email: true } },
+      duesPlan: { select: { id: true, name: true } },
     },
-    orderBy: { dueDate: 'desc' },
+    // Many dues share a due date, so the id keeps each one on a single page
+    orderBy: [{ dueDate: 'desc' }, { id: 'desc' }],
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
 
   // The owner comes back here from Stripe, so ask whether setup is finished
@@ -54,10 +61,10 @@ export default async function DuesPage({
   const hasPaymentEnabled = canPayOnline(chapter);
 
   return (
-    <div className="container py-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Dues Management</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Dues Management</h1>
           <p className="text-muted-foreground">
             Create and manage dues plans for your chapter
           </p>
@@ -93,7 +100,7 @@ export default async function DuesPage({
         remindersAvailable={Boolean(process.env.CRON_SECRET)}
       />
 
-      <Tabs defaultValue="plans">
+      <Tabs defaultValue={pageParam ? 'payments' : 'plans'}>
         <TabsList>
           <TabsTrigger value="plans">Dues Plans</TabsTrigger>
           <TabsTrigger value="payments">All Payments</TabsTrigger>
@@ -109,6 +116,15 @@ export default async function DuesPage({
             hasPaymentEnabled={hasPaymentEnabled} 
             receiptsEnabled={chapter.duesReceiptsEnabled}
           />
+          {totalPages > 1 && (
+            <div className="mt-4">
+              <Pagination
+                currentPage={page}
+                totalPages={totalPages}
+                baseUrl={`/${chapterSlug}/admin/finance/dues`}
+              />
+            </div>
+          )}
         </TabsContent>
       </Tabs>
     </div>

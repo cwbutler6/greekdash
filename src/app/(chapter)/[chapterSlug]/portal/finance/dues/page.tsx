@@ -148,9 +148,9 @@ export default async function MemberDuesPage({
   const stillClearing = justPaid && outstandingDues.some((due) => due.id === paidDuesId);
 
   return (
-    <div className="container py-6 space-y-6">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Chapter Dues</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Chapter Dues</h1>
         <p className="text-muted-foreground">
           {hasPaymentEnabled ? "View and pay your chapter dues" : "View your chapter dues"}
         </p>

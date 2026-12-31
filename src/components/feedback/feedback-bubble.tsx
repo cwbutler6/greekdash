@@ -1,13 +1,19 @@
 "use client"
 
 import React, { useState } from "react"
+import { usePathname } from "next/navigation"
 import { MessageSquareIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { isChapterSitePath } from "@/lib/chapter-site/paths"
 import FeedbackForm from "./feedback-form"
 
 export default function FeedbackBubble() {
   const [isOpen, setIsOpen] = useState(false)
+  const pathname = usePathname()
+
+  // This writes to GreekDash. On a chapter's own website people would take it for the chapter.
+  if (isChapterSitePath(pathname)) return null
   
   return (
     <div

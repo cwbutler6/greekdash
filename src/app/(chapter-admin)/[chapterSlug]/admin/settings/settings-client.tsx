@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -26,7 +27,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Paintbrush, RefreshCw, Copy } from 'lucide-react';
-import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { LogoUpload } from '@/components/ui/logo-upload';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { chapterNameSchema } from '@/lib/validations/chapter';
@@ -51,10 +51,6 @@ const formSchema = z.object({
   secondaryColor: z.string().regex(/^#([0-9A-F]{6})$/i, {
     message: "Please enter a valid hex color code (e.g. #123ABC)",
   }),
-  // Counts the formatting too, so this is well above the editor's own 5,000 letters
-  publicInfo: z.string().max(20000, {
-    message: "This is too long. Please shorten it.",
-  }).optional(),
   logoUrl: z.string().nullable().optional(),
 });
 
@@ -84,7 +80,6 @@ interface ChapterSettings {
   joinCode: string;
   primaryColor?: string;
   secondaryColor?: string;
-  publicInfo?: string;
   logoUrl?: string | null; // Keep this as is
 }
 
@@ -149,7 +144,6 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
       name: '',
       primaryColor: '#0b3038',
       secondaryColor: '#f3f7f8', // Added missing secondaryColor
-      publicInfo: '',
       logoUrl: null,
     }
   });
@@ -170,7 +164,6 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
           name: data.chapter.name,
           primaryColor: data.chapter.primaryColor || '#0b3038',
           secondaryColor: data.chapter.secondaryColor || '#f3f7f8', // Added missing secondaryColor
-          publicInfo: data.chapter.publicInfo || '',
           logoUrl: data.chapter.logoUrl || null,
         });
       } catch (error) {
@@ -191,7 +184,6 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
       name: values.name,
       primaryColor: values.primaryColor,
       secondaryColor: values.secondaryColor, // Added missing secondaryColor
-      publicInfo: values.publicInfo,
       logoUrl: values.logoUrl 
     } : null);
   };
@@ -205,7 +197,6 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
       formData.append('name', values.name);
       formData.append('primaryColor', values.primaryColor);
       formData.append('secondaryColor', values.secondaryColor); // Added missing secondaryColor
-      formData.append('publicInfo', values.publicInfo || '');
       formData.append('logoUrl', values.logoUrl || '');
       formData.append('chapterSlug', chapterSlug);
 
@@ -302,7 +293,7 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
                       />
                     </FormControl>
                     <FormDescription>
-                      Upload a logo to represent your chapter. This will be displayed on your public page and throughout the platform.
+                      Upload a logo to represent your chapter. This will be displayed on your website and throughout the platform.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -354,29 +345,14 @@ export default function SettingsClient({ chapterSlug }: { chapterSlug: string })
                 )}
               />
               
-              <FormField
-                control={form.control}
-                name="publicInfo"
-                render={({ field }) => (
-                  <FormItem className="grid-cols-1">
-                    <FormLabel>Public Information</FormLabel>
-                    <FormControl>
-                      <RichTextEditor
-                        content={field.value || ''}
-                        onChange={field.onChange}
-                        placeholder="Enter public information about your chapter that will be displayed on your public page..."
-                        maxLength={5000}
-                        className="w-full"
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      This information will be displayed on your chapter&apos;s public page. You can use formatting, links, and emojis.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
+              <p className="text-sm text-muted-foreground">
+                Looking for the text about your chapter? It is now under{' '}
+                <Link href={`/${chapterSlug}/admin/website`} className="font-medium text-primary underline underline-offset-4">
+                  Website
+                </Link>
+                , with the rest of your public pages.
+              </p>
+
               <div className="flex justify-end">
                 <Button type="submit" disabled={isLoading}>
                   {isLoading ? (

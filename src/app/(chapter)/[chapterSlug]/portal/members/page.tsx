@@ -32,7 +32,7 @@ export default async function MembersPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Chapter Directory</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Chapter Directory</h1>
         <p className="text-muted-foreground">
           Search for and communicate with other members of {chapter.name}
         </p>

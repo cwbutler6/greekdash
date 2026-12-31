@@ -128,3 +128,14 @@ export function createChapterCheckout(
     { stripeAccount, idempotencyKey }
   );
 }
+
+/** A payment page opened earlier, or null if it isn't in the account the chapter has now */
+export async function getChapterCheckout(id: string, stripeAccount: string): Promise<Stripe.Checkout.Session | null> {
+  try {
+    return await stripe.checkout.sessions.retrieve(id, { expand: ["payment_intent"] }, { stripeAccount });
+  } catch (error) {
+    // The chapter has connected a different account since this page was made
+    if ((error as { code?: string }).code === "resource_missing") return null;
+    throw error;
+  }
+}

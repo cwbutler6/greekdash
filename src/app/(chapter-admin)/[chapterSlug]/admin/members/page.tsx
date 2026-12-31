@@ -18,9 +18,9 @@ export default async function MembersPage({ params, searchParams }: MembersPageP
   const newMemberPlans = await getNewMemberPlanNames(membership.chapterId);
 
   return (
-    <div className="container mx-auto py-6">
+    <div>
       <div className="mb-6">
-        <h1 className="text-3xl font-bold">Member Management</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Member Management</h1>
         <p className="text-muted-foreground">
           Manage your chapter members, roles, and perform bulk operations
         </p>

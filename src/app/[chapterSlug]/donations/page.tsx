@@ -124,29 +124,29 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
   const onPrimary = { backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex min-h-screen flex-col bg-gray-50">
       {/* Public Navigation Header */}
       <header className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
+          <div className="flex min-h-16 items-center justify-between gap-4 py-2">
             <div className="flex items-center">
               <Link href="/" className="flex shrink-0">
                 <Logo className="text-xl" />
               </Link>
-              <span className="hidden sm:inline ml-4 text-gray-500">|</span>
+              <span className="hidden md:inline ml-4 text-gray-500">|</span>
               <Link 
                 href={`/${chapter.slug}`}
-                className="hidden sm:inline ml-4 text-lg font-medium text-gray-700 hover:text-gray-900"
+                className="hidden md:inline ml-4 text-lg font-medium text-gray-700 hover:text-gray-900"
               >
                 {chapter.name}
               </Link>
-              <span className="hidden sm:inline ml-2 text-gray-500">•</span>
-              <span className="hidden sm:inline ml-2 text-gray-600">Donations</span>
+              <span className="hidden md:inline ml-2 text-gray-500">•</span>
+              <span className="hidden md:inline ml-2 text-gray-600">Donations</span>
             </div>
             <div className="flex items-center space-x-4">
               <Link
                 href={`/${chapter.slug}`}
-                className="hidden sm:block px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
+                className="hidden lg:block whitespace-nowrap px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
               >
                 Back to Chapter
               </Link>
@@ -163,7 +163,7 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
       </header>
 
       {/* Main Content */}
-      <main>
+      <main className="flex-1">
         {/* Hero Section */}
         <section 
           className="relative py-16 text-center"
@@ -263,7 +263,7 @@ export default async function PublicDonationPage({ params }: PublicDonationPageP
       </main>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white py-8">
+      <footer className="bg-gray-900 text-white pt-8 pb-24">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <p className="text-gray-400">
             © {new Date().getFullYear()} {chapter.name}. Powered by GreekDash.

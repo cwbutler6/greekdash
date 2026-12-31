@@ -212,7 +212,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
       )}
       
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Pending Membership Requests</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Pending Membership Requests</h1>
         <Button onClick={handleRefresh} variant="outline" disabled={refreshing}>
           {refreshing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           Refresh
