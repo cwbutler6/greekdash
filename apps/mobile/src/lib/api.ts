@@ -13,6 +13,7 @@ let onSignedOut = () => {};
 export const setApiToken = (next: string | null) => {
   token = next;
 };
+export const currentApiToken = () => token;
 /** Called when the site no longer accepts the phone's sign-in. */
 export const setSignedOutHandler = (handler: () => void) => {
   onSignedOut = handler;

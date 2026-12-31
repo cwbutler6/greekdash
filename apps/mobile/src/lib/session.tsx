@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ChapterMembership, MobileSession } from "@greekdash/shared/api";
 import { isAdminRole } from "@greekdash/shared/roles";
-import { api, setApiToken, setSignedOutHandler } from "./api";
+import { api, currentApiToken, setApiToken, setSignedOutHandler } from "./api";
 import { deleteOpenedFiles, isFirstRun } from "./files";
 import { turnOffNotifications } from "./notifications";
 import { deleteSecret, readSecret, saveSecret } from "./secrets";
@@ -29,7 +29,17 @@ const KEY = ["session"];
 async function keepToken(session: MobileSession) {
   setApiToken(session.token);
   await saveSecret("session", session.token);
+  // Signed out while this was being saved
+  if (!currentApiToken()) await deleteSecret("session");
   return session;
+}
+
+/** An answer that arrives after signing out must not sign the person back in. */
+async function refreshSession() {
+  const askedWith = currentApiToken();
+  const session = await api.session();
+  if (currentApiToken() !== askedWith) throw new Error("Signed out");
+  return keepToken(session);
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -61,7 +71,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Asked again whenever the app comes back to the front, so a new role shows without signing in again
   const { data: session, error, refetch } = useQuery({
     queryKey: KEY,
-    queryFn: async () => keepToken(await api.session()),
+    queryFn: refreshSession,
     enabled: status === "signed-in",
   });
 

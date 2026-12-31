@@ -7,12 +7,14 @@ const { getToken, db, deleteObject } = vi.hoisted(() => ({
   deleteObject: vi.fn(),
   db: {
     $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
     user: { findUniqueOrThrow: vi.fn(), update: vi.fn() },
     file: { findMany: vi.fn() },
     profile: { findMany: vi.fn(), deleteMany: vi.fn() },
     chapter: { deleteMany: vi.fn() },
     pushDevice: { findMany: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn() },
     auditLog: { updateMany: vi.fn() },
+    verificationToken: { deleteMany: vi.fn() },
     eventOrder: { updateMany: vi.fn() },
     eventTicket: { updateMany: vi.fn() },
     ...Object.fromEntries(
@@ -38,6 +40,7 @@ import { currentDuesStatus, totalOwed } from "@greekdash/shared/dues";
 beforeEach(() => {
   vi.resetAllMocks();
   db.profile.findMany.mockResolvedValue([]);
+  db.$transaction.mockImplementation((work) => work(db));
   db.file.findMany.mockResolvedValue([]);
 });
 
@@ -91,13 +94,15 @@ describe("deleting an account", () => {
     chapterWith(["OWNER", "MEMBER"]);
     expect(await deleteAccount("me")).toEqual({});
     expect(db.chapter.deleteMany).toHaveBeenCalledWith({ where: { id: { in: [] } } });
+    expect(db.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(db.user.findUniqueOrThrow.mock.invocationCallOrder[0]);
+    expect(db.verificationToken.deleteMany).toHaveBeenCalledWith({ where: { identifier: "me@example.com" } });
     expect(db.user.update.mock.calls[0][0].data).toMatchObject({ email: null, password: null, name: "Deleted member" });
   });
 
   it("stops when members would be left without an owner", async () => {
     chapterWith(["ADMIN", "MEMBER"]);
     expect((await deleteAccount("me")).problem).toContain("needs an owner");
-    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(db.user.update).not.toHaveBeenCalled();
   });
 
   it("deletes a chapter with nobody else in it, files first", async () => {
@@ -120,7 +125,7 @@ describe("deleting an account", () => {
     await expect(deleteAccount("me")).rejects.toThrow("down");
     chapterWith([], { stripeSubscriptionId: "sub_1", status: "ACTIVE" });
     expect((await deleteAccount("me")).problem).toContain("paid plan");
-    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(db.user.update).not.toHaveBeenCalled();
   });
 });
 
