@@ -8,6 +8,7 @@ import { MembershipRole } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
 import { createComponentLogger } from "@/lib/logger";
 import { checkPassword } from "@/lib/check-password";
+import { profileImageSrc } from "@/lib/profile-images";
 
 // Extend the built-in next-auth types
 declare module "next-auth" {
@@ -187,7 +188,10 @@ export const authOptions: NextAuthOptions = {
             }
           });
           
-          token.profileImage = profileWithImage?.profileImage;
+          token.profileImage = profileImageSrc(profileWithImage?.profileImage);
+        } else {
+          // Only active members can load a profile photo
+          token.profileImage = null;
         }
         
         // Determine if this is a new user from a social login

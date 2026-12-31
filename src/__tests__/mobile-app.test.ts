@@ -2,21 +2,21 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { getToken, db, storage, removeProfileImage } = vi.hoisted(() => ({
+const { getToken, db, deleteObject } = vi.hoisted(() => ({
   getToken: vi.fn(),
-  removeProfileImage: vi.fn(),
-  storage: { remove: vi.fn() },
+  deleteObject: vi.fn(),
   db: {
     $transaction: vi.fn(),
     user: { findUniqueOrThrow: vi.fn(), update: vi.fn() },
     file: { findMany: vi.fn() },
+    profile: { findMany: vi.fn(), deleteMany: vi.fn() },
     chapter: { deleteMany: vi.fn() },
     pushDevice: { findMany: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn() },
     auditLog: { updateMany: vi.fn() },
     eventOrder: { updateMany: vi.fn() },
     eventTicket: { updateMany: vi.fn() },
     ...Object.fromEntries(
-      ["profile", "messageLog", "membership", "eventRSVP", "account", "session", "feedbackRequest", "invite"].map(
+      ["messageLog", "membership", "eventRSVP", "account", "session", "feedbackRequest", "invite"].map(
         (table) => [table, { deleteMany: vi.fn() }]
       )
     ),
@@ -25,8 +25,7 @@ const { getToken, db, storage, removeProfileImage } = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({ prisma: db }));
 vi.mock("next-auth/jwt", () => ({ getToken }));
 vi.mock("next-auth/middleware", () => ({ withAuth: (fn: unknown) => fn }));
-vi.mock("@/lib/supabase/server", () => ({ supabaseAdmin: { storage: { from: () => storage } } }));
-vi.mock("@/lib/supabase/server/uploadProfileImage", () => ({ removeProfileImage }));
+vi.mock("@/lib/storage", () => ({ deleteObject }));
 
 import middleware from "@/middleware";
 import { deleteAccount } from "@/lib/delete-account";
@@ -38,7 +37,7 @@ import { currentDuesStatus, totalOwed } from "@greekdash/shared/dues";
 
 beforeEach(() => {
   vi.resetAllMocks();
-  storage.remove.mockResolvedValue({ error: null });
+  db.profile.findMany.mockResolvedValue([]);
   db.file.findMany.mockResolvedValue([]);
 });
 
@@ -82,7 +81,6 @@ describe("deleting an account", () => {
   const chapterWith = (others: string[], subscription: unknown = null) => {
     db.user.findUniqueOrThrow.mockResolvedValue({
       email: "me@example.com",
-      profiles: [],
       memberships: [
         { chapter: { id: "c1", name: "Alpha", subscription, memberships: others.map((role) => ({ role })) } },
       ],
@@ -105,15 +103,20 @@ describe("deleting an account", () => {
   it("deletes a chapter with nobody else in it, files first", async () => {
     chapterWith([]);
     db.file.findMany.mockResolvedValue([{ path: "c1/a.pdf" }]);
+    db.profile.findMany.mockResolvedValue([
+      { profileImage: "/api/profile-images/c1/me.jpg" },
+      { profileImage: "https://lh3.googleusercontent.com/a/me" },
+      { profileImage: null },
+    ]);
     await deleteAccount("me");
-    expect(storage.remove).toHaveBeenCalledWith(["c1/a.pdf"]);
+    expect(deleteObject.mock.calls.map(([key]) => key)).toEqual(["profiles/c1/me.jpg", "c1/a.pdf"]);
     expect(db.chapter.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["c1"] } } });
   });
 
   it("changes nothing when the files can't be removed, or a plan is still being paid for", async () => {
     chapterWith([]);
     db.file.findMany.mockResolvedValue([{ path: "c1/a.pdf" }]);
-    storage.remove.mockResolvedValue({ error: new Error("down") });
+    deleteObject.mockRejectedValue(new Error("down"));
     await expect(deleteAccount("me")).rejects.toThrow("down");
     chapterWith([], { stripeSubscriptionId: "sub_1", status: "ACTIVE" });
     expect((await deleteAccount("me")).problem).toContain("paid plan");

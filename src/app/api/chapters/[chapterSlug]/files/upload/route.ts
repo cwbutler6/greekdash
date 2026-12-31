@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { uploadFile } from '@/lib/supabase/server/uploadFile';
+import { saveChapterFile, UploadError } from '@/lib/storage/uploads';
 import { prisma } from '@/lib/db';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 import { normalizeFolder } from '@/lib/folder-path';
-import { isStorageFull, STORAGE_FULL_ERROR } from '@/lib/supabase/server/chapter-image-files';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-
+/** Last step of an upload: the browser has already sent the file to storage. */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ chapterSlug: string }> }
@@ -46,35 +44,15 @@ export async function POST(
       );
     }
     
-    // Parse the multipart form data
-    const formData = await request.formData();
-    const file = formData.get('file') as File;
-    
-    if (!file) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
-    }
-    
-    // Validate file size
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        { error: 'File size exceeds the 10MB limit' },
-        { status: 400 }
-      );
-    }
-    
-    // Convert the file to a buffer
-    const fileBuffer = Buffer.from(await file.arrayBuffer());
-    
-    // Upload the file using our helper
-    const uploadedFile = await uploadFile({
-      chapterId: chapter.id,
-      uploaderId: session.user.id,
-      fileName: file.name,
-      mimeType: file.type,
-      fileBuffer,
-      fileSize: file.size,
-      folderPath: normalizeFolder(formData.get('folderPath')?.toString()),
-    });
+    const body = await request.json().catch(() => null);
+    const uploadedFile = await saveChapterFile(
+      { chapterId: chapter.id, userId: session.user.id, kind: 'file' },
+      {
+        uploadId: body?.uploadId,
+        fileName: body?.fileName,
+        folder: normalizeFolder(typeof body?.folderPath === 'string' ? body.folderPath : ''),
+      }
+    );
 
     await prisma.auditLog
       .create({
@@ -84,7 +62,7 @@ export async function POST(
           targetId: uploadedFile.id,
           userId: session.user.id,
           chapterId: chapter.id,
-          metadata: { fileName: file.name, path: uploadedFile.displayPath, fileSize: file.size },
+          metadata: { fileName: uploadedFile.name, path: uploadedFile.displayPath, fileSize: uploadedFile.size },
         },
       })
       .catch((error) => console.error('Upload saved but not logged:', error));
@@ -94,15 +72,10 @@ export async function POST(
       file: uploadedFile,
     });
   } catch (error) {
-    console.error('Upload error:', error);
-    
-    // Handle specific error for storage limit exceeded
-    if (isStorageFull(error)) {
-      return NextResponse.json(
-        { error: STORAGE_FULL_ERROR },
-        { status: 402 } // 402 Payment Required is appropriate for quota limits
-      );
+    if (error instanceof UploadError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
+    console.error('Upload error:', error);
     
     return NextResponse.json(
       { error: 'An error occurred while uploading the file' },

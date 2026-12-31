@@ -55,13 +55,16 @@ const mockChapter = {
   stripePendingBalance: 0,
   stripeBalanceLastUpdated: null,
   stripeConnectAccountId: null,
+  stripeConnectReady: false,
   chapterTreasuryBalance: 0,
   autoInvestEnabled: false,
   autoInvestStrategy: null,
   walletAddress: null,
   walletPrivateKey: null,
   treasuryLastYield: null,
-  treasuryLastYieldDate: null
+  treasuryLastYieldDate: null,
+  duesRemindersEnabled: false,
+  duesReceiptsEnabled: false,
 };
 
 describe('Auth Functions', () => {

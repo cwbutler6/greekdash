@@ -2,8 +2,6 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from '@sentry/nextjs';
 import { PrismaPlugin } from '@prisma/nextjs-monorepo-workaround-plugin';
 
-const storageUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:54321');
-
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@greekdash/shared'],
@@ -20,15 +18,9 @@ const nextConfig: NextConfig = {
   },
 
   images: {
-    // Only our own file storage and Google profile photos. Do not add a
-    // wildcard: it lets anyone run any file through our image processing.
+    // Only Google profile photos; our own pictures come from our own address.
+    // Do not add a wildcard: it lets anyone run any file through our image processing.
     remotePatterns: [
-      {
-        protocol: storageUrl.protocol === 'http:' ? 'http' : 'https',
-        hostname: storageUrl.hostname,
-        port: storageUrl.port,
-        pathname: '/storage/v1/object/public/**',
-      },
       {
         protocol: 'https',
         hostname: 'lh3.googleusercontent.com',

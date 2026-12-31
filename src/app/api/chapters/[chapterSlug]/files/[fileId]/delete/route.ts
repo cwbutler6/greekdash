@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { MembershipRole } from '@/generated/prisma';
 import { authOptions } from '@/lib/auth';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { deleteObject } from '@/lib/storage';
 import { prisma } from '@/lib/db';
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 
@@ -66,14 +66,15 @@ export async function DELETE(
       );
     }
     
-    // Delete the file from Supabase Storage
-    const { error: deleteStorageError } = await supabaseAdmin.storage
-      .from('chapter-files')
-      .remove([file.path]);
-    
-    if (deleteStorageError) {
-      console.error('Error deleting file from storage:', deleteStorageError);
-      // Continue with DB deletion even if storage deletion fails
+    try {
+      await deleteObject(file.path);
+    } catch (error) {
+      // Keep the record: the file is still there and still counts toward storage.
+      console.error('Error deleting file from storage:', error);
+      return NextResponse.json(
+        { error: 'The file could not be deleted. Please try again.' },
+        { status: 502 }
+      );
     }
     
     // Delete the file record from the database

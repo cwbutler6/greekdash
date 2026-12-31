@@ -14,6 +14,7 @@ import { AlertCircle, CheckCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getContrastTextColor, getTextColorOnLight } from '@/lib/utils/colors';
 import { profileFieldLabels, profileSchema, type ProfileFormValues } from '@/lib/validations/profile';
+import { profileImageSrc } from '@/lib/profile-images';
 import { ProfileImageUpload } from '@/components/profile/profile-image-upload';
 
 interface ProfileFormProps {
@@ -47,7 +48,7 @@ export default function ProfileForm({ user, membership, chapterSlug, primaryColo
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [profileImage, setProfileImage] = useState<string | null>(membership.profile?.profileImage || null);
+  const [profileImage, setProfileImage] = useState<string | null>(profileImageSrc(membership.profile?.profileImage));
   const { update: refreshSession } = useSession();
 
   // Initialize form with user's current data

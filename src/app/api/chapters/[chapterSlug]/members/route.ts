@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireChapterAdmin } from "@/lib/auth";
 import { APPROVED_ROLES } from "@/lib/chapter-access";
+import { withProfileImageSrc } from "@/lib/profile-images";
 import { withApiLogging } from "@/lib/api-logger";
 import { logAuditEntry } from "@/lib/audit";
 import { addPeople } from "@/lib/roster-people";
@@ -43,7 +44,7 @@ export const GET = withApiLogging(async (
     ],
   });
 
-  return NextResponse.json({ members });
+  return NextResponse.json({ members: members.map(withProfileImageSrc) });
 }, 'chapters/[chapterSlug]/members');
 
 // API route to add one person by hand. They need no account, and no email goes out.

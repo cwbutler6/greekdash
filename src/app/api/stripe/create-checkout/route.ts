@@ -86,7 +86,6 @@ export async function POST(request: Request) {
     // Create the checkout session
     const checkoutSession = await stripe.checkout.sessions.create({
       customer: customerId,
-      payment_method_types: ["card"],
       line_items: [
         {
           price: priceId,

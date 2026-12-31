@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireChapterAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { uploadFile } from '@/lib/supabase/server/uploadFile';
-import { deleteChapterImageFile, isStorageFull, STORAGE_FULL_ERROR } from '@/lib/supabase/server/chapter-image-files';
-import { chapterImageUrl, LOGO_TYPES, IMAGE_TYPES_ERROR } from '@/lib/chapter-images';
+import { deleteChapterImageFile } from '@/lib/storage/chapter-image-files';
+import { saveChapterFile, UploadError } from '@/lib/storage/uploads';
+import { chapterImageUrl } from '@/lib/chapter-images';
 
 interface RouteParams {
   params: Promise<{ chapterSlug: string }>;
@@ -15,43 +15,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const { chapterSlug } = await params;
     const { user, chapter } = await requireChapterAdmin(chapterSlug);
 
-    const formData = await request.formData();
-    const file = formData.get('file') as File;
-
-    if (!file) {
-      return NextResponse.json(
-        { error: 'No file provided' },
-        { status: 400 }
-      );
-    }
-
-    // Validate file type
-    if (!LOGO_TYPES.includes(file.type)) {
-      return NextResponse.json({ error: IMAGE_TYPES_ERROR }, { status: 400 });
-    }
-
-    // Validate file size (5MB max)
-    if (file.size > 5 * 1024 * 1024) {
-      return NextResponse.json(
-        { error: 'File size must be less than 5MB' },
-        { status: 400 }
-      );
-    }
-
-    // Convert file to buffer
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    // Upload to Supabase
-    const uploadResult = await uploadFile({
-      chapterId: chapter.id,
-      uploaderId: user.id,
-      fileName: file.name,
-      mimeType: file.type,
-      fileBuffer: buffer,
-      fileSize: file.size,
-      folderPath: '/logos',
-    });
+    const body = await request.json().catch(() => null);
+    const saved = await saveChapterFile(
+      { chapterId: chapter.id, userId: user.id, kind: 'logo' },
+      { uploadId: body?.uploadId, fileName: body?.fileName, folder: '/logos' }
+    );
 
     const previous = await prisma.chapter.findUnique({
       where: { id: chapter.id },
@@ -59,7 +27,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
     const updatedChapter = await prisma.chapter.update({
       where: { id: chapter.id },
-      data: { logoUrl: chapterImageUrl(uploadResult.path) },
+      data: { logoUrl: chapterImageUrl(saved.path) },
       select: { logoUrl: true },
     });
     await deleteChapterImageFile(chapter.id, previous?.logoUrl ?? null);
@@ -69,8 +37,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       message: 'Logo uploaded successfully',
     });
   } catch (error) {
-    if (isStorageFull(error)) {
-      return NextResponse.json({ error: STORAGE_FULL_ERROR }, { status: 402 });
+    if (error instanceof UploadError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
     console.error('Logo upload error:', error);
     return NextResponse.json(

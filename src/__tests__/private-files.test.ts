@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { db, download } = vi.hoisted(() => ({
+const { db, getObject } = vi.hoisted(() => ({
   db: { chapter: { findFirst: vi.fn() }, galleryImage: { findFirst: vi.fn() } },
-  download: vi.fn(),
+  getObject: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({ prisma: db }));
-vi.mock("@/lib/supabase/server", () => ({ supabaseAdmin: { storage: { from: () => ({ download }) } } }));
+vi.mock("@/lib/storage/index", () => ({ getObject }));
 
 import { GET } from "@/app/api/chapter-images/[chapterId]/[file]/route";
 import { chapterImageSrc } from "@/lib/chapter-images";
@@ -19,12 +19,12 @@ describe("chapter images", () => {
     vi.clearAllMocks();
     db.chapter.findFirst.mockResolvedValue(null);
     db.galleryImage.findFirst.mockResolvedValue(null);
-    download.mockResolvedValue({ data: new Blob(["x"], { type: "image/png" }), error: null });
+    getObject.mockResolvedValue(new Response("x", { headers: { "content-type": "image/png" } }));
   });
 
   it("refuses files that are not a logo or gallery photo", async () => {
     expect((await get("minutes.pdf")).status).toBe(404);
-    expect(download).not.toHaveBeenCalled();
+    expect(getObject).not.toHaveBeenCalled();
   });
 
   it("refuses odd names before looking anything up", async () => {
@@ -38,11 +38,22 @@ describe("chapter images", () => {
     const response = await get("a-1.png");
     expect(response.status).toBe(200);
     expect(response.headers.get("content-security-policy")).toContain("sandbox");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(await response.text()).toBe("x");
+    expect(getObject).toHaveBeenCalledWith("c1/a-1.png");
+  });
+
+  it("answers not found when the file is missing or storage is down", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.chapter.findFirst.mockResolvedValue({ id: "c1" });
+    getObject.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("down"));
+    expect((await get("a-1.png")).status).toBe(404);
+    expect((await get("a-1.png")).status).toBe(404);
   });
 
   it("refuses a logo that is not an image", async () => {
     db.chapter.findFirst.mockResolvedValue({ id: "c1" });
-    download.mockResolvedValue({ data: new Blob(["x"], { type: "text/html" }), error: null });
+    getObject.mockResolvedValue(new Response("x", { headers: { "content-type": "text/html" } }));
     expect((await get("a-1.html")).status).toBe(404);
   });
 

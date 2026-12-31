@@ -26,6 +26,7 @@ describe("payment routes while payments are off", () => {
   const load = () => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_ONLINE_PAYMENTS_ENABLED", "false");
+    vi.stubEnv("ONLINE_DUES_ENABLED", "");
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
     vi.stubEnv("RESEND_API_KEY", "re_x");
     vi.stubEnv("DATABASE_URL", "postgresql://x:x@127.0.0.1:1/x");
@@ -33,9 +34,7 @@ describe("payment routes while payments are off", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   const routes: [string, () => Promise<Record<string, unknown>>, string[]][] = [
-    ["balance", () => import("@/app/api/chapters/[chapterSlug]/admin/stripe-balance/route"), ["GET"]],
-    ["payouts", () => import("@/app/api/chapters/[chapterSlug]/admin/stripe-payouts/route"), ["GET", "POST"]],
-    ["dues checkout", () => import("@/app/api/chapters/[chapterSlug]/finance/dues/checkout/route"), ["POST"]],
+    ["connecting Stripe", () => import("@/app/api/chapters/[chapterSlug]/finance/stripe-connect/route"), ["POST"]],
     ["dues payment link", () => import("@/app/api/chapters/[chapterSlug]/finance/dues/payments/[paymentId]/checkout/route"), ["POST"]],
     ["plan checkout", () => import("@/app/api/stripe/checkout/route"), ["POST"]],
     ["plan checkout form", () => import("@/app/api/stripe/create-checkout/route"), ["POST"]],

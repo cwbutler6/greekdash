@@ -1,8 +1,8 @@
 import { Prisma } from "@/generated/prisma";
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
 import { prisma } from "@/lib/db";
-import { supabaseAdmin } from "@/lib/supabase/server";
-import { removeProfileImage } from "@/lib/supabase/server/uploadProfileImage";
+import { profileImageKey } from "@/lib/profile-images";
+import { deleteObject } from "@/lib/storage";
 
 const DELETED = "Deleted member";
 
@@ -15,12 +15,11 @@ const DELETED = "Deleted member";
  * deleted too, since nobody could open it.
  */
 export async function deleteAccount(userId: string): Promise<{ problem?: string }> {
-  const { name, email, memberships, profiles } = await prisma.user.findUniqueOrThrow({
+  const { name, email, memberships } = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
       name: true,
       email: true,
-      profiles: { select: { id: true, profileImage: true } },
       memberships: {
         where: ACTIVE_MEMBER,
         select: {
@@ -55,23 +54,25 @@ export async function deleteAccount(userId: string): Promise<{ problem?: string 
 
   // Stored files can't be part of the transaction. Going first means a failure
   // here can never leave files behind that nobody can find.
-  for (const { id, profileImage } of profiles) {
-    if (profileImage) await removeProfileImage(id);
-  }
   const emptyChapterIds = emptyChapters.map(({ id }) => id);
-  const files = await prisma.file.findMany({
-    where: { chapterId: { in: emptyChapterIds }, size: { gt: 0 } },
-    select: { path: true },
-  });
-  for (let i = 0; i < files.length; i += 100) {
-    const { error } = await supabaseAdmin.storage
-      .from("chapter-files")
-      .remove(files.slice(i, i + 100).map(({ path }) => path));
-    if (error) throw error;
+  const gone = { OR: [{ userId }, { chapterId: { in: emptyChapterIds } }] };
+  const [profiles, files] = await Promise.all([
+    prisma.profile.findMany({ where: gone, select: { profileImage: true } }),
+    prisma.file.findMany({
+      where: { chapterId: { in: emptyChapterIds }, size: { gt: 0 } },
+      select: { path: true },
+    }),
+  ]);
+  const keys = [
+    ...profiles.flatMap(({ profileImage }) => profileImageKey(profileImage) ?? []),
+    ...files.map(({ path }) => path),
+  ];
+  for (let i = 0; i < keys.length; i += 20) {
+    await Promise.all(keys.slice(i, i + 20).map((key) => deleteObject(key)));
   }
 
   await prisma.$transaction([
-    prisma.profile.deleteMany({ where: { OR: [{ userId }, { chapterId: { in: emptyChapterIds } }] } }),
+    prisma.profile.deleteMany({ where: gone }),
     prisma.messageLog.deleteMany({
       where: { OR: [{ chapterId: { in: emptyChapterIds } }, ...(email ? [{ recipient: email }] : [])] },
     }),

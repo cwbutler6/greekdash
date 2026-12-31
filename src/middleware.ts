@@ -48,7 +48,9 @@ const siteMiddleware = withAuth(
       pathname === "/reset-password" ||
       pathname === "/api/auth" ||
       pathname === "/api/mobile/sign-in" ||
+      pathname.startsWith("/api/webhooks/stripe") || // Stripe has no account here; each message is signed
       pathname === "/api/feedback" || // The feedback button is on the public pages too
+      pathname.startsWith("/api/cron/") || // The scheduler has no login; each job checks its own secret
       isChapterPublicPage ||
       isOAuthFlow;
       
@@ -201,6 +203,6 @@ export const config = {
     "/settings/:path*",
     
     // Skip authentication check for API routes, public routes, and static files
-    "/((?!forgot-password|reset-password|api/auth|api/chapters/check-slug|api/contact|api/chapter-images|_next/static|_next/image|images|icons|og-image.png|favicon.ico|sitemap.xml|robots.txt|[a-zA-Z0-9-]+$).*)",
+    "/((?!forgot-password|reset-password|api/auth|api/chapters/check-slug|api/contact|api/webhooks/stripe|api/chapter-images|api/profile-images|_next/static|_next/image|images|icons|og-image.png|favicon.ico|sitemap.xml|robots.txt|[a-zA-Z0-9-]+$).*)",
   ],
 };

@@ -70,9 +70,10 @@ interface DuesPayment {
 interface DuesPaymentTableProps {
   payments: DuesPayment[];
   hasPaymentEnabled: boolean;
+  receiptsEnabled: boolean;
 }
 
-export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTableProps) {
+export function DuesPaymentTable({ payments, hasPaymentEnabled, receiptsEnabled }: DuesPaymentTableProps) {
   const params = useParams();
   const chapterSlug = params.chapterSlug as string;
   const router = useRouter();
@@ -110,6 +111,9 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
           ? 'Dues marked as not paid'
           : `Dues marked as ${variables.status.toLowerCase()}`
       );
+      if (data.receipt === 'sent') toast.success('Receipt emailed');
+      if (data.receipt === 'no_email') toast.warning('No receipt sent. This member has no email address.');
+      if (data.receipt === 'failed') toast.warning("The dues are saved, but the receipt email didn't send.");
       queryClient.invalidateQueries();
       router.refresh();
       setUndoDialogOpen(false);
@@ -193,13 +197,12 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
       return response.json();
     },
     onSuccess: (data) => {
-      toast.success('Payment link created');
       router.refresh();
       
       // Copy link to clipboard
       navigator.clipboard.writeText(data.checkoutUrl)
-        .then(() => toast.success('Payment link copied to clipboard'))
-        .catch(() => toast.error('Failed to copy link to clipboard'));
+        .then(() => toast.success('Payment link copied. It works for 24 hours.'))
+        .catch(() => toast.error('The link was made, but copying it failed. Please try again.'));
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -394,6 +397,7 @@ export function DuesPaymentTable({ payments, hasPaymentEnabled }: DuesPaymentTab
             </p>
             <p className="mt-2 text-muted-foreground text-sm">
               This will update the payment status to PAID and set today as the payment date.
+              {receiptsEnabled && ' The member will get a receipt by email.'}
             </p>
             <div className="mt-4">
               <label className="text-sm font-medium" htmlFor="notes">
