@@ -1,2 +1,2 @@
-// Shared with the phone app. Make changes in /shared.
-export * from "@shared/format";
+// Shared with the phone app. Make changes in packages/shared.
+export * from "@greekdash/shared/format";

@@ -19,11 +19,10 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@shared/*": ["./shared/*"]
+      "@/*": ["./src/*"]
     },
     "types": ["vitest/globals"]
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "src/vitest.d.ts"],
-  "exclude": ["node_modules", "mobile"]
+  "exclude": ["node_modules", "apps", "packages"]
 }

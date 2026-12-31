@@ -68,9 +68,6 @@ jobs:
   phone-app:
     name: Phone App
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile
     env:
       EXPO_NO_TELEMETRY: '1'
     steps:
@@ -87,16 +84,15 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-          cache-dependency-path: mobile/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Type check
-        run: pnpm typecheck
+        run: pnpm --filter "./packages/*" --filter "./apps/*" typecheck
 
       - name: Bundle for iPhone and Android
-        run: pnpm bundle
+        run: pnpm mobile bundle
 
   e2e-tests:
     name: Build & Browser Tests

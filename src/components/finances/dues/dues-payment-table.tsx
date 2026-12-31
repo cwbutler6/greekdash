@@ -37,7 +37,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { formatDay } from '@/lib/utils/format';
-import { currentDuesStatus } from '@shared/dues';
+import { currentDuesStatus } from '@greekdash/shared/dues';
 import { useSingleRun } from '@/hooks/use-single-run';
 import { MoreHorizontal, CheckCircle, XCircle, CreditCard, Clock, Trash2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';

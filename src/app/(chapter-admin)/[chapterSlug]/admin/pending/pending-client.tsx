@@ -1,6 +1,7 @@
 "use client";
 
 import { warnAboutRepeatedDues } from "@/components/members/repeated-dues-warning";
+import { findListed, type ListedPerson } from "@greekdash/shared/roster";
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -24,8 +25,6 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, AlertTriangle, CheckCircle, XCircle, UserPlus } from "lucide-react";
-
-type ListedPerson = { id: string; name: string | null; contactEmail: string | null };
 
 const NOBODY = "nobody";
 
@@ -56,7 +55,7 @@ export default function AdminPendingRequestsClient({ chapterSlug }: { chapterSlu
 
   const listedChoice = (member: PendingMember) =>
     chosen[member.id] ??
-    listed.find((person) => person.contactEmail && person.contactEmail === member.user.email?.toLowerCase())?.id ??
+    findListed(listed, member.user.email)?.id ??
     NOBODY;
 
   // Function to check admin access

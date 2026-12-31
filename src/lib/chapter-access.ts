@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { MembershipRole } from "@/generated/prisma";
-import { isAdminRole } from "@shared/roles";
+import { isAdminRole } from "@greekdash/shared/roles";
 
 export const APPROVED_ROLES = [
   MembershipRole.MEMBER,

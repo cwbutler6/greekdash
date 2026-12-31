@@ -1,4 +1,4 @@
-import { logoPaths } from "@shared/brand";
+import { logoPaths } from "@greekdash/shared/brand";
 import { cn } from "@/lib/utils";
 
 interface LogoProps {

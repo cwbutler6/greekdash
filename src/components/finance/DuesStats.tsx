@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { formatCurrency, formatDay } from "@/lib/utils/format";
-import { currentDuesStatus } from "@shared/dues";
+import { currentDuesStatus } from "@greekdash/shared/dues";
 import { DuesStatusLabel, type DuesStatus } from "@/components/ui/dues-status";
 import { Progress } from '@/components/ui/progress';
 import Link from 'next/link';

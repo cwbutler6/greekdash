@@ -24,12 +24,12 @@ export default function DeleteAccountPage() {
       <ul>
         <li>Your name, email, password, photo and profile details.</li>
         <li>Your memberships, RSVPs and phone notifications.</li>
-        <li>Your chapter and everything in it, if nobody else is in it.</li>
+        <li>Your chapter and everything in it, if nobody else in it has an account.</li>
       </ul>
 
       <h2>What your chapter keeps</h2>
       <p>
-        Records your chapter needs, such as dues, expenses, events and files, stay with the chapter. They
+        Records your chapter needs, such as dues, tickets, expenses, events and files, stay with the chapter. They
         say &quot;Deleted member&quot; in place of your name. Notes and history entries may still mention you.
       </p>
     </LegalPage>

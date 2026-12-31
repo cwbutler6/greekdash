@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { duesStatusLabels, type DuesStatus } from "@shared/dues";
+import { duesStatusLabels, type DuesStatus } from "@greekdash/shared/dues";
 import { cn } from "@/lib/utils";
 
 const duesStatuses: Record<DuesStatus, { color: string; icon: ReactNode }> = {

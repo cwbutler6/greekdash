@@ -13,6 +13,8 @@ const { getToken, db, storage, removeProfileImage } = vi.hoisted(() => ({
     chapter: { deleteMany: vi.fn() },
     pushDevice: { findMany: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn() },
     auditLog: { updateMany: vi.fn() },
+    eventOrder: { updateMany: vi.fn() },
+    eventTicket: { updateMany: vi.fn() },
     ...Object.fromEntries(
       ["profile", "messageLog", "membership", "eventRSVP", "account", "session", "feedbackRequest", "invite"].map(
         (table) => [table, { deleteMany: vi.fn() }]
@@ -30,9 +32,9 @@ import middleware from "@/middleware";
 import { deleteAccount } from "@/lib/delete-account";
 import { isPushToken, notifyPhones } from "@/lib/push";
 import { ACTIVE_MEMBER } from "@/lib/chapter-access";
-import { screenForPath } from "@shared/app-links";
-import { brandColors } from "@shared/brand";
-import { currentDuesStatus, totalOwed } from "@shared/dues";
+import { screenForPath } from "@greekdash/shared/app-links";
+import { brandColors } from "@greekdash/shared/brand";
+import { currentDuesStatus, totalOwed } from "@greekdash/shared/dues";
 
 beforeEach(() => {
   vi.resetAllMocks();

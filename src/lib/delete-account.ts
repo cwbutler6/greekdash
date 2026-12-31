@@ -4,17 +4,21 @@ import { prisma } from "@/lib/db";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { removeProfileImage } from "@/lib/supabase/server/uploadProfileImage";
 
+const DELETED = "Deleted member";
+
 /**
  * Deletes a person's account, or says why it can't be deleted yet.
  *
  * Their name, contact details, profile, RSVPs and ways to sign in are erased.
  * An empty "Deleted member" stays so the chapter keeps its money records, files
- * and events. A chapter with nobody else in it is deleted too.
+ * and events. A chapter where nobody else has an account is
+ * deleted too, since nobody could open it.
  */
 export async function deleteAccount(userId: string): Promise<{ problem?: string }> {
-  const { email, memberships, profiles } = await prisma.user.findUniqueOrThrow({
+  const { name, email, memberships, profiles } = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
+      name: true,
       email: true,
       profiles: { select: { id: true, profileImage: true } },
       memberships: {
@@ -25,7 +29,7 @@ export async function deleteAccount(userId: string): Promise<{ problem?: string 
               id: true,
               name: true,
               subscription: { select: { stripeSubscriptionId: true, status: true } },
-              memberships: { where: { ...ACTIVE_MEMBER, NOT: { userId } }, select: { role: true } },
+              memberships: { where: { ...ACTIVE_MEMBER, NOT: { userId }, user: { rosterChapterId: null } }, select: { role: true } },
             },
           },
         },
@@ -74,6 +78,9 @@ export async function deleteAccount(userId: string): Promise<{ problem?: string 
     prisma.chapter.deleteMany({ where: { id: { in: emptyChapterIds } } }),
     prisma.membership.deleteMany({ where: { userId } }),
     prisma.eventRSVP.deleteMany({ where: { userId } }),
+    // The tickets they got for guests keep the guests' names
+    ...(name ? [prisma.eventTicket.updateMany({ where: { attendeeName: name, order: { userId } }, data: { attendeeName: DELETED } })] : []),
+    prisma.eventOrder.updateMany({ where: { userId }, data: { buyerName: DELETED, buyerEmail: null } }),
     prisma.pushDevice.deleteMany({ where: { userId } }),
     prisma.account.deleteMany({ where: { userId } }),
     prisma.session.deleteMany({ where: { userId } }),
@@ -86,7 +93,7 @@ export async function deleteAccount(userId: string): Promise<{ problem?: string 
     }),
     prisma.user.update({
       where: { id: userId },
-      data: { name: "Deleted member", email: null, emailVerified: null, image: null, password: null },
+      data: { name: DELETED, email: null, emailVerified: null, image: null, password: null },
     }),
   ]);
   return {};

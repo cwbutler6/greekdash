@@ -1,2 +1,2 @@
-// Shared with the phone app. Make changes in /shared.
-export * from "@shared/validations/event";
+// Shared with the phone app. Make changes in packages/shared.
+export * from "@greekdash/shared/validations/event";

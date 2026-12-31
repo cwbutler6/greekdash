@@ -12,7 +12,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { EventStatus } from '@/generated/prisma';
-import { currentEventStatus, eventStatusColors, eventStatusLabels } from '@/lib/event-status';
+import { rsvpBadges, rsvpLabels } from '@greekdash/shared/events';
+import { badgeClasses, currentEventStatus, eventStatusColors, eventStatusLabels } from '@/lib/event-status';
 import { ticketCount } from '@/lib/events/ticket-rules';
 import { EventRsvpForm } from './event-rsvp-form';
 
@@ -40,12 +41,6 @@ const emptyText: Record<EventTab, string> = {
   all: 'No events yet',
 };
 
-const rsvpBadges = {
-  GOING: { label: 'Going', color: 'bg-green-100 text-green-800' },
-  MAYBE: { label: 'Maybe', color: 'bg-yellow-100 text-yellow-800' },
-  NOT_GOING: { label: 'Not going', color: 'bg-red-100 text-red-800' },
-};
-
 function eventTime(event: Event) {
   const start = new Date(event.startDate);
   const end = new Date(event.endDate);
@@ -62,13 +57,13 @@ function EventBadges({ event }: { event: Event }) {
         {eventStatusLabels[status]}
       </Badge>
       {event.userTickets.length > 0 && (
-        <Badge className={rsvpBadges.GOING.color} variant="secondary">
+        <Badge className={badgeClasses[rsvpBadges.GOING]} variant="secondary">
           You have {ticketCount(event.userTickets.reduce((sum, { count }) => sum + count, 0))}
         </Badge>
       )}
       {event.userRsvp && event._count.ticketTypes === 0 && (
-        <Badge className={rsvpBadges[event.userRsvp.status].color} variant="secondary">
-          {rsvpBadges[event.userRsvp.status].label}
+        <Badge className={badgeClasses[rsvpBadges[event.userRsvp.status]]} variant="secondary">
+          {rsvpLabels[event.userRsvp.status]}
         </Badge>
       )}
     </div>

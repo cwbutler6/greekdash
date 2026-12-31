@@ -6,6 +6,7 @@ const storageUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://local
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  transpilePackages: ['@greekdash/shared'],
   
   // Chapter data must not stay on a phone after its owner logs out, so nothing
   // may keep a copy of it.

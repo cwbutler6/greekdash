@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { sendBroadcast } from "@/lib/mail";
 import { broadcastAudience } from "@/lib/broadcast-audience";
 import { notifyPhones } from "@/lib/push";
-import { broadcastSchema } from "@shared/validations/broadcast";
+import { broadcastSchema } from "@greekdash/shared/validations/broadcast";
 
 export async function POST(
   request: Request,

@@ -1,6 +1,6 @@
 import { encode, type JWT } from "next-auth/jwt";
 import { prisma } from "@/lib/db";
-import type { MobileSession } from "@shared/api";
+import type { MobileSession } from "@greekdash/shared/api";
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60;
 

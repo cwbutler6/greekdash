@@ -1,0 +1,8 @@
+# One repository, one install:
+#   .                 the site (greekdash.com)
+#   apps/mobile       the iPhone and Android app
+#   packages/shared   what both use
+packages:
+  - "."
+  - "apps/*"
+  - "packages/*"
