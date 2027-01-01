@@ -113,6 +113,10 @@ export function createChapterCheckout(
   return stripe.checkout.sessions.create(
     {
       mode: "payment",
+      // Otherwise Stripe also offers crypto and pay-later loans, and its Link wallet brings pay-later back.
+      // Cards include Apple Pay and Google Pay.
+      allowed_payment_method_types: ["card"],
+      wallet_options: { link: { display: "never" } },
       customer_email: page.email ?? undefined,
       line_items: page.items.map(({ name, description, unitCents, quantity }) => ({
         price_data: { currency: "usd", product_data: { name, description }, unit_amount: unitCents },
