@@ -162,6 +162,15 @@ describe("messages about a chapter's own Stripe account", () => {
     expect(service.setDuesStatus).not.toHaveBeenCalled();
   });
 
+  it("takes cards only, whatever else the chapter's Stripe account allows", async () => {
+    const { createChapterCheckout } = await import("@/lib/stripe-connect");
+    await createChapterCheckout("acct_1", { items: [], successUrl: "s", cancelUrl: "c", metadata: {} }, "key");
+    expect(stripeCalls.createSession.mock.lastCall?.[0]).toMatchObject({
+      allowed_payment_method_types: ["card"],
+      wallet_options: { link: { display: "never" } },
+    });
+  });
+
   it("marks dues paid once the money is in", async () => {
     const res = await send(connectWebhook, event("checkout.session.completed", paidSession), "whsec_connect");
     expect(res.status).toBe(200);
