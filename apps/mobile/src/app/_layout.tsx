@@ -3,8 +3,9 @@ import * as Notifications from "expo-notifications";
 import { Stack, useRouter, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
-import { AppState, Platform, useColorScheme } from "react-native";
+import { useEffect, type ComponentProps } from "react";
+import { AppState, Platform, useColorScheme, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
 import { Archivo_400Regular } from "@expo-google-fonts/archivo/400Regular";
 import { Archivo_500Medium } from "@expo-google-fonts/archivo/500Medium";
@@ -47,8 +48,7 @@ export default function RootLayout() {
 function Screens() {
   const theme = useTheme();
   const header = useHeader();
-  // Android takes "auto" to mean white icons, so this says which
-  const onPlainScreen = useColorScheme() === "dark" ? "light" : "dark";
+  const onPlainScreen = usePlainScreenStatusBar();
   const { status, session, membership, loadError, retry } = useSession();
   // Built into the app on phones, so this only loads them for the browser
   const [fontsReady, fontError] = useFonts(
@@ -62,13 +62,7 @@ function Screens() {
   }, [ready]);
 
   if (!ready) return null;
-  if (status === "signed-in" && !session) {
-    return (
-      <Screen>
-        <Problem error={loadError} onRetry={retry} />
-      </Screen>
-    );
-  }
+  if (status === "signed-in" && !session) return <ProblemPage error={loadError} onRetry={retry} />;
 
   const inChapter = !!membership;
   // Readable on the title bar, which has the chapter's color
@@ -134,5 +128,22 @@ function OpenFromNotification() {
 
 /** Shown in place of a screen that crashed, so one bad screen doesn't close the app. */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
-  return <Problem error={new Error("This screen stopped working.")} onRetry={retry} />;
+  return <ProblemPage error={new Error("This screen stopped working.")} onRetry={retry} />;
+}
+
+/** A problem that takes up the whole screen, with no title bar above it. */
+function ProblemPage(props: ComponentProps<typeof Problem>) {
+  const { top } = useSafeAreaInsets();
+  return (
+    <Screen>
+      <StatusBar style={usePlainScreenStatusBar()} />
+      <View style={{ height: top }} />
+      <Problem {...props} />
+    </Screen>
+  );
+}
+
+/** Android takes "auto" to mean white icons, so this says which. */
+function usePlainScreenStatusBar() {
+  return useColorScheme() === "dark" ? "light" : "dark";
 }
