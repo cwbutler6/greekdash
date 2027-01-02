@@ -47,6 +47,8 @@ export default function RootLayout() {
 function Screens() {
   const theme = useTheme();
   const header = useHeader();
+  // Android takes "auto" to mean white icons, so this says which
+  const onPlainScreen = useColorScheme() === "dark" ? "light" : "dark";
   const { status, session, membership, loadError, retry } = useSession();
   // Built into the app on phones, so this only loads them for the browser
   const [fontsReady, fontError] = useFonts(
@@ -69,8 +71,6 @@ function Screens() {
   }
 
   const inChapter = !!membership;
-  // Android takes "auto" to mean white icons, so this says which
-  const onPlainScreen = useColorScheme() === "dark" ? "light" : "dark";
   // Readable on the title bar, which has the chapter's color
   const onTitleBar = header.headerTintColor === "#ffffff" ? "light" : "dark";
   const statusBarStyle = session ? onTitleBar : onPlainScreen;

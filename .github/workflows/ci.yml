@@ -91,6 +91,10 @@ jobs:
       - name: Type check
         run: pnpm --filter "./packages/*" --filter "./apps/*" typecheck
 
+      # "next lint" only covers the site
+      - name: Lint
+        run: pnpm exec eslint apps/mobile/src packages/shared/src
+
       - name: Bundle for iPhone and Android
         run: pnpm mobile bundle
 
