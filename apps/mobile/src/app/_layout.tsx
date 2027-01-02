@@ -4,7 +4,7 @@ import { Stack, useRouter, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { AppState, Platform } from "react-native";
+import { AppState, Platform, useColorScheme } from "react-native";
 import { useFonts } from "expo-font";
 import { Archivo_400Regular } from "@expo-google-fonts/archivo/400Regular";
 import { Archivo_500Medium } from "@expo-google-fonts/archivo/500Medium";
@@ -69,8 +69,11 @@ function Screens() {
   }
 
   const inChapter = !!membership;
+  // Android takes "auto" to mean white icons, so this says which
+  const onPlainScreen = useColorScheme() === "dark" ? "light" : "dark";
   // Readable on the title bar, which has the chapter's color
-  const statusBarStyle = !session ? "auto" : header.headerTintColor === "#ffffff" ? "light" : "dark";
+  const onTitleBar = header.headerTintColor === "#ffffff" ? "light" : "dark";
+  const statusBarStyle = session ? onTitleBar : onPlainScreen;
   return (
     <>
       <StatusBar style={statusBarStyle} />
@@ -95,7 +98,7 @@ function Screens() {
           <Stack.Screen name="profile" options={{ title: "Your Profile" }} />
         </Stack.Protected>
         <Stack.Protected guard={!!session && !inChapter}>
-          <Stack.Screen name="no-chapter" options={{ headerShown: false, statusBarStyle: "auto" }} />
+          <Stack.Screen name="no-chapter" options={{ headerShown: false, statusBarStyle: onPlainScreen }} />
         </Stack.Protected>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
